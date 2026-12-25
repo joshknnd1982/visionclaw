@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.33.1](#what-is-new-in-1331)
-- [What was new in 1.33.0](#what-was-new-in-1330)
+- [What is new in 1.34.0](#what-is-new-in-1340)
+- [What was new in 1.33.1](#what-was-new-in-1331)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -108,7 +108,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
-The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not. With version 1.32.0, these have run inside NVDA: attaching files to a request, taking an attached program apart, getting a tool from GitHub and removing it, and searching the add-on store. An add-on from the store was downloaded and handed to NVDA's installer, but not installed. A program that needs a library did not work: Goose's model wrote it into a folder it had made up. That was corrected in version 1.33.0. With 1.33.0 the program was written, tested and built inside NVDA after a no to the library. Asked a second time, VisionClaw did not ask about the library. With 1.33.1 both worked inside NVDA: VisionClaw asked before Goose began, installed the library holidays after a yes, and the program was written, tested, built and opened. No script was tried in JAWS, SandFly or SReader. Getting a newer Goose found nothing newer, so none was downloaded. The sounds for a game played by ear were tried only at volume 0, and no real model has written such a game with them. The tests of programs were tried outside NVDA on twelve small real programs, with examples written by hand. Inside NVDA they ran with version 1.33.0 and the real model Qwen4 35B A3B on two programs. They missed a mistake in one, and sent Goose back twice for nothing in the other, because they did not read a result with several lines. With 1.33.1 the one program tested so far inside NVDA was read rightly, and Goose was not sent back for nothing.
+The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not. With version 1.32.0, these have run inside NVDA: attaching files to a request, taking an attached program apart, getting a tool from GitHub and removing it, and searching the add-on store. An add-on from the store was downloaded and handed to NVDA's installer, but not installed. A program that needs a library did not work: Goose's model wrote it into a folder it had made up. That was corrected in version 1.33.0. With 1.33.0 the program was written, tested and built inside NVDA after a no to the library. Asked a second time, VisionClaw did not ask about the library. With 1.33.1 both worked inside NVDA: VisionClaw asked before Goose began, installed the library holidays after a yes, and the program was written, tested, built and opened. No script was tried in JAWS, SandFly or SReader. Getting a newer Goose found nothing newer, so none was downloaded. The sounds for a game played by ear were tried only at volume 0, and no real model has written such a game with them. The tests of programs were tried outside NVDA on twelve small real programs, with examples written by hand. Inside NVDA they ran with version 1.33.0 and the real model Qwen4 35B A3B on two programs. They missed a mistake in one, and sent Goose back twice for nothing in the other, because they did not read a result with several lines. With 1.33.1 the one program tested so far inside NVDA was read rightly, and Goose was not sent back for nothing. Removing libraries as in version 1.34.0 was tested with stand-ins, and with the real pip in a Python of the test's own. It has not run inside NVDA, and no real model has chosen from the list yet.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -119,9 +119,19 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.33.1.
+This README is for VisionClaw 1.34.0.
 
-## What is new in 1.33.1
+## What is new in 1.34.0
+
+- Remove what VisionClaw installed with one request, in your own words: "remove the libraries", "get rid of the holidays library", "uninstall what you installed for my weather program", or "remove everything you installed". VisionClaw asks once. The question names everything that goes, with what came along, says which of your programs use it, and says what stays because something else needs it.
+- After VisionClaw told you what it installed, "remove them" is enough. Where your words leave open what you mean, your own model chooses from the list of what is really installed, and you hear the names before anything is removed.
+- "Can I delete the libraries, and how?" is answered with the words for it.
+- A program whose library you removed still runs: say "run my holidays program". VisionClaw starts the finished .exe, which has the library inside. Where there is none, it asks whether to install the library again.
+- Fixed: in a program with a window, a result longer than about 500 characters was heard only as the number of its characters. NVDA now reads its first line, and the arrow keys read the rest. In a program you already have, say "make my holidays program accessible", with the name of your project.
+- Fixed: one line that makes a result heard is now written by VisionClaw itself, so that Goose's model is not asked again for it. That saves about half a minute.
+- "Run it" right after a program was written starts it without asking your model what you mean.
+
+## What was new in 1.33.1
 
 - Name a Python library in your request, as in "write a program that tells me the next US public holidays, use the library holidays", and VisionClaw asks about it before Goose begins. Say yes, and Goose tries its program with the library itself. Say no, and Goose writes the program without it.
 - Fixed: a no to a library now holds for that one request. Before, VisionClaw remembered it until NVDA closed, and never asked about that library again.
@@ -131,19 +141,6 @@ This README is for VisionClaw 1.33.1.
 - Fixed: a library that loads its parts late goes into the finished .exe whole. Before, a program could work while it was tested and stop as an .exe.
 - Fixed: when a program puts a result with several lines into a field, NVDA reads all of it, also where the program puts the cursor at its beginning. In a program you already have, say "make my Garden program accessible".
 - Fixed: when Goose tries a part of a program with a few lines of Python, you hear that, no longer that VisionClaw cannot explain a command.
-
-## What was new in 1.33.0
-
-- Every program that Goose writes, and every change of a program, is tested before you get it. You do nothing for this. VisionClaw starts a copy where nobody sees or hears it, types nothing, letters, 0 and very large numbers, presses the buttons, and compares examples whose right answers your model gives. What is wrong goes back to Goose, at most twice. At the end you hear what was tested, what is still wrong and what could not be tested. A program that passed its test can still have mistakes.
-- Before a program is changed, VisionClaw writes down what the program says, and tries the same again afterwards. A change that breaks something else is found that way and goes back to Goose.
-- Test a program whenever you want: say "test my Garden program", with the name of your project. To have Goose correct what the test found, say "correct what the test found in my Garden program".
-- To turn the tests off, uncheck "Test every program and every change before I get it" in VisionClaw's settings. "Test my Garden program" works with the box unchecked too.
-- Fixed: Goose's model sometimes wrote a program into a folder that it had made up. You were asked to allow a file outside your project, and then no program was built. The program now goes into your project's folder, without that question.
-- Fixed: when you say no to a question, that step ends there. VisionClaw no longer asks you afterwards what it should do about a step that did not work.
-- Fixed: when no program came of a request, the answer says what really happened. "Run it" in a project that has no program yet is answered too.
-- Fixed: when one of VisionClaw's own rules stops a step of Goose's model, the model is told why and goes on another way. Before, it was told that you had said no, and it stopped.
-- Fixed: a program that is given text to try it, and a look at the version of a library, are said in plain words, no longer as a command that VisionClaw cannot explain.
-- Fixed: what an add-on, a tool or a library says of itself ends with a whole sentence, and e-mail addresses are not read out. Of a tool from GitHub that comes in two files for Windows which do the same, VisionClaw takes the usual one without a question.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -4420,9 +4417,20 @@ A Python program may need a library that is not on the computer, such as wxPytho
 | What you want | What to say |
 |---|---|
 | The libraries VisionClaw installed | "which Python libraries did you install" |
-| To remove one | "remove the Python library requests" |
+| To remove one, with everything that came along with it | "remove the library holidays" |
+| To remove the ones a program needed | "uninstall what you installed for my weather program" |
+| To remove all of them | "remove the libraries", or "remove them" after VisionClaw told you what it installed |
+| To remove the tools VisionClaw installed too | "remove everything you installed" |
 
-VisionClaw removes only libraries it installed itself, after a question. For other programming languages VisionClaw does not install libraries yet; Goose works with what is on the computer, and says what is missing.
+You can say it in other words. VisionClaw compares your words with the list of what it really installed. Where they leave open what you mean, your model chooses from that list. You hear the names before anything is removed.
+
+One question covers everything that goes. It names:
+
+- each library, and the libraries that came along with it and that nothing else needs any more.
+- what stays, because another library needs it.
+- which of your programs use it. A finished .exe has its libraries inside, so it still runs. "Run my holidays program" then starts that .exe. Where a program has no finished .exe, VisionClaw asks whether to install the library again.
+
+VisionClaw removes only what it installed itself. For other programming languages VisionClaw does not install libraries yet; Goose works with what is on the computer, and says what is missing.
 
 ### A game played by ear
 

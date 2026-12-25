@@ -15,7 +15,7 @@ import types
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness  # noqa: E402
-from visionClaw.claw import accessible, languages, libraries, planner, toolpacks  # noqa: E402
+from visionClaw.claw import accessible, languages, libraries, planner, toolpacks, uninstall  # noqa: E402
 
 base = tempfile.mkdtemp(prefix="vc-libraries-")
 
@@ -73,7 +73,7 @@ def report():
 	for part in ("This program needs libraries for Python that are not on this computer. Install them now? These are:", "pillow (the program imports PIL), version 13.0.0, by Some One, licence MIT-CMU: Python Imaging",
 			"requests, version 2.40.1, by Kenneth Reitz, licence Apache Software License: Python HTTP for Humans.", "With them come what they need: certifi 2026.11.1, urllib3 2.9.0.",
 			"from pypi.org as ready-made packages", "Nothing of them is built or run while they are installed.", "Nobody at VisionClaw has checked these libraries", "They go into the Python at C:\\Python.",
-			"To remove one later, say: remove the Python library, and its name."):
+			"To remove one later with everything that came along, say: remove the library pillow."):
 		assert part in question, (part, question)
 	one = libraries.readReport(json.dumps({"install": [item("wxPython", "4.3.0", summary="Cross platform GUI toolkit for Python, Phoenix version")]}))
 	question = libraries.question("C:\\Python", one, {"wx": "wxPython"}, why="A window that a screen reader can read needs wxPython.")
@@ -94,11 +94,14 @@ class Pip:
 	"""A Python with pip, of the test's own: what is installed, what was run."""
 
 	def __init__(self):
-		self.has, self.ran, self.report, self.fails = {"os", "sys", "json"}, [], REPORT, False
+		self.has, self.ran, self.report, self.fails, self.others = {"os", "sys", "json"}, [], REPORT, False, {}
 
 	def __call__(self, path, arguments, cancel=None, timeout=None, cwd=None, **more):
 		self.ran.append(list(arguments))
 		done = lambda out="", err="", code=0: types.SimpleNamespace(out=out, err=err, exit=code)  # noqa: E731
+		if arguments[0] == "-c" and arguments[1] == uninstall.NEEDS:
+			needs = {"pillow": [], "requests": ["certifi", "urllib3"], "certifi": [], "urllib3": [], "pip": [], **self.others}
+			return done(json.dumps({name: needs[name] for name in needs if name in self.others or name == "pip" or {"pillow": "PIL"}.get(name, name) in self.has}))
 		if arguments[0] == "-c":
 			return done(json.dumps({name: name in self.has for name in arguments[2:]}))
 		if "--dry-run" in arguments:
@@ -106,13 +109,11 @@ class Pip:
 		if arguments[:3] == ["-m", "pip", "install"]:
 			if self.fails:
 				return done(err="ERROR: Could not install packages due to an OSError", code=1)
-			self.has |= {"requests", "PIL"}
+			self.has |= {"requests", "PIL", "certifi", "urllib3"}
 			return done("Successfully installed")
 		if arguments[:3] == ["-m", "pip", "uninstall"]:
-			self.has -= {"requests", "PIL"} if arguments[-1] in ("requests", "pillow") else set()
+			self.has -= {{"pillow": "PIL"}.get(name, name) for name in arguments[3:]}
 			return done("Successfully uninstalled")
-		if arguments[:3] == ["-m", "pip", "show"]:
-			return done(code=1 if not ({"requests": "requests", "pillow": "PIL"}.get(arguments[-1]) in self.has) else 0)
 		raise AssertionError(arguments)
 
 
@@ -146,10 +147,19 @@ def wholeWay():
 	shelf = libraries.Shelf(plugin.tools)
 	assert sorted(entry["name"] for entry in shelf.ours()) == ["certifi", "pillow", "requests", "urllib3"] and shelf.oursOf("PIL")["name"] == "pillow" and shelf.oursOf("requests")["request"] == "compile my Weather program"
 	assert "pillow 13.0.0" in shelf.infoText() and "2 that came along with them" in shelf.infoText()
-	# Removed in words, after a question; what VisionClaw did not install is not removed.
-	agreed = []
-	assert own.remove("numpy", agreed.append) is None and not agreed
-	assert own.remove("requests", agreed.append) == "The Python library requests was removed." and len(agreed) == 1 and "A program that imports it will no longer start" in agreed[0] and shelf.oursOf("requests") is None
+	# Removed with everything that came along, in one run of pip; what something else needs by now stays; the Python itself says what is gone (the whole way with its question is in test_uninstall.py).
+	uninstall.setSource(lambda: uninstall.read(plugin.tools.data()["tools"], libraries.PREFIX, lambda name: (libraries.importOf(name),)))
+	pip.others = {"aiohttp": ["certifi"]}
+	wanted = [item for item in uninstall.items() if item.name == "requests"]
+	made = own.plan(wanted)
+	assert [item.name for item in made.gone] == ["requests", "urllib3"] and [(item.name, users) for item, users in made.stays] == [("certifi", ["aiohttp"])] and not made.breaks, (made.gone, made.stays)
+	gone, left = own.uninstall(made.gone)
+	assert [item.name for item in gone] == ["requests", "urllib3"] and not left and shelf.oursOf("requests") is None and shelf.oursOf("certifi") and len([run for run in pip.ran if "uninstall" in run]) == 1 and changed == [1, 1]
+	# A Python that cannot be asked afterwards: nothing is said to be gone.
+	needs, own.needs = own.needs, lambda python, cancel=None: {}
+	assert own.uninstall([item for item in uninstall.items() if item.name == "pillow"])[1] and shelf.oursOf("pillow")
+	own.needs = needs
+	uninstall.setSource(None)
 	# pip finds nothing under that name, or cannot install: said, nothing recorded, and the model told to do without.
 	pip.has, pip.report = {"os"}, ""
 	told = own.need(python, ["reqeusts"], say=said.append)
@@ -182,13 +192,14 @@ def namedOnes():
 
 
 def words():
-	assert toolpacks.wish("remove the Python library requests")["library"] == "requests" and planner.hint("remove the Python library requests") == toolpacks.REMOVE_TOOL
+	assert toolpacks.wish("remove the Python library pandas")["library"] == "pandas" and planner.hint("remove the Python library requests") == toolpacks.REMOVE_TOOL
 	assert toolpacks.wish("which python libraries did you install")["libraries"] and planner.hint("which python libraries did you install") == toolpacks.TOOLS_INFO
-	for text in ("remove the library", "remove grep", "delete the book from my library", "what tools did you download", "remove the python library called my favourite one please now"):
+	for text in ("remove grep", "delete the book from my library", "what tools did you download", "remove the python library called my favourite one please now"):
 		assert not (toolpacks.wish(text) or {}).get("library") and not (toolpacks.wish(text) or {}).get("libraries"), text
 	import oldersets
-	older = oldersets.texts()
+	older = oldersets.texts(leftOut=("libraries-away",))
 	taken = [(name, text) for text, name in older.items() if libraries.wish(text) is not None]
+	assert libraries.wish("delete the library folder") is None and libraries.wish("remove the library pandas")["library"] == "pandas"
 	assert len(older) > 3000 and not taken, taken[:8]
 
 

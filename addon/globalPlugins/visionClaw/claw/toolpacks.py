@@ -1024,7 +1024,14 @@ def wish(request):
 	downloaded}. Kept narrow, because these stand before every older job: a tool must be named, or the tools
 	VisionClaw downloaded. A how-question is no job."""
 	text = " ".join(str(request or "").split())
-	if not text or _HOW.match(text):
+	if not text:
+		return None
+	from . import uninstall
+	# What VisionClaw installed is to go again, whatever the words and however much of it: held against the list of what it really installed (claw/uninstall.py). How that is asked for is a question, which is answered.
+	away = uninstall.wish(text)
+	if away is not None:
+		return {"job": TOOLS_INFO if away.asks else REMOVE_TOOL, "tool": "", "tools": [], "pack": False, "all": away.scope == uninstall.EVERYTHING, "update": False, "guess": False, "libraries": away.asks, "away": away}
+	if _HOW.match(text):
 		return None
 	from . import anytool, gittool, libraries  # any tool by its name, through winget or from its GitHub releases page; they use this module
 	# A Python library VisionClaw installed, to be removed or listed (claw/libraries.py); then words that speak of GitHub, which mean that way whatever winget has

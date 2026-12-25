@@ -7,11 +7,12 @@
 lacks, pip is asked what it would install, the user is asked once, pip installs exactly that, and the Python is asked again before anything is said to be here.
 
 pip is started by the full path of its Python, with a list of arguments and no shell (psrun.native), in VisionClaw's own work folder, so that nothing of a project is
-read as pip's settings. A tool removes a library VisionClaw installed, after a question."""
+read as pip's settings. What VisionClaw installed goes again in one step, with everything that came along (claw/uninstall.py), after one question (tooltools.goAway)."""
+import json
 import os
 
 from . import psrun
-from .claw import debuglog, libraries, scrub
+from .claw import debuglog, libraries, scrub, uninstall
 
 
 class Libraries:
@@ -23,6 +24,8 @@ class Libraries:
 		# What the user said no to: not asked again for every round of the same task. A new request begins without it (newTask): said no to in one, asked for again in the next, the question did not come
 		# (inside NVDA, 2026-12-24).
 		self.declined = set()
+		# programs(items): [(the name of a program of the user's, which of these libraries it uses, whether its finished program has them inside)] (goosetools.py).
+		self.programs = lambda items: []
 
 	def newTask(self):
 		self.declined.clear()
@@ -87,19 +90,54 @@ class Libraries:
 			self.onInstalled()
 		return ""
 
-	def remove(self, name, mustAgree, cancel=None):
-		"""A library VisionClaw installed, removed after a question and looked for again; None where it is none of those."""
-		shelf = libraries.Shelf(self.plugin.tools)
-		entry = shelf.oursOf(name)
-		if entry is None:
-			return None
-		mustAgree(shelf.removeQuestion(entry))
-		python = str(entry.get("python") or "")
-		done = self.run(python, libraries.removeArgs(entry["name"]), cancel=cancel, timeout=libraries.REMOVE_SECONDS, cwd=self._work()) if os.path.isfile(python) else None
-		probe = self.run(python, ["-m", "pip", "show", "--disable-pip-version-check", entry["name"]], cancel=cancel, timeout=60, cwd=self._work()) if done is not None else None
-		if probe is not None and getattr(probe, "exit", 1) == 0:
-			return f"{entry['name']} is still in the Python at {os.path.dirname(python)}: pip did not remove it."
-		shelf.removed(entry)
-		if self.onInstalled is not None:
+	def needs(self, python, cancel=None):
+		"""{library: [what it needs]} of everything in a Python, asked of itself; {} where that could not be read."""
+		if not os.path.isfile(python):
+			return {}
+		done = self.run(python, ["-c", uninstall.NEEDS], cancel=cancel, timeout=60, cwd=self._work())
+		try:
+			return json.loads(done.out) if getattr(done, "exit", 1) == 0 else {}
+		except (TypeError, ValueError):
+			return {}
+
+	def plan(self, wanted, cancel=None, needing=False):
+		"""Everything that goes with the wanted libraries (claw/uninstall.py), over every Python they are in. needing: also those of VisionClaw's that need them."""
+		made, there = uninstall.Plan([]), uninstall.items(uninstall.LIBRARY)
+		for python in dict.fromkeys(item.where for item in wanted):
+			mine, needs = [item for item in there if item.where == python], self.needs(python, cancel)
+			some = [item for item in wanted if item.where == python]
+			one = uninstall.plan(some, mine, needs)
+			while needing:
+				more = [item for item in mine if item not in one.gone and uninstall.plain(item.name) in {name for name, _item in one.breaks}]
+				if not more:
+					break
+				some += more
+				one = uninstall.plan(some, mine, needs)
+			made.gone, made.stays, made.breaks = made.gone + one.gone, made.stays + one.stays, made.breaks + one.breaks
+		return made
+
+	def uninstall(self, items, cancel=None):
+		"""pip removes them, all in one go for each Python, and the Python is asked again. (those that are gone, those that are still there)."""
+		shelf, gone, left = libraries.Shelf(self.plugin.tools), [], []
+		kept = {str(entry.get("id")): entry for entry in shelf.ours()}
+		for python in dict.fromkeys(item.where for item in items):
+			mine = [item for item in items if item.where == python]
+			there = {}
+			if os.path.isfile(python):
+				self.run(python, libraries.removeArgs(*[item.name for item in mine]), cancel=cancel, timeout=libraries.REMOVE_SECONDS, cwd=self._work())
+				there = self.needs(python, cancel)
+				if not there:
+					# It could not be read: nothing is said to be gone that nobody saw to be gone.
+					left += mine
+					continue
+			for item in mine:
+				if uninstall.plain(item.name) in there:
+					left.append(item)
+					continue
+				entry = kept.get(str((item.data or {}).get("id")))
+				if entry is not None:
+					shelf.removed(entry)
+				gone.append(item)
+		if gone and self.onInstalled is not None:
 			self.onInstalled()
-		return f"The Python library {entry['name']} was removed." if done is not None else f"The Python at {python} is no longer there, so {entry['name']} is gone with it; it was taken off VisionClaw's list."
+		return gone, left

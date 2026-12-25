@@ -37,7 +37,7 @@ from . import programtests, prover
 from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
 from .claw import attached as attachedFiles
 from .claw import readerscripts
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, libraries, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, libraries, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart, uninstall
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -199,6 +199,17 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		tongues._wx = None
 		tongues._python.clear()
 	make.libraries = librarytools.Libraries(plugin, onInstalled=pythonChanged)
+
+	def usersOf(items):
+		"""The user's own programs whose source imports one of these libraries, for the question before they go."""
+		found = []
+		for folder, _facts in home.projects():
+			sources = [path for path in gooserun.sourcesOf(folder) if os.path.splitext(path)[1].lower() in gooserun.PYTHON and not gooserun.ours(path)]
+			used = libraries.usedBy({os.path.relpath(path, folder): accessible.read(path) for path in sources}, items) if sources else []
+			if used:
+				found.append((nameOf(folder), used, bool(building.finished(folder, nameOf(folder), languages.PYTHON))))
+		return found
+	make.libraries.programs = usersOf
 	make.clean()
 	prover.clean(os.path.join(plugin.dataDir, "work"))
 
@@ -1446,6 +1457,24 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				raise ToolError("You said no, so nothing was run.")
 		return found
 
+	def withLibraries(task, program, folder, name):
+		"""A Python program whose library is no longer here: its finished program, which has the library inside, or the program itself once the library is installed again after a question."""
+		texts = {os.path.relpath(path, folder): accessible.read(path) for path in gooserun.sourcesOf(folder) if os.path.splitext(path)[1].lower() in gooserun.PYTHON}
+		which = starter(program, folder)[0]
+		lacking = make.libraries.lacks(which, sorted(libraries.imported(texts)), cancel=task.cancel)
+		if not lacking:
+			return program
+		made = building.finished(folder, name, languages.PYTHON)
+		if made:
+			inside = gooserun.programOf(made, folder)
+			inside.called, inside.kind = program.called or inside.called, program.kind if program.kind == gooserun.WINDOW or not building.wrapped(made) else gooserun.WINDOW
+			debuglog.log("goose", f"{lacking} is not here, so the finished program is run: {made}")
+			return inside
+		why = make.libraries.need(which, lacking, cancel=task.cancel, say=lambda text: task.emit(TALK, text), asked=True, request=scrub.request(str(getattr(task, "request", "") or name)))
+		if why:
+			raise ToolError(f"Your {name} program needs {uninstall.listed(libraries.projectOf(one) for one in lacking)}, which is not on this computer, so it was not started.")
+		return program
+
 	def runProgram(task, asked):
 		wanted = wished(task, asked, goose.RUN)
 		path = wanted.get("path") or ""
@@ -1487,6 +1516,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			program = found[index]
 		elif not path and not wanted.get("file"):
 			program.called = f"Your {name} program"
+		if facts is not None and os.path.splitext(program.path)[1].lower() in gooserun.PYTHON and make.libraries is not None:
+			program = withLibraries(task, program, folder, name)
 		around = ""
 		if program.kind in (gooserun.TYPED, gooserun.SAYS) and facts is not None and not given:
 			# What waits for typing runs in its finished window, where every new line is said, and not in Windows' console; what only says something is said in the

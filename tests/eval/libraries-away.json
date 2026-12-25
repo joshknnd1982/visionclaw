@@ -1,0 +1,153 @@
+{
+	"note": "Ways to say that what VisionClaw installed is to go again (the owner, 2026-12-24: \"visionclaw plus visionclaw code plus goose must be smart enough to uninstall those libraries without multiple requests like that\"). Written before the code. Installed by VisionClaw in every case: the Python libraries holidays (for the US public holidays program; python-dateutil and tzdata came along) and requests (for the weather program; certifi, idna and urllib3 came along), and the tool fd from GitHub. what: the libraries that must be meant, \"libraries\" for all of them, \"everything\" for libraries and tools, \"how\" for a question that is answered and removes nothing, \"\" for a request that is about something else.",
+	"requests": [
+		{
+			"text": "can I delete the libraries? if so, how?",
+			"what": "how"
+		},
+		{
+			"text": "remove the library holidays",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "remove the Python libraries",
+			"what": "libraries"
+		},
+		{
+			"text": "delete all the libraries you installed",
+			"what": "libraries"
+		},
+		{
+			"text": "uninstall the holidays library and everything that came with it",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "get rid of those python packages",
+			"what": "libraries"
+		},
+		{
+			"text": "I don't need the holidays library anymore",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "remove holidays, python-dateutil and tzdata",
+			"what": [
+				"holidays",
+				"python-dateutil",
+				"tzdata"
+			]
+		},
+		{
+			"text": "clean up the libraries",
+			"what": "libraries"
+		},
+		{
+			"text": "remove everything you installed",
+			"what": "everything"
+		},
+		{
+			"text": "uninstall whatever you put into my Python",
+			"what": "libraries"
+		},
+		{
+			"text": "delete the libraries for my holidays program",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "remove the library that my weather program uses",
+			"what": [
+				"requests"
+			]
+		},
+		{
+			"text": "take the holidays package off my computer",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "uninstall holidays",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "please get rid of the requests module",
+			"what": [
+				"requests"
+			]
+		},
+		{
+			"text": "delete all tools and libraries that you downloaded",
+			"what": "everything"
+		},
+		{
+			"text": "remove the python library, holidays",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "how do I remove a python library",
+			"what": "how"
+		},
+		{
+			"text": "uninstall the dateutil library",
+			"what": [
+				"python-dateutil"
+			]
+		},
+		{
+			"text": "throw out the libraries you no longer need",
+			"what": "libraries"
+		},
+		{
+			"text": "delete my holidays program",
+			"what": ""
+		},
+		{
+			"text": "remove the holidays from my calendar",
+			"what": ""
+		},
+		{
+			"text": "delete the library folder",
+			"what": ""
+		},
+		{
+			"text": "remove the word holidays from the list",
+			"what": ""
+		},
+		{
+			"text": "delete the old packages from my shopping list",
+			"what": ""
+		},
+		{
+			"text": "make my holidays program without the library",
+			"what": ""
+		},
+		{
+			"text": "clean up my downloads folder",
+			"what": ""
+		},
+		{
+			"text": "remove my library books from the list",
+			"what": ""
+		},
+		{
+			"text": "empty the recycle bin",
+			"what": ""
+		},
+		{
+			"text": "delete the documents in your library",
+			"what": ""
+		}
+	]
+}

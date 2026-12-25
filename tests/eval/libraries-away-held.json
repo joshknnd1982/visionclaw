@@ -1,0 +1,134 @@
+{
+	"note": "Ways to say that what VisionClaw installed is to go again (the owner, 2026-12-24: \"visionclaw plus visionclaw code plus goose must be smart enough to uninstall those libraries without multiple requests like that\"). Written before the code. Installed by VisionClaw in every case: the Python libraries holidays (for the US public holidays program; python-dateutil and tzdata came along) and requests (for the weather program; certifi, idna and urllib3 came along), and the tool fd from GitHub. what: the libraries that must be meant, \"libraries\" for all of them, \"everything\" for libraries and tools, \"how\" for a question that is answered and removes nothing, \"\" for a request that is about something else.",
+	"requests": [
+		{
+			"text": "could you uninstall the libraries again?",
+			"what": "libraries"
+		},
+		{
+			"text": "wipe the holidays library off this PC",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "those libraries can go",
+			"what": "libraries"
+		},
+		{
+			"text": "I want the python packages gone",
+			"what": "libraries"
+		},
+		{
+			"text": "uninstall everything that pip installed",
+			"what": "libraries"
+		},
+		{
+			"text": "undo the installation of the holidays library",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "remove the requests and holidays libraries",
+			"what": [
+				"requests",
+				"holidays"
+			]
+		},
+		{
+			"text": "delete what you installed for the weather program",
+			"what": [
+				"requests"
+			]
+		},
+		{
+			"text": "please remove all of the python modules you added",
+			"what": "libraries"
+		},
+		{
+			"text": "remove all the stuff you installed on my computer",
+			"what": "everything"
+		},
+		{
+			"text": "I no longer want the library called holidays",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "is there a way to uninstall the libraries?",
+			"what": "how"
+		},
+		{
+			"text": "which words remove a library",
+			"what": "how"
+		},
+		{
+			"text": "take out the libraries that came with my holidays program",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "uninstall python-dateutil",
+			"what": [
+				"python-dateutil"
+			]
+		},
+		{
+			"text": "drop the holidays package",
+			"what": [
+				"holidays"
+			]
+		},
+		{
+			"text": "free up the space the libraries take",
+			"what": "libraries"
+		},
+		{
+			"text": "uninstall every library and every tool you got me",
+			"what": "everything"
+		},
+		{
+			"text": "remove the holidays from the title of my document",
+			"what": ""
+		},
+		{
+			"text": "delete the module about fractions from my notes",
+			"what": ""
+		},
+		{
+			"text": "uninstall Zoom",
+			"what": ""
+		},
+		{
+			"text": "throw away the package leaflet file",
+			"what": ""
+		},
+		{
+			"text": "remove holidays from my program",
+			"what": ""
+		},
+		{
+			"text": "delete the library I made for my music",
+			"what": ""
+		},
+		{
+			"text": "remove the last paragraph",
+			"what": ""
+		},
+		{
+			"text": "clear the clipboard history",
+			"what": ""
+		},
+		{
+			"text": "delete the requests I made today",
+			"what": ""
+		},
+		{
+			"text": "take the wrapping package off the list of gifts",
+			"what": ""
+		}
+	]
+}

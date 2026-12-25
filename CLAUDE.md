@@ -5136,6 +5136,12 @@ keyboard and speech alone.
     written** (`libraries.named`, `goosetools.libraryFirst`; 12 of 12 wordings and, held out, 16 of 16 at the first run, spent; none of 10,404 older requests): then the model tries its program with the library itself, and a no is known in time. **A no holds for one task** (`Libraries.newTask`), and a library that is
     not here is no "mistake made before" where the words ask for it (`goosehints._asksFor`): in D1 on 1.33.0 the no of the first request was kept until NVDA closed, and told of that mistake the model wrote its way around the library, so the second request asked nothing. A new kind of thing to get (npm, NuGet, crates, a
     tool for macOS or Linux) is built the same way: read the index's own answer, one question, pinned, read back, in `tools.json`, removed in words, with a case that fails without it.
+  - **What VisionClaw installed goes again in one request and with one question, however it is said** (`claw/uninstall.py`, `librarytools.plan`, `uninstall`, `tooltools.away`, `goAway`; the owner, 2026-12-24, told to remove a library and the two that came along in three requests: "that isn't acceptable.
+    visionclaw plus visionclaw code plus goose must be smart enough to uninstall those libraries without multiple requests like that. Visionclaw, plus code, plus goose must be smart like the premium frontier cloud models are.", and: "visionclaw plus code, plus goose must be made to be very very good making generalizations
+    to help the users."). The words are held against the list of what is really installed (`uninstall.items`, from `tools.json`), never against a phrase that names one thing; where they stay open (`maybe`), the user's model chooses among that list in one form, and a very small model's user chooses. What came along and
+    nothing else needs goes too, as the Python itself says (`NEEDS`); what something needs by now stays and is said. The question names everything, and each program of the user's that uses it: `withLibraries` starts the finished .exe, which has the library inside, or asks to install it again. Wordings: 31 of 31 and, held out,
+    28 of 28 at the first run (written by the same hand, both spent); none of 10,417 older requests. **It holds for everything VisionClaw does: never tell the user to make several requests for one thing, and never answer "how" with work that VisionClaw can do itself after one question.** A new kind of thing VisionClaw installs gets
+    its entry in `tools.json`, and so goes with "remove everything you installed".
   - **Attached files** (`claw/attached.py`; his answers "Copies in the project (Recommended)" and "Go on in the chat (Recommended)"): the Ask window takes files with Control+O, the button Attach
     files and Control+V of files copied in File Explorer; where the request codes with them (`attached.way`: Goose's task, a program taken apart, a file run or built), copies go into the project's
     folder `attached`, never over a file, a document also as its words in a `.md` beside it; **the user's own files are never changed**; Goose's model is told what each is and cannot write there
@@ -5593,6 +5599,7 @@ addon/
       languages.py           the language of a program from the words, what builds it, the packages that may be offered, Android without Gradle, compiling, sentences
       gooserun.py            a finished program of a coding project run by its name: which file it is, how it is worked, the
                              question, what is said afterwards
+      uninstall.py           what VisionClaw installed, removed in one go: what the words mean, held against the real list, what goes along, what stays, the one question, the form for the model
       finder.py              which of the user's own things a request means, however they call it: programs, add-ons and commands, by name, by what they were asked for and by what they tell
       purpose.py             what a new program is for, asked of the model in one small form before it is written, and what is in a finished window
       goosewindow.py         Goose Desktop's own window as plain logic: names for what has none, what Goose is doing, its
@@ -6814,6 +6821,7 @@ python tests/eval_tools.py [requests-tools-held2] [--misses]   the wordings abou
 python tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py   parts of test_goose_tools.py on their own: the talking timer of G7q; the command line, a missing tool, a phone; a model that is stuck
 python tests/test_pykeys.py              where the keyboard is in a window Goose's model wrote, Tab on a frame, Start after Pause, and the slips of a model in wxPython
 python tests/test_goose_stuck.py         a stuck model piece by piece: circles, no end, no sign, a file as a form, the same step over and over, what plain code corrects
+python tests/test_uninstall.py [real]    what VisionClaw installed removed in one request: the wordings, what goes along, the question, the whole way; real: a Python of its own with the real pip, offline
 python tests/test_finder.py              which program, add-on or command a request means, in every window alike, and that no older request is taken; test_goose_found.py the same from the words to the answer
 python tests/eval_find.py [held] [--misses]   those wordings scored by plain code
 python tests/test_goose_purpose.py       what a program is for, its window told, a file's name, a lost ending, a result that is heard

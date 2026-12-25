@@ -29,7 +29,7 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
-from . import addonget, attached, cmdline, takeapart
+from . import addonget, attached, cmdline, takeapart, uninstall
 from . import intent, talk
 from .llm import LLMError, clip, uncut
 from .task import Step
@@ -1421,7 +1421,15 @@ _HINTS = tuple((job, (lambda part, job=job: janas.wish(part) == job)) for job in
 # A request about Goose (claw/goose.py): set up, a task handed over, what it changed put back. Kept narrow: the bird, a
 # how-question and everything that names neither Goose nor a coding project is left alone; tests/test_goose.py fails when
 # a known or evaluation request is taken.
+def _goesAway(part, asks):
+	"""Whether a request wants something gone that VisionClaw installed, or only asks how (claw/uninstall.py)."""
+	found = uninstall.wish(part)
+	return found is not None and found.asks == asks
+
+
 _HINTS = (
+	# What VisionClaw installed is to go again: before "undo what Goose did", because "undo the installation of the library" names what was installed.
+	(psabilities.REMOVE, lambda part: _goesAway(part, False)), (psabilities.TOOLS, lambda part: _goesAway(part, True)),
 	# An add-on from NVDA's Add-on Store or GitHub, only where the words say where it comes from (claw/addonget.py); "install the add-on ..." alone stays an
 	# add-on VisionClaw wrote.
 	(addonget.JOB, lambda part: addonget.wish(part) is not None and not asksHowOrWhy(part)),
@@ -1574,6 +1582,8 @@ def hint(part, before=None):
 		if pattern(part) if callable(pattern) else re.search(pattern, text):
 			found = name
 			break
+	if found == psabilities.TOOLS and _goesAway(part, True):
+		return found  # "how do I remove a Python library": answered with the words for it, from the list of what is installed
 	if found not in _ANSWERS and _HOW.search(computer.own(part)):
 		return "explain_keys"
 	# "Why does NVDA say clickable all the time" asks for a reason; it is answered, and nothing is done.
@@ -2272,6 +2282,9 @@ _NEEDS.update({job: (lambda part, job=job: True if lastresort.jobOf(part) == job
 _NEEDS.update({job: (lambda part, job=job: True if engines.jobOf(part) == job else None) for job in engines.JOBS})
 _NEEDS.update({job: (lambda part, job=job: True if janas.wish(part) == job else None) for job in janas.JOBS})
 _NEEDS[bestfit.JOB] = lambda part: True if bestfit.wish(part) else None
+# Where the words may want something gone that VisionClaw installed and plain code cannot say what, the model that chooses is offered the job too, and chooses among the real list afterwards (tooltools.py).
+_NEEDS[psabilities.REMOVE] = lambda part, before=_NEEDS[psabilities.REMOVE]: True if before(part) or _goesAway(part, False) or uninstall.maybe(part) else None
+_NEEDS[psabilities.TOOLS] = lambda part, before=_NEEDS[psabilities.TOOLS]: True if before(part) or _goesAway(part, True) else None
 # Goose, likewise only where plain code finds it in the words (claw/goose.py).
 _NEEDS.update({job: (lambda part, job=job: True if goose.jobOf(part) == job else None) for job in goose.JOBS})
 _NEEDS[talk.JOB] = lambda part: True if talk.may(part) or talk.goesOnWith(part) else None

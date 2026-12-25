@@ -29,8 +29,8 @@ import os
 import config
 
 from . import psrun
-from .claw import anytool, busy, debuglog, gittool, libraries, psalike, revtools, scrub, toolpacks
-from .claw.task import TALK
+from .claw import anytool, busy, debuglog, gittool, libraries, llm, policy, prompts, psalike, revtools, scrub, toolpacks, uninstall
+from .claw.task import Cancelled, TALK
 from .claw.tools import STATE, VERBATIM, ToolError
 
 BUDGETS = (250, 500, 1000)
@@ -52,6 +52,8 @@ def startUp(plugin):
 		os.path.join(plugin.dataDir, toolpacks.FOLDER),
 		run=lambda path, arguments, **options: psrun.native(path, arguments, **options), budget=budget)
 	anytool.Shelf(plugin.tools).tell()
+	# What VisionClaw installed and did not remove, for every request that wants some of it gone (claw/uninstall.py).
+	uninstall.setSource(lambda: uninstall.read(plugin.tools.data()["tools"], libraries.PREFIX, lambda name: (libraries.importOf(name),)))
 	# What a download from GitHub that was cut short left in VisionClaw's own tools folder.
 	gittool.Shelf(plugin.tools).clean()
 
@@ -282,6 +284,92 @@ def removeAny(plugin, task, name, mustAgree):
 	return _job(plugin, task, f"removing {entry['name']}", "Waiting for winget to uninstall it", lambda: shelf.remove(entry, task.cancel))[1]
 
 
+def _theirTools(plugin):
+	"""Every command-line tool VisionClaw installed and that is still here, as Items: through winget, from GitHub, the pack of its catalog, and those that take a program apart."""
+	from . import taketools
+	tools, kit = toolsFor(plugin), taketools.kitFor(plugin)
+	one = lambda name, entry, way: uninstall.Item(name, uninstall.TOOL, version=entry.get("version", ""), when=entry.get("when", ""), data=(way, entry))  # noqa: E731
+	return (
+		[one(entry["name"], entry, "any") for entry in (*shelfFor(plugin).ours(), *gitShelfFor(plugin).ours())]
+		+ [one(entry["name"], dict(tools.record(entry["id"]) or {}, entry=entry), "pack") for entry in toolpacks.CATALOG if tools.ours(entry)]
+		+ [one(revtools.CATALOG[ident]["name"], {"ident": ident}, "apart") for ident in revtools.CATALOG if kit.ours(ident)])
+
+
+def _toolAway(plugin, task, item):
+	"""One tool removed after the yes for all of it. The sentence that says what became of it."""
+	from . import taketools
+	agreed = lambda *_question, **_options: None  # noqa: E731
+	way, entry = item.data
+	if way == "any":
+		return removeAny(plugin, task, entry["name"], agreed)
+	if way == "apart":
+		return taketools.kitFor(plugin).remove(entry["ident"])[1]
+	return _job(plugin, task, f"removing {item.name}", "Waiting for winget to uninstall it", lambda: toolsFor(plugin).remove(entry["entry"], getattr(task, "cancel", None)))[1]
+
+
+def goAway(plugin, task, wanted, tools=()):
+	"""What VisionClaw installed goes again: the libraries with everything that came along and nothing else needs, and tools, all of it after one question and in one step."""
+	from . import librarytools
+	own = getattr(getattr(getattr(plugin, "goose", None), "builder", None), "libraries", None) or librarytools.Libraries(plugin)
+	cancel = getattr(task, "cancel", None)
+	made = own.plan(wanted, cancel) if wanted else uninstall.Plan([])
+	ours = {uninstall.plain(item.name) for item in uninstall.items(uninstall.LIBRARY)}
+	needing = [name for name, _item in made.breaks if name in ours]
+	choices = ["Yes, remove " + ("it" if len(made.gone) + len(tools) == 1 else "all of it"), "No"]
+	if needing:
+		# A library that came along with another, named alone: what needs it can go with it.
+		choices = [f"Yes, and {uninstall.listed(dict.fromkeys(needing))} too", f"Yes, only {uninstall.listed(item.name for item in made.gone)}", "No"]
+	index = plugin.clawAsk(uninstall.question(made, own.programs(made.gone) if made.gone else (), tools), choices)
+	if index is None or not 0 <= index < len(choices) - 1:
+		return "You said no, so nothing was removed."
+	if needing and index == 0:
+		made = own.plan(wanted, cancel, needing=True)
+	gone, left = _job(plugin, task, "removing Python libraries", "Waiting for pip to remove them", lambda: own.uninstall(made.gone, cancel)) if made.gone else ([], [])
+	said = [uninstall.result(gone, left)] if made.gone else []
+	for item in tools:
+		task.check()
+		said.append(_toolAway(plugin, task, item) or f"{item.name} is no longer here.")
+	return " ".join(part for part in said if part)
+
+
+def _chosen(plugin, task, words, there):
+	"""Which of the installed things words mean that plain code could not read: the user's model chooses among the real list; a model that is too small, or none, is not asked, and then the user chooses."""
+	if (plugin.runtime.entry(policy.LEAD) or {}).get("suggest") is not False:
+		try:
+			system, user, schema = uninstall.form(words, there)
+			found = uninstall.chosen(llm.LLM(plugin.runtime, task).json(policy.LEAD, prompts.IDENTITY + " " + system, user, schema, maxTokens=60), there)
+			debuglog.log("tools", f"Asked which of what is installed the words mean, the model chose: {found}")
+			return found
+		except Cancelled:
+			raise
+		except Exception as e:
+			debuglog.log("tools", f"The model could not choose what is to be removed: {e}")
+	first = [item for item in there if not item.along] or there
+	choices = [f"{item.name}, {'a Python library' if item.kind == uninstall.LIBRARY else 'a tool'}" for item in first] + (["All of them"] if len(first) > 1 else []) + ["None"]
+	index = plugin.clawAsk("Which of what VisionClaw installed do you want to remove?", choices)
+	if index is None or not 0 <= index < len(choices) - 1:
+		return []
+	return [first[index]] if index < len(first) else first
+
+
+def away(plugin, task, meant, words):
+	"""A request that wants something gone of what VisionClaw installed, carried out. meant: claw/uninstall.wish, or None where only a model can say what the words mean."""
+	there = uninstall.items(uninstall.LIBRARY)
+	tools = _theirTools(plugin) if meant is None or meant.scope == uninstall.EVERYTHING else []
+	if meant is None or meant.scope == uninstall.OPEN:
+		found = _chosen(plugin, task, words, there + tools) if there or tools else []
+		if not found:
+			return uninstall.NONE_MEANT if there or tools else uninstall.NOTHING
+		wanted, tools = [item for item in found if item.kind == uninstall.LIBRARY], [item for item in found if item.kind == uninstall.TOOL]
+	elif meant.scope == uninstall.NAMES:
+		wanted, tools = [item for item in there if item.name in meant.names], []
+	else:
+		wanted = there
+	if not wanted and not tools:
+		return uninstall.NOTHING if meant is not None and meant.scope != uninstall.EVERYTHING else "VisionClaw has installed no library and no tool on this computer, so there is nothing to remove."
+	return goAway(plugin, task, wanted, tools)
+
+
 def register(add, plugin, text, onMain, confirm, mustAgree):
 	"""Build the tools. add(name, description, fn, fields, **options) puts one into the registry it is for."""
 	from . import taketools
@@ -291,7 +379,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def info(task, asked):
 		tools, shelf = toolsFor(plugin), shelfFor(plugin)
 		tools.forget()
-		if (libraries.wish(str(asked or getattr(task, "request", "") or "")) or {}).get("libraries"):
+		if (toolpacks.wish(str(asked or getattr(task, "request", "") or "")) or {}).get("libraries"):
 			# "Which Python libraries did you install": those, and nothing more.
 			return libraries.Shelf(tools).infoText()
 		wish = anytool.wish(str(asked or getattr(task, "request", "") or ""))
@@ -369,11 +457,16 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		wish = toolpacks.wish(request) or toolpacks.wish(str(getattr(task, "request", "") or "")) or {}
 		name = wish.get("tool") or ""
 		tools.forget()
+		if wish.get("away") is not None:
+			return away(plugin, task, wish["away"], request)
+		if not wish and (uninstall.maybe(request) or uninstall.maybe(getattr(task, "request", ""))):
+			return away(plugin, task, None, request)
 		if wish.get("library"):
-			# A Python library VisionClaw installed with pip (claw/libraries.py), after a question.
-			from . import librarytools
-			own = getattr(getattr(getattr(plugin, "goose", None), "builder", None), "libraries", None) or librarytools.Libraries(plugin)
-			return own.remove(wish["library"], mustAgree, task.cancel) or f"VisionClaw did not install a Python library called {wish['library']}, so it does not remove it. Nothing was removed."
+			return f"VisionClaw did not install a Python library called {wish['library']}, so it does not remove it. Nothing was removed."
+		several = _theirTools(plugin) if wish.get("all") or not name and not wish.get("tools") else []
+		if len(several) > 1:
+			# "Remove the tools you downloaded": one question for all of them.
+			return goAway(plugin, task, [], several)
 		if wish.get("tools"):
 			return "\n".join(removeAny(plugin, task, one, mustAgree) or f"{one} is not on this computer, and VisionClaw did not install it. Nothing was removed." for one in wish["tools"])
 		kit, apart = taketools.kitFor(plugin), []

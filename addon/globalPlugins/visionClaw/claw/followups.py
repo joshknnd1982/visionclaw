@@ -320,6 +320,22 @@ def _runsIt(request, last):
 	return found.pop() if len(found) == 1 else ""
 
 
+# "Get rid of them", after VisionClaw said what it installed and with which words that goes again.
+_THEM_AWAY = re.compile(
+	r"(?:please\s+)?(?:can you\s+)?(?:remove|un-?install|delete|get rid of|throw out|clean up)\s+(?P<which>it|that|this|them|those|these|all of (?:it|them|those|these)|them all|everything)(?:\s+(?:all|again|please|now|then))*", re.IGNORECASE)
+_AWAY_WORDS = re.compile(r"\bsay: (?P<words>remove the librar(?:ies|y [\w.-]*\w))\.(?=\s|$)")
+
+
+def _removesThem(request, last):
+	"""The request "remove them" with the words the answer before gave for exactly that, or ""."""
+	found = _THEM_AWAY.fullmatch(_clean(request).rstrip(" .!"))
+	words = [match.group("words") for match in _AWAY_WORDS.finditer(last.answer or "")] if found else []
+	if not words:
+		return ""
+	one = found.group("which").lower() in ("it", "that", "this")
+	return next((said for said in words if said.endswith("libraries") != one), words[0] if len(set(words)) == 1 else "")
+
+
 def resolve(request, last, age=None):
 	"""What plain code makes of a request that follows the one before it:
 	(kind, the request written out in full or None, what to tell the user at once or "").
@@ -347,7 +363,7 @@ def resolve(request, last, age=None):
 		return found, toward(last.request, way), ""
 	if found == REFERS:
 		# "The second one": the thing with that number in the list of the last answer, by plain code.
-		full = _runsIt(bare(text), last)
+		full = _runsIt(bare(text), last) or _removesThem(bare(text), last)
 		if full:
 			return found, full, ""
 		full, tell = nth(bare(text), last)

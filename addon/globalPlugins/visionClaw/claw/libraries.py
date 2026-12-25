@@ -253,7 +253,7 @@ def question(python, found, imports=(), why=""):
 	parts.append(
 		"pip downloads them from pypi.org as ready-made packages and compares each with its SHA-256: that shows that a file arrived whole, and not what it does. "
 		"Nothing of them is built or run while they are installed. Nobody at VisionClaw has checked these libraries or what they do; a library runs as part of the program that uses it.")
-	parts.append(f"They go into the Python at {python}. To remove one later, say: remove the Python library, and its name.")
+	parts.append(f"They go into the Python at {python}. To remove {'it' if not many else 'one'} later with everything that came along, say: remove the library {asked[0]['name'] if asked else found[0]['name']}.")
 	return " ".join(parts)
 
 
@@ -266,8 +266,8 @@ def installArgs(found):
 	return ["-m", "pip", "install", "--disable-pip-version-check", "--no-input", "--only-binary", ":all:", "--no-deps", *[f"{one['name']}=={one['version']}" for one in found]]
 
 
-def removeArgs(name):
-	return ["-m", "pip", "uninstall", "--disable-pip-version-check", "--yes", name]
+def removeArgs(*names):
+	return ["-m", "pip", "uninstall", "--disable-pip-version-check", "--yes", *names]
 
 
 def lacking(names):
@@ -284,7 +284,7 @@ def installedText(found, python):
 	named = _listed(one["name"] + " " + one["version"] for one in asked)
 	return (
 		f"VisionClaw installed {named}" + (f", and {len(found) - len(asked)} more that came along" if len(found) > len(asked) else "")
-		+ f", into the Python at {python}. To remove one, say: remove the Python library, and its name.")
+		+ f", into the Python at {python}. To remove {'it' if len(asked) == 1 else 'one'} again with everything that came along, say: remove the library {(asked or found)[0]['name']}.")
 
 
 LOOKING = "Looking on pypi.org for what the program needs. Nothing is installed before you are asked."
@@ -298,11 +298,17 @@ def wish(text):
 	"""What the user's words ask about libraries VisionClaw installed: {"job": remove_tool, "library": name} or {"job": tools_info, "libraries": True}; else None."""
 	said = " ".join(str(text or "").split()).rstrip(" .!?")
 	found = _REMOVES.match(said)
-	if found:
+	if found and found.group(1).lower() not in _NO_NAME and found.group(1).lower() not in ("folder", "file", "card", "window", "add-on", "page", "leaflet"):
 		return {"job": toolpacks.REMOVE_TOOL, "library": found.group(1), "tool": found.group(1), "tools": [], "pack": False, "all": False, "update": False, "guess": False}
 	if _LISTS.match(said):
 		return {"job": toolpacks.TOOLS_INFO, "libraries": True, "tool": "", "tools": [], "pack": False, "all": False, "update": False, "guess": False}
 	return None
+
+
+def usedBy(texts, items):
+	"""Of the Items that go, the names of those a program's source imports. texts: {file name: source}."""
+	names = imported(texts, optional=True)
+	return [item.name for item in items if importOf(item.name) in names or item.name.replace("-", "_") in names]
 
 
 class Shelf:
@@ -339,11 +345,6 @@ class Shelf:
 		entry["state"], entry["removed"] = toolpacks.REMOVED, self.tools.today()
 		self.tools.save()
 
-	def removeQuestion(self, entry):
-		return (
-			f"Remove the Python library {entry['name']}, version {entry.get('version')}, from the Python at {entry.get('python')}? VisionClaw installed it on {entry.get('when', 'an earlier day')}. "
-			"A program that imports it will no longer start until it is installed again.")
-
 	def infoText(self):
 		lines = []
 		ours = self.ours()
@@ -351,7 +352,8 @@ class Shelf:
 			asked = [entry for entry in ours if not entry.get("along")]
 			lines.append(
 				"VisionClaw installed these libraries for Python with pip, from pypi.org: " + "; ".join(f"{entry['name']} {entry.get('version')}, on {entry.get('when')}" for entry in asked)
-				+ (f"; and {len(ours) - len(asked)} that came along with them" if len(ours) > len(asked) else "") + ". To remove one, say: remove the Python library, and its name.")
+				+ (f"; and {len(ours) - len(asked)} that came along with them" if len(ours) > len(asked) else "") + "."
+				+ (f" To remove one with everything that came along with it, say: remove the library {(asked or ours)[0]['name']}." if len(asked) != 1 else "") + " To remove all of them, say: remove the libraries. VisionClaw asks once and names everything that goes.")
 		lines.append(
 			"Where a Python program that is written for you needs a library that is not on this computer, VisionClaw asks once, with everything it needs named, and installs it with pip after a yes.")
 		return "\n".join(lines)

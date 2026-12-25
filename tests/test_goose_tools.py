@@ -549,6 +549,7 @@ def namedLibrary():
 		return done(json.dumps({"install": [item("holidays", "0.111", True)]}))
 	make, home = plugin.goose.builder, plugin.goose.home
 	kept, make.libraries = make.libraries, librarytools.Libraries(plugin, run=pip)
+	make.libraries.programs = kept.programs
 	words, asker = "write a program that tells me the next US public holidays, use the library holidays", plugin.goose.asker
 	plugin.goose.asker = lambda task: lambda *form: {"title": "Next holidays", "gives": [], "tells": ["the next holidays"], "how": "The holidays library gives all of this year."}
 	own, using = "print('New Year, January 1.')\n", "import holidays\nprint(sorted(holidays.US(years=2027).items()))\n"
@@ -571,6 +572,33 @@ def namedLibrary():
 		for one in (words, "write a program that says the next school holidays"):
 			ask(one, does=[("write", {"path": "main.py", "content": own})])
 			assert not asked, asked
+		# The library is removed again: the question names the program and what becomes of it (the owner, 2026-12-24: one request has to be enough). Running the program starts its finished file, which has the library inside; without
+		# one the library is asked about again, and a no says why nothing was started.
+		from visionClaw.claw import uninstall
+		ask(words, does=[("write", {"path": "main.py", "content": using})])
+		folder, facts = home.projects()[0]
+		name = facts["name"]
+		gone = uninstall.Item("holidays", where="P")
+		finished = os.path.join(folder, "dist", name + ".exe")
+		assert make.libraries.programs([gone])[0] == (name, ["holidays"], os.path.isfile(finished)) and make.libraries.programs([uninstall.Item("requests")]) == [], make.libraries.programs([gone])
+		has.discard("holidays")
+		started, real = [], (goosetools.psrun.native, goosetools.subprocess)
+		goosetools.psrun.native = lambda path, arguments, **options: real[0](path, arguments, **options) if list(arguments[:1]) in (["--version"], ["-c"]) else started.append([path, *arguments]) or types.SimpleNamespace(out="New Year\n", err="", exit=0, ended="")
+		goosetools.subprocess = types.SimpleNamespace(DEVNULL=-3, PIPE=-1, Popen=lambda args, **options: (started.append(args), types.SimpleNamespace(poll=lambda: None, stderr=io.BytesIO(b""), returncode=None))[1])
+		try:
+			os.makedirs(os.path.dirname(finished), exist_ok=True)
+			with open(finished, "wb") as f:
+				f.write(b"MZ")
+			worked, result, task = ask(f"run my {name} program")
+			assert worked and not asked and started and started[-1][0] == finished, (started, asked, result)
+			os.remove(finished)
+			started.clear()
+			worked, result, task = ask(f"run my {name} program", "No")
+			assert not worked and not started and len(asked) == 1 and "holidays, version 0.111" in asked[0] and "needs holidays, which is not on this computer, so it was not started" in result, (started, asked, result)
+			worked, result, task = ask(f"run my {name} program", "Yes, install it")
+			assert worked and started and started[-1][-1].endswith("main.py"), (started, asked, result)
+		finally:
+			goosetools.psrun.native, goosetools.subprocess = real
 		# Where each task is agreed to first, a no to the task asks nothing about the library, and installs none.
 		has.discard("holidays")
 		conf["visionClaw"]["gooseAsk"] = "task"

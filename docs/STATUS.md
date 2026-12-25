@@ -13067,3 +13067,14 @@ With Qwen4 35B A3B UD-Q4_K_M and llama.cpp b13707. The owner: "It worked".
   5. "Run it" right after a program asked the model for words the answer before had given (`followups._runsIt`): two seconds, more where no model is loaded.
 - **NVDA's log**: its own Add-on Store about another add-on, and one of UI Automation at 22:39:32; nothing of VisionClaw's.
 - The two projects of the D1 before were gone when this one began: not by VisionClaw, whose log has no such step. Nothing was restored.
+
+## Libraries removed in one request, in the user's own words (2026-12-24, late; released in 1.34.0)
+
+The owner asked "can I delete the libraries? if so, how?", heard three requests to make one after the other, and said: "that isn't acceptable. visionclaw plus visionclaw code plus goose must be smart enough to uninstall those libraries without multiple requests like that."
+
+- **What was there**: one phrase, "remove the library", with exactly one name; what came along stayed; "remove the libraries" was understood by nothing; a program was run from its source, so that it stopped once its library was gone, although its .exe has the library inside.
+- **Built**: `claw/uninstall.py` (the words against the real list, what goes along, the question, the form for a model), `librarytools.plan` and `uninstall` (the Python asked what needs what, one run of pip, asked again), `tooltools.away` and `goAway` (one question for libraries and tools together), `goosetools.withLibraries` (the finished
+  program where a library is gone, else the library asked about again), "remove them" after the list (`followups._removesThem`), a how-question answered with the words.
+- **Measured by plain code**: 31 of 31 wordings, and 28 of 28 of a set kept aside, at its first and only run; both written before the code, by the same hand, and spent. None of 10,417 older requests is taken. The same in the Ask window and the chat.
+- **Real**: in a Python of the test's own, three small libraries the test makes and the real pip, offline: what needs what was read right (an optional need left out), one run took all three out, and a library that was there before stayed. Nothing of the owner's was removed.
+- **Not run**: inside NVDA; a real model choosing from the list (that needs the graphics card); a tool uninstalled through winget together with libraries.

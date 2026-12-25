@@ -22,7 +22,7 @@
 
 import re
 
-from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, cmdline, goose, intent, takeapart, talk, toolpacks, websearch
+from . import chataccess, chatcompare, chatdata, chatdocs, chatedit, chatfolder, chatform, chatfront, chatkinds, chatphotos, chatpics, chatproof, chatsave, chatscan, chatsend, chatsound, chatstudy, chattables, chattranslate, computer, guide, planner, cmdline, goose, intent, takeapart, talk, toolpacks, websearch, uninstall
 from .documents.model import HEADING
 
 # Which way a message goes. CALC, PICTURE, FILE and SEARCH are the earlier phases' (claw/chatdata.py, chatpics.py,
@@ -303,6 +303,8 @@ def act(message, registry, files=()):
 		return Way(TALK, question=question, why="an opinion")
 	if talk.wish(words):
 		return Way(TALK, question=question, why="plain talk")
+	if uninstall.maybe(words) and _available(toolpacks.REMOVE_TOOL, registry):
+		return Way(FORM, recipe=toolpacks.REMOVE_TOOL, why="may want something gone that VisionClaw installed")
 	if takeapart.maybe(words) and not planner.asksHowOrWhy(words):
 		return Way(FORM, recipe=takeapart.JOB, window=not takeapart.fileIn(words), why="may ask to take a program apart")
 	try:

@@ -73,6 +73,11 @@ ready = F.Last("write a program that says the next holidays", "Goose finished. T
 for said in ("run it", "Run it.", "please start it", "open it now"):
 	assert F.resolve(said, ready, 20)[1:] == ("run my Next US public holidays program", ""), (said, F.resolve(said, ready, 20))
 assert F.resolve("run it", faster, 20)[1] is None and F.resolve("run it faster", ready, 20)[1] is None
+# "Remove them", after VisionClaw said what it installed: the words it gave for exactly that.
+there = F.Last("which libraries did you install", "VisionClaw installed these libraries: holidays 0.111; and 2 that came along with them. To remove one with everything that came along with it, say: remove the library holidays. To remove all of them, say: remove the libraries. VisionClaw asks once.", 0.0)
+for said, meant in (("remove them", "remove the libraries"), ("get rid of all of them please", "remove the libraries"), ("uninstall it", "remove the library holidays"), ("delete those", "remove the libraries")):
+	assert F.resolve(said, there, 20)[1] == meant, (said, F.resolve(said, there, 20))
+assert F.resolve("remove them", faster, 20)[1] is None
 # With no request before, nothing leans on anything, and what asks for one in clear words is answered plainly.
 for said in ("and the pitch?", "more", "open it", "the same in Word", "too fast"):
 	assert F.resolve(said, None, None) == (None, None, ""), said
