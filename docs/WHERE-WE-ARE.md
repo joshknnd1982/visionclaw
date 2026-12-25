@@ -31,11 +31,10 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: D1 ran twice on 1.33.0; what it showed is corrected in the test build test-2026-12-24g; D1's Yes is next (2026-12-24, 22:30)
+## Start here: 1.33.1 is released and in the owner's NVDA; D1's Yes is next (2026-12-24, 22:35)
 
-- **D1's No passed inside NVDA on 1.33.0. Its Yes did not come to be asked**, and the test of programs went wrong in both runs: `docs/STATUS.md`, its last section, has every cause and correction. All of it is in `test-2026-12-24g`, a full release marked Latest. Whether that build is in the owner's NVDA is in the next section of
-  `docs/STATUS.md` or in VisionClaw's log ("VisionClaw 1.33.0 started" says the same version for both: compare the files with the published build).
-- **Begin with D1 again on that build**, the same words, now with **Yes, install them**: the question comes before Goose begins. Read in the log: "Tested:", "The model's examples:", "The finished file was tried:". It is the first library really installed through VisionClaw, and the first .exe with one in it.
+- **D1's No passed inside NVDA on 1.33.0. Its Yes did not come to be asked**, and the test of programs went wrong in both runs: `docs/STATUS.md`, the section "D1 on 1.33.0 inside NVDA", has every cause and correction. All of it is in 1.33.1, a full release marked Latest, which is in his NVDA (`docs/STATUS.md`, its last section).
+- **Begin with D1 again on 1.33.1**, the same words, now with **Yes, install them**: the question comes before Goose begins. Read in the log: "Tested:", "The model's examples:", "The finished file was tried:". It is the first library really installed through VisionClaw, and the first .exe with one in it.
 - **The llama.cpp of 1.33.0, b13707, has worked**: it tuned itself without a fault and carried both requests. The owner set the tuning to "only when I ask" at 19:59 that evening.
 - **His folder Projects** was gone from his Documents before D1 (four projects; not by this session, and not restored); it holds "Next US public holidays" and "Next US public holidays 2" since. The first says every date without its year, and it can be corrected with "correct my Next US public holidays program: every date lacks its year".
 - **Not measured with a real model**: the two questions of the test that changed (which day it is; a reason of 40 signs before the verdict). The next run inside NVDA shows them.

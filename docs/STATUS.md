@@ -13035,4 +13035,16 @@ The first two requests on 1.33.0, with Qwen4 35B A3B UD-Q4_K_M for both jobs and
 - His two programs, worked again unseen from copies with the corrected code: the first one's own tests say 3 of 4 failed (the year); the second takes 1 in its number field and its list is read.
 - **Not run**: any of it inside NVDA, and the changed questions (the day, the reason) with a real model.
 - **Test files**: `python tests/run_all.py -j 8`, all 207 passed on the final code; `tests/live_proving.py`, twelve of twelve as wanted; 424 Python files read by Python 3.11.
-- **Published as `test-2026-12-24g`**, 22:25, a full release marked Latest, from commit 99d78ff (830 files, 29,784,408 bytes, SHA-256 e5cd613d...), read back from the README's install link: the same bytes. It keeps the version 1.33.0. **Not installed yet**: the owner was asked.
+- **Published as `test-2026-12-24g`**, 22:25, a full release marked Latest, from commit 99d78ff (830 files, 29,784,408 bytes, SHA-256 e5cd613d...), read back from the README's install link: the same bytes. It keeps the version 1.33.0. Never installed: asked, the owner wanted it as a new full release too, which is 1.33.1.
+
+## Release 1.33.1, and it is in the owner's NVDA (2026-12-24, 22:35)
+
+At his word: "Yes, install it and put it on my github as a new full release."
+
+- **What is in it**: the code of `test-2026-12-24g` and nothing else new. Added for the release: the version, what is new, the help's testing status (what the tests of programs did inside NVDA), and the NVDA Developer Guide fetched again (unchanged).
+- **The engine stays llama.cpp b13707, although b13708 was out**: read on GitHub, b13708 changes only the SYCL part, which VisionClaw's Vulkan build does not have, and b13707 has worked with his model inside NVDA.
+- **Before it**: `python tests/run_all.py -j 8`, all 207 test files passed on the files that were committed; every Python file of the build parsed with Python 3.11; the build made from a clean copy of the commit, 830 files, no data inside.
+- **Published** as `v1.33.1`, a full release marked Latest, from commit f24a149: `VisionClaw-1.33.1.nvda-addon` and `VisionClaw.nvda-addon`, 29,784,267 bytes each, SHA-256 85a4f713... Read from GitHub afterwards: the README's install link gives the same bytes; an installed 1.33.0 is offered 1.33.1 with what is
+  new, an installed 1.33.1 nothing (`claw/updates.py` on the real list of releases).
+- **Installed** from the published file through `nvda_slave.exe addons_installAddonPackage`, started at 22:31:35 with no engine and no Goose running; he answered NVDA's own questions. VisionClaw started again at 22:35:08. **Read afterwards**: 830 of 830 files the same bytes as published; the data folder with its 192 files as before, but for the log, which went on; VisionClaw's log: "VisionClaw 1.33.1 started in NVDA 2026.3.3" at 22:35:08 and again at 22:35:19 (NVDA starts twice after an install), no error; NVDA's log: no error.
+- **No request has run on 1.33.1 yet.** Next: D1 with Yes at the question about the library, then K1 to K3.
