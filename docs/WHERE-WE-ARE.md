@@ -31,7 +31,7 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: D1 ran twice on 1.33.0; what it showed is corrected in the test build test-2026-12-24g; D1's Yes is next (2026-12-24, about 22:45)
+## Start here: D1 ran twice on 1.33.0; what it showed is corrected in the test build test-2026-12-24g; D1's Yes is next (2026-12-24, 22:30)
 
 - **D1's No passed inside NVDA on 1.33.0. Its Yes did not come to be asked**, and the test of programs went wrong in both runs: `docs/STATUS.md`, its last section, has every cause and correction. All of it is in `test-2026-12-24g`, a full release marked Latest. Whether that build is in the owner's NVDA is in the next section of
   `docs/STATUS.md` or in VisionClaw's log ("VisionClaw 1.33.0 started" says the same version for both: compare the files with the published build).

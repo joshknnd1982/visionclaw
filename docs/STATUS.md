@@ -13035,3 +13035,4 @@ The first two requests on 1.33.0, with Qwen4 35B A3B UD-Q4_K_M for both jobs and
 - His two programs, worked again unseen from copies with the corrected code: the first one's own tests say 3 of 4 failed (the year); the second takes 1 in its number field and its list is read.
 - **Not run**: any of it inside NVDA, and the changed questions (the day, the reason) with a real model.
 - **Test files**: `python tests/run_all.py -j 8`, all 207 passed on the final code; `tests/live_proving.py`, twelve of twelve as wanted; 424 Python files read by Python 3.11.
+- **Published as `test-2026-12-24g`**, 22:25, a full release marked Latest, from commit 99d78ff (830 files, 29,784,408 bytes, SHA-256 e5cd613d...), read back from the README's install link: the same bytes. It keeps the version 1.33.0. **Not installed yet**: the owner was asked.
