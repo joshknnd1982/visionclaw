@@ -17,7 +17,7 @@ import tempfile
 import time
 
 from . import psrun
-from .claw import accessible, building, debuglog, gooserun, languages, libraries, safewrite, trystart
+from .claw import accessible, building, debuglog, gooserun, languages, libraries, proving, safewrite, trystart
 from .claw.tools import ToolError
 
 SECONDS = 600
@@ -91,11 +91,11 @@ class Builder:
 
 	# --- Building ---
 
-	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False, console=False, tries=False):
+	def build(self, ident, name, folder, cancel=None, say=lambda text: None, target="", asked=False, console=False, tries=False, prove=None):
 		"""Build a project. Returns (the finished file or "", the folder that belongs to it or "", what went wrong or "", whether the
 		program's own source is at fault). asked: the user asked for exactly this, so a no from before is not kept. console: a program for the
 		command line, which gets no window of VisionClaw's. tries: the user lets programs run by themselves, so a new one may be started unseen first
-		(claw/trystart.py)."""
+		(claw/trystart.py). prove(): the program's tests (programtests.py), before the source is made one file, which takes the longest: what it gives back is Goose's next task, marked with proving.MARK."""
 		project = os.path.basename(os.path.normpath(folder)) if not name else name
 		tools, env, folders = self.tools(ident, target)
 		program = building.main(folder, project) if ident in (languages.PYTHON, languages.NODE) else None
@@ -133,6 +133,9 @@ class Builder:
 			fault = self._tried(plan.steps[0].program, folder, program, work, cancel, say) if tries and ident == languages.PYTHON else ""
 			if fault:
 				return "", "", fault, True
+			again = prove() if prove is not None else ""
+			if again:
+				return "", "", proving.MARK + again, True
 			if plan.needs == "PyInstaller":
 				if self.refused and not asked and not self._python.get(plan.steps[0].program):
 					return "", "", "", False

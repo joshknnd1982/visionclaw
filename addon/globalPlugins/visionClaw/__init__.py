@@ -290,6 +290,8 @@ confspec = {
 	# request to write a program that names no tool goes to Goose.
 	"gooseShell": 'option("powershell", "bash", "cmd", default="powershell")',
 	"gooseAsk": 'option("task", "every", "free", default="task")',
+	# Whether every program Goose writes or changes is tested where nobody sees it, before the user gets it (programtests.py; the owner, 2026-12-24).
+	"gooseTests": "boolean(default=True)",
 	"gooseOffer": 'option("ask", "always", "named", default="ask")',
 	# Whether Goose's answers are read out as they come in Goose's own window (addon/appModules/goose.py).
 	"gooseSpeaks": "boolean(default=True)",

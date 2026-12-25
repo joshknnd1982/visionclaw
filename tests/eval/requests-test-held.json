@@ -1,0 +1,130 @@
+{
+ "about": "Requests to test a program of a coding project, or to correct what a test found, written on 2026-12-24 before the code; held out: no rule is written from its misses. The projects known are in 'projects'. null: no job of Goose's.",
+ "projects": [
+  "Garden",
+  "Dice Game",
+  "Bird Song Quiz"
+ ],
+ "requests": [
+  {
+   "request": "does my garden program still work? test it",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test my garden program and tell me what you find",
+   "goose": "goose_test"
+  },
+  {
+   "request": "could you please test the dice game program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check my dice game for errors",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check my bird song quiz for mistakes",
+   "goose": "goose_test"
+  },
+  {
+   "request": "run the tests on my dice game",
+   "goose": "goose_test"
+  },
+  {
+   "request": "now test my garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test whether my dice game still works",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check that the garden program is working",
+   "goose": "goose_test"
+  },
+  {
+   "request": "repair what your test found in my garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "correct the errors the tests found in my dice game",
+   "goose": "goose_test"
+  },
+  {
+   "request": "fix the bugs that the test found",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test my garden app",
+   "goose": "goose_test"
+  },
+  {
+   "request": "I want you to test my garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "make sure my dice game works",
+   "goose": "goose_test"
+  },
+  {
+   "request": "give my garden program a test",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test the braille display",
+   "goose": null
+  },
+  {
+   "request": "check my calendar",
+   "goose": null
+  },
+  {
+   "request": "try harder",
+   "goose": null
+  },
+  {
+   "request": "test my hearing",
+   "goose": null
+  },
+  {
+   "request": "check the time",
+   "goose": null
+  },
+  {
+   "request": "try my luck",
+   "goose": null
+  },
+  {
+   "request": "check whether notepad is open",
+   "goose": null
+  },
+  {
+   "request": "test the keyboard",
+   "goose": null
+  },
+  {
+   "request": "check if there is an update",
+   "goose": null
+  },
+  {
+   "request": "take a test",
+   "goose": null
+  },
+  {
+   "request": "start my dice game",
+   "goose": "goose_run"
+  },
+  {
+   "request": "check out this page",
+   "goose": null
+  },
+  {
+   "request": "test the voice",
+   "goose": null
+  },
+  {
+   "request": "what does the test in chapter 3 say",
+   "goose": null
+  }
+ ]
+}

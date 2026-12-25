@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import attached, finder, goosehints, languages, modelrelay, namedpath, psdescribe, pykeys, pyorder, readerscripts
+from . import attached, finder, goosehints, languages, modelrelay, namedpath, proving, psdescribe, pykeys, pyorder, readerscripts
 from . import psrules as R
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
@@ -97,13 +97,13 @@ def desktop(environ=None):
 
 # --- What the user's words ask ---
 
-SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN, HINTS, HINT = (
+SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN, HINTS, HINT, TEST = (
 	"goose_setup", "goose_info", "goose_update", "goose_remove", "goose_open", "goose_task", "goose_project",
-	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run", "goose_hints", "goose_hint")
-JOBS = (HINTS, HINT, SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
+	"goose_changes", "goose_undo", "goose_keep", "goose_publish", "goose_run", "goose_hints", "goose_hint", "goose_test")
+JOBS = (TEST, HINTS, HINT, SETUP, INFO, UPDATE, REMOVE, OPEN, TASK, PROJECT, CHANGES, UNDO, KEEP, PUBLISH, RUN)
 LOOKING = (INFO, CHANGES, HINTS)
 # After one of these, "it" in the next request is the program they were about (claw/finder.py).
-ABOUT_PROGRAMS = (TASK, RUN, CHANGES, UNDO, KEEP, PUBLISH)
+ABOUT_PROGRAMS = (TASK, RUN, TEST, CHANGES, UNDO, KEEP, PUBLISH)
 
 _G = r"goose(?:\s+(?:desktop|app|agent|ai|program))?"
 _LEAD = re.compile(
@@ -642,6 +642,20 @@ _SOURCE = r"[\"\u201c']?(?P<file>[\w-][\w./\\-]*\.(?:c|cc|cpp|cxx|cs|rs|go|java|
 _FINISHED = r"(?:an?\s+|one\s+)?(?:(?:single|real|proper|standalone|stand-?alone|finished|windows|windows'|normal)\s+)*(?:\.?exe(?:\s+file)?|executable(?:\s+file)?|(?<=finished )program|stand-?alone\s+(?:program|app)|windows\s+(?:program|app)|apk|(?:windows\s+)?" + languages.INSTALLER + ")"
 
 
+def _tests(said):
+	"""The program of a project the user wants tested, or what the last test found corrected (claw/proving.py), or None. It is read as "run my ... program" is, so only a program of their own is meant."""
+	found = proving.wish(said)
+	if not found:
+		return None
+	does, what = found
+	if does == "fix" and not what:
+		return {"job": TEST, "project": "", "file": "", "last": True, "fix": True}
+	program = _runs("run " + what)
+	if program is None or program.get("path") or program.get("given") or program.get("file"):
+		return None
+	return dict(program, job=TEST, fix=does == "fix")
+
+
 def _compiles(said):
 	"""A program the user wants built into a finished one: {"job": TASK, "compile": True, "project", "file" or "path", "last"}, or None."""
 	named = namedpath.find(said)
@@ -704,7 +718,7 @@ def _wish(text):
 	hint = goosehints.wish(said, projectIn(said), _state["projects"])
 	if hint:
 		return dict(hint, job=HINTS if hint["do"] == goosehints.READ else HINT)
-	runs = _runs(said) or _compiles(said)
+	runs = _tests(said) or _runs(said) or _compiles(said)
 	if runs:
 		return runs
 	if not named and not re.search(r"\bproject\b|\bgit\s?hub\b|\bundid\b|\btook back\b", low):
@@ -796,6 +810,8 @@ def unnamed(text):
 		return None
 	said = plain(text)
 	meant = _meant(said)
+	if _tests(meant):
+		return None  # "correct what the test found in my dice game": the job TEST hands Goose what was found
 	own = "" if re.search(r"\bgoose\b", said, re.IGNORECASE) else _ofProject(meant)
 	# Words that tell what to do with code the user attached are a coding task too, though they name no program (claw/attached.py).
 	# So is a script for another screen reader than NVDA (claw/readerscripts.py): "write a JAWS script for Notepad that says the time".

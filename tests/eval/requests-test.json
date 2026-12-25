@@ -1,0 +1,146 @@
+{
+ "about": "Requests to test a program of a coding project, or to correct what a test found, written on 2026-12-24 before the code; to write from. The projects known are in 'projects'. null: no job of Goose's.",
+ "projects": [
+  "Garden",
+  "Dice Game",
+  "Bird Song Quiz"
+ ],
+ "requests": [
+  {
+   "request": "test my Garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test my garden program again",
+   "goose": "goose_test"
+  },
+  {
+   "request": "can you test my dice game",
+   "goose": "goose_test"
+  },
+  {
+   "request": "please check my Garden program for bugs",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check that my dice game works",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check whether my Garden program still works",
+   "goose": "goose_test"
+  },
+  {
+   "request": "run the tests of my Garden project",
+   "goose": "goose_test"
+  },
+  {
+   "request": "run all the tests for my dice game project",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test the bird song quiz",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test out my garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "retest my dice game",
+   "goose": "goose_test"
+  },
+  {
+   "request": "try out my Bird Song Quiz program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "correct what the test found in my Garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "fix what the test found",
+   "goose": "goose_test"
+  },
+  {
+   "request": "fix the mistakes the test found in my dice game",
+   "goose": "goose_test"
+  },
+  {
+   "request": "fix everything your tests found in my garden program",
+   "goose": "goose_test"
+  },
+  {
+   "request": "check if my garden program works correctly",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test my dice game program for crashes and tell me what is wrong",
+   "goose": "goose_test"
+  },
+  {
+   "request": "test my microphone",
+   "goose": null
+  },
+  {
+   "request": "check my email",
+   "goose": null
+  },
+  {
+   "request": "test the speakers",
+   "goose": null
+  },
+  {
+   "request": "check for a newer version of visionclaw",
+   "goose": null
+  },
+  {
+   "request": "try the other model",
+   "goose": null
+  },
+  {
+   "request": "test whether the internet works",
+   "goose": null
+  },
+  {
+   "request": "check this window for accessibility problems",
+   "goose": null
+  },
+  {
+   "request": "how do I test a program",
+   "goose": null
+  },
+  {
+   "request": "check my spelling",
+   "goose": null
+  },
+  {
+   "request": "run my Garden program",
+   "goose": "goose_run"
+  },
+  {
+   "request": "what did goose change in my garden project",
+   "goose": "goose_changes"
+  },
+  {
+   "request": "check the battery",
+   "goose": null
+  },
+  {
+   "request": "try again",
+   "goose": null
+  },
+  {
+   "request": "test this website",
+   "goose": null
+  },
+  {
+   "request": "check my work in this document",
+   "goose": null
+  },
+  {
+   "request": "fix it in my Garden project",
+   "goose": "goose_task"
+  }
+ ]
+}

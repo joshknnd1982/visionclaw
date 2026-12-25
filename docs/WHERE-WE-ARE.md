@@ -35,6 +35,8 @@ corrects this file (see "Keeping this file true" at the end).
 
 - **Passed inside NVDA on 1.32.0**: A1 to A4, B2, C1, C2, the tuning for llama.cpp b13705 (the usual settings stay the fastest), "update Goose" with the original project. **D1 failed**: the model wrote its program into a folder it made up.
   What was found and corrected is at the end of `docs/STATUS.md` ("The walk through 1.32.0 inside NVDA"); the results stand at each step in `docs/TESTPLAN.md`. The test build is `test-2026-12-24f`; whether it is in his NVDA stands at the end of `docs/STATUS.md`.
+- **New the same evening, at his word: every program and every change is tested** (`docs/PLAN-tests.md`; the rule in CLAUDE.md; `docs/STATUS.md`, its last section). It is in `test-2026-12-24f`. Open: inside NVDA (steps K1 to K3 of `docs/TESTPLAN.md`), a real model's examples, and a build of his fork with its new text and
+  skill, which needs his answer: on GitHub's computers, or with Rust put back on his.
 - **Next in the walk**: D1 again (a no first, then a yes: the library `holidays`), B1's no, F1, F2, J1 (the first audiogame a real model writes: read the program, run it unseen, tell the owner plainly), H1, H2 with the fork; only with his yes at that
   moment C3, H3, J2; then what is left of G7w (NVDA+Alt+P in the middle, stopping it), G7x, G7r, G7s, G7t (needs an Android phone), G7k, G7l, G7m, G7b (its second half: "rewrite days left.exe in Python"), G8, G9 to G12 with G10 to G10g, G7c2.
 - **To ask him, when the walk is done**: measure the fork's second release with his real model (his graphics card), and only then pin it in `goosefork.FORK`; who runs the fork's installer (H4); JAWS's compiler once; libraries for other languages than Python; turning

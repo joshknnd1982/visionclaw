@@ -864,6 +864,10 @@ RECIPES = {
 		"put a coding project on GitHub",
 		"put a coding project on the user's own GitHub, after a question",
 		(goose.PUBLISH,)),
+	goose.TEST: (
+		"test a program of a coding project",
+		"test the program of one of the user's coding projects where nobody sees it, and say what is right and what is wrong, or have Goose correct what the last test found",
+		(goose.TEST,)),
 	goose.RUN: (
 		"run a program of a coding project",
 		"run the finished program of one of the user's coding projects, after a question, and say what it says",

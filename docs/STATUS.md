@@ -12981,3 +12981,20 @@ tool, add-on, library or Goose was really downloaded or installed by this code, 
   - a tool from GitHub (B1): of files that differ only in what built them, msvc or gnu, the usual one for Windows is taken without a question;
   - what an add-on, a tool or a library says of itself ends with a whole sentence (215 of the 656 descriptions in NVDA's store had broken off), and publishers' e-mail addresses are not read out (C1, C2).
 - `python tests/run_all.py -j 8`: all 204 test files passed on the final code (18:42; two runs before it had one failure, a test that still wanted a no to count as a failed step, and none).
+
+## Every program and every change is tested, 2026-12-24, from 18:40
+
+At the owner's word during the walk (`docs/PLAN-tests.md` has it). **Not released, not run inside NVDA, and no real model has given an example for a test yet.**
+
+- **Built**: `claw/proving.py`, `claw/drive.cs.txt`, `claw/drivepage.js.txt`, `prover.py`, `programtests.py`; wired into `builder.Builder.build` (a Python program is tested before PyInstaller, which takes the longest) and `goosetools.Finish`; the job `goose_test`, the setting `gooseTests`
+  ("Test every program and every change before I get it"), the help ("Every program is tested").
+- **Tried for real, outside NVDA**: `tests/live_proving.py`, twelve small programs with the examples written by hand: a wxPython window right, careless and wrong, a C# window, two web pages, programs that ask in text, one that beeps, and three that are not to be tried. All as wanted, nothing left behind. A
+  window takes 12 to 18 seconds, a text program or a page 1 to 4.
+- **Found while it was built and corrected**: on a desktop nobody sees, a click through UI Automation does nothing for Windows' own buttons, so the button's own message goes to its window; UI Automation asked one fact at a time took seconds, so all facts are asked for at once; Edge without a window was
+  slow through UI Automation, so a page is worked by a script in a copy of it, whose errors keep the page's own line numbers. Read once more before it was given out: a tested program that keeps its data in Documents would have
+  written a test's words into the owner's real files, so it now finds a made-up home folder; `from shutil import rmtree` had got through, and a list's own `remove("milk")` had stopped a test for nothing.
+- **Whole requests with a scripted Goose and model** (`tests/test_goose_tested.py`): a program that stops on an empty answer and takes away in place of adding goes back once and comes out right; a change that breaks what was right before is found by the examples kept from the first task; "test my program" changes nothing;
+  "correct what the test found" hands it to Goose; what deletes files is not tried and that is said; a no is an answer.
+- **Wordings**, both sets written before the code: 31 of 34 and, held out, 27 of 30 at the first run. Spent.
+- **The fork of Goose**: its standing text, the prompts for subagents and very small models, the four snapshots, the front page and a new built-in skill, `test-what-you-write`, on `accessible-1.64.0` (22a97a0) and `main` (39fa56e). **Not built, and Goose's own tests were not run on it**: Rust was removed from this computer the same day at the owner's
+  word. A build needs his answer: on GitHub's computers, or with Rust put back here.

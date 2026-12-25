@@ -156,6 +156,7 @@ HELP = {
 	"goose_task": "ask goose to write a dice game",
 	"goose_changes": "what did goose change",
 	"goose_run": "run my garden program",
+	"goose_test": "test my garden program",
 	"take_apart": "decompile notes.exe",
 	# The command line, whatever the tool, and plain talk (claw/cmdline.py, claw/talk.py).
 	"command_line": "use ffmpeg to turn interview.wav into an mp3",

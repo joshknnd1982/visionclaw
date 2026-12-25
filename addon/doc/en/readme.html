@@ -384,6 +384,7 @@
 <tr><td>While Goose works on a task, ask</td><td>Once for the task, and before each command, changes of files are said; Before every change of a file, and before each command; Only before what cannot be put back, Goose writes and runs its commands by itself</td><td>How many questions you get while Goose works. See "Let Goose run without asking". The first choice at first.</td></tr>
 <tr><td>Hand coding projects to Goose</td><td>Ask me, where I do not name Goose; Always, the task itself is still asked about; Only when I name Goose</td><td>What happens to a request such as "write me a small dice game" once Goose is set up. The first choice at first.</td></tr>
 <tr><td>Read Goose's answers in its own window as they come</td><td>On or off</td><td>On at first. Goose's questions for your permission are said with both.</td></tr>
+<tr><td>Test every program and every change before I get it</td><td>On or off</td><td>On at first. VisionClaw tries each program Goose writes or changes where nobody sees it, and Goose corrects what is not right. See "Every program is tested".</td></tr>
 <tr><td>Set up Goose for coding</td><td>Button</td><td>The same as saying "set up Goose". VisionClaw asks before anything is installed.</td></tr>
 <tr><td>Look for a newer Goose now</td><td>Button</td><td>The same as saying "update Goose". VisionClaw asks where to look, and asks again before anything is downloaded. See Getting a newer Goose.</td></tr>
 <tr><td>How much room the tools VisionClaw downloads may take, in megabytes</td><td>250, 500 or 1000</td><td>500 at first.</td></tr>
@@ -3687,6 +3688,36 @@
 <tr><td>A web page</td><td>The page itself, which opens in any web browser</td></tr>
 </tbody>
 </table>
+<h3 id="every-program-is-tested">Every program is tested</h3>
+<p>VisionClaw tests each program Goose writes, and each change of a program, before you get it. You do not have to ask for it. The test works on a copy of the project, on a part of Windows that nobody sees or hears. What the program keeps in your Documents or among its settings goes into a made-up folder, which is deleted afterwards.</p>
+<ol>
+<li>The program is started. An error at the start is found here.</li>
+<li>VisionClaw does what people do wrong. It types nothing, letters where a number belongs, 0, a number below 0, and a very large number, and presses the program's buttons.</li>
+<li>Your model gives up to four examples with the right answer. VisionClaw does them and compares what the program says.</li>
+<li>If the project has tests of its own, they are run too.</li>
+<li>If something is not right, Goose gets what was typed, what the program said and what it must say, and corrects it. Then the program is tested again. This happens at most twice.</li>
+</ol>
+<p>Before a program that is there is changed, VisionClaw writes down what it says to a few numbers. The examples that were right are kept with the project as well. After the change all of them are tried again, so that a change that breaks something else is found.</p>
+<p>At the end you hear what was tested, one example that came out right, and what is still wrong.</p>
+<table>
+<thead>
+<tr><th>To do this</th><th>Say</th></tr>
+</thead>
+<tbody>
+<tr><td>Test a program again, without changing it</td><td>"test my Garden program"</td></tr>
+<tr><td>Have Goose correct what a test found</td><td>"correct what the test found in my Garden program"</td></tr>
+</tbody>
+</table>
+<p>If you let Goose run without asking, the test runs without a question too. Otherwise VisionClaw asks once for the task. To turn the tests off, press NVDA+N, then P, then S, go to the category VisionClaw, and uncheck "Test every program and every change before I get it". "Test my Garden program" works with the box unchecked too.</p>
+<p>These programs are not tested, and VisionClaw then says so and why:</p>
+<ul>
+<li>A program that can delete files, use the internet, start other programs or change Windows. A test could do that for real.</li>
+<li>A program that names one of your own folders by its whole path. A test could change your real files there.</li>
+<li>A program in another language than Python that makes sounds of its own. You would hear them.</li>
+<li>A window made with Tkinter, pygame or Java's Swing. Such a window tells Windows nothing about its buttons.</li>
+<li>Phone apps, programs for Linux, PowerShell scripts, and scripts for screen readers.</li>
+</ul>
+<p>Buttons that save, open, print, send, buy or close are not pressed. A program that passed its test can still have mistakes, and whether it is the program you wanted only you can say. The examples come from your model, which can be wrong. When an example does not come out, your model is asked once more whether the program or the example is wrong.</p>
 <h3 id="the-window-of-a-program-that-only-writes-text">The window of a program that only writes text</h3>
 <p>Many programs only write a few lines and end. Started from File Explorer, such a program would close before you can read it. VisionClaw therefore puts a small window around it. You do not have to ask for it. The window works for every programming language, and it stays open.</p>
 <table>
@@ -3816,6 +3847,8 @@
 <tr><td>Have Goose always keep to something</td><td>"tell Goose to always use metric units"</td></tr>
 <tr><td>Hear your hints</td><td>"which hints does Goose have"</td></tr>
 <tr><td>Run the finished program</td><td>"run my Garden program"</td></tr>
+<tr><td>Test a program</td><td>"test my Garden program"</td></tr>
+<tr><td>Have Goose correct what a test found</td><td>"correct what the test found in my Garden program"</td></tr>
 <tr><td>Hear which files changed</td><td>"what did Goose change"</td></tr>
 <tr><td>Put the project back as it was before the last task</td><td>"undo what Goose did"</td></tr>
 <tr><td>Get the work back after that</td><td>"bring back what I undid"</td></tr>
@@ -4005,7 +4038,7 @@
 <li>If the model wrote only a part of the program, VisionClaw puts the file back, tells the model what was missing, and has it try again.</li>
 </ol>
 <p>If the change was still not made, you hear "Nothing was changed: your program is as it was", and what you can do: say it in other words, or choose a larger model with NVDA+Alt+M. What the model wrote is in the box Last task of the Ask window (NVDA+Alt+C).</p>
-<p>VisionClaw checks that the program changed, that it is whole, and that it starts. It cannot check that the change is the one you meant. Run the program to hear it, and say "undo what Goose did" if you do not like it.</p>
+<p>VisionClaw checks that the program changed, that it is whole, that it starts, and that what it could do before still works, see "Every program is tested". It cannot check that the change is the one you meant. Run the program to hear it, and say "undo what Goose did" if you do not like it.</p>
 <h3 id="let-goose-run-without-asking">Let Goose run without asking</h3>
 <p>If the questions about commands are too many for you, you can turn them off:</p>
 <ol>

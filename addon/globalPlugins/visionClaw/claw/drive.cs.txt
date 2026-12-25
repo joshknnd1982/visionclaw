@@ -1,0 +1,306 @@
+// VisionClaw: AI screen descriptions and agentic control for NVDA
+// Copyright (C) 2026 Josh Kennedy
+// This file is licensed under the GNU General Public License, version 2 or later.
+// See LICENSE for the full terms.
+//
+// Works a finished program's window where nobody sees it, to test it (claw/proving.py, prover.py). A program of its own, compiled with the C# compiler every Windows has and started by
+// VisionClaw in a job that ends it: never a part of NVDA. drive.exe plan.json report.json seconds
+//
+// It makes a Windows desktop, starts itself there, starts the program there, and reads its window through UI Automation, as a screen reader does. What it uses was read on Microsoft
+// Learn on 2026-12-24: CreateDesktopW, STARTUPINFOW (lpDesktop), "Thread Connection to a Desktop"; tried on Windows 11 that day with windows of wxPython and of .NET and with a page in Edge.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Automation;
+
+static class Drive {
+	const int MostThings = 300, Settled = 200;
+
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	struct Startup { public int cb; public string r, desktop, title; public int x, y, w, h, cw, ch, fill, flags; public short show, cb2; public IntPtr r2, i, o, e; }
+	[StructLayout(LayoutKind.Sequential)]
+	struct Made { public IntPtr process, thread; public int pid, tid; }
+	delegate bool Each(IntPtr window, IntPtr more);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+	[DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateProcessW(string app, StringBuilder line, IntPtr a, IntPtr b, bool inherit, int flags, IntPtr env, string folder, ref Startup start, out Made made);
+	[DllImport("kernel32.dll")] static extern int WaitForSingleObject(IntPtr handle, int milliseconds);
+	[DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out int code);
+	[DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, int code);
+	[DllImport("kernel32.dll")] static extern int SetErrorMode(int mode);
+	[DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr more);
+	[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+	[DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+	[DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr window);
+	[DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr window, Each each, IntPtr more);
+	[DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr window);
+	[DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, int which);
+	[DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr window);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr window, StringBuilder name, int most);
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	struct Entry { public int size, usage, id; public IntPtr heap; public int module, threads, parent, priority, flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string file; }
+	[DllImport("kernel32.dll")] static extern IntPtr CreateToolhelp32Snapshot(int flags, int process);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr shot, ref Entry entry);
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr shot, ref Entry entry);
+	[DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+	static readonly HashSet<int> Ours = new HashSet<int>();
+
+	static void Family() {
+		// The program and everything it started: only their windows are looked at, and not those Windows itself puts on a new desktop.
+		IntPtr shot = CreateToolhelp32Snapshot(2, 0);
+		var entry = new Entry(); entry.size = Marshal.SizeOf(typeof(Entry));
+		var pairs = new List<KeyValuePair<int, int>>();
+		for (bool more = Process32FirstW(shot, ref entry); more; more = Process32NextW(shot, ref entry)) pairs.Add(new KeyValuePair<int, int>(entry.id, entry.parent));
+		CloseHandle(shot);
+		int count;
+		do { count = Ours.Count; foreach (var pair in pairs) if (Ours.Contains(pair.Value)) Ours.Add(pair.Key); } while (Ours.Count > count);
+	}
+	[DllImport("user32.dll")] static extern bool PostMessageW(IntPtr window, int message, IntPtr a, IntPtr b);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr window, int message, IntPtr a, string b, int flags, int milliseconds, out IntPtr result);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr window, StringBuilder text, int most);
+
+	static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+
+	[MTAThread]
+	static int Main(string[] args) {
+		if (args[0] == "inside") return Inside(args[1], args[2]);
+		string name = "VisionClawTest" + Process.GetCurrentProcess().Id;
+		IntPtr desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);
+		if (desktop == IntPtr.Zero) return 3;
+		var start = new Startup(); start.cb = Marshal.SizeOf(typeof(Startup)); start.desktop = name;
+		Made made;
+		var line = new StringBuilder("\"" + System.Reflection.Assembly.GetExecutingAssembly().Location + "\" inside \"" + args[0] + "\" \"" + args[1] + "\"");
+		if (!CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref start, out made)) return 4;
+		int code = 5;
+		if (WaitForSingleObject(made.process, args.Length > 2 ? int.Parse(args[2]) * 1000 : 60000) == 0) GetExitCodeProcess(made.process, out code);
+		else TerminateProcess(made.process, 5);
+		CloseDesktop(desktop);
+		return code;
+	}
+
+	class Thing { public AutomationElement at; public Dictionary<string, object> said; }
+
+	static List<IntPtr> Tops() {
+		var found = new List<IntPtr>();
+		Family();
+		EnumWindows((window, more) => { int process; GetWindowThreadProcessId(window, out process); if (IsWindowVisible(window) && Ours.Contains(process)) found.Add(window); return true; }, IntPtr.Zero);
+		return found;
+	}
+
+	static T Pattern<T>(AutomationElement at, AutomationPattern pattern) where T : BasePattern {
+		object found;
+		return at.TryGetCurrentPattern(pattern, out found) ? (T)found : null;
+	}
+
+	static List<Thing> Look() {
+		var things = new List<Thing>();
+		var until = DateTime.UtcNow.AddSeconds(6);
+		foreach (IntPtr window in Tops()) {
+			try {
+				var top = AutomationElement.FromHandle(window);
+				if (top != null) Walk(top, things, 0, until);
+			} catch (Exception) { }
+		}
+		return things;
+	}
+
+	static readonly CacheRequest Facts = Asked();
+
+	static CacheRequest Asked() {
+		// Everything that is read of a window in one question: asked one by one, a page in a browser takes seconds.
+		var asked = new CacheRequest { TreeScope = TreeScope.Subtree, TreeFilter = Automation.ControlViewCondition };
+		foreach (var one in new AutomationProperty[] { AutomationElement.ControlTypeProperty, AutomationElement.NameProperty, AutomationElement.IsEnabledProperty, AutomationElement.HasKeyboardFocusProperty,
+			AutomationElement.IsPasswordProperty, AutomationElement.IsTextPatternAvailableProperty, AutomationElement.IsValuePatternAvailableProperty, ValuePattern.ValueProperty, ValuePattern.IsReadOnlyProperty,
+			AutomationElement.IsRangeValuePatternAvailableProperty, RangeValuePattern.ValueProperty, AutomationElement.IsTogglePatternAvailableProperty, TogglePattern.ToggleStateProperty,
+			AutomationElement.IsSelectionItemPatternAvailableProperty, SelectionItemPattern.IsSelectedProperty }) asked.Add(one);
+		return asked;
+	}
+
+	static void Walk(AutomationElement at, List<Thing> things, int deep, DateTime until) {
+		if (deep == 0) at = at.GetUpdatedCache(Facts);
+		if (things.Count >= MostThings || deep > 25 || DateTime.UtcNow > until) return;
+		var said = new Dictionary<string, object>();
+		Func<AutomationProperty, bool> has = one => { object found = at.GetCachedPropertyValue(one); return found is bool && (bool)found; };
+		var facts = at.Cached;
+		string kind = facts.ControlType == null ? "Custom" : facts.ControlType.ProgrammaticName.Replace("ControlType.", "");
+		said["kind"] = kind; said["name"] = facts.Name ?? "";
+		if (!facts.IsEnabled) said["off"] = true;
+		if (facts.HasKeyboardFocus) said["focus"] = true;
+		if (facts.IsPassword) said["secret"] = true;
+		else if (has(AutomationElement.IsValuePatternAvailableProperty)) {
+			said["value"] = at.GetCachedPropertyValue(ValuePattern.ValueProperty) as string ?? "";
+			if (has(ValuePattern.IsReadOnlyProperty)) said["fixed"] = true;
+		} else if (kind != "Text" && has(AutomationElement.IsTextPatternAvailableProperty)) {
+			var text = Pattern<TextPattern>(at, TextPattern.Pattern);
+			if (text != null) { said["value"] = text.DocumentRange.GetText(20000); if (kind != "Edit") said["fixed"] = true; }
+		}
+		if (has(AutomationElement.IsRangeValuePatternAvailableProperty)) said["number"] = at.GetCachedPropertyValue(RangeValuePattern.ValueProperty);
+		if (has(AutomationElement.IsTogglePatternAvailableProperty)) said["checked"] = (ToggleState)at.GetCachedPropertyValue(TogglePattern.ToggleStateProperty) == ToggleState.On;
+		if (has(AutomationElement.IsSelectionItemPatternAvailableProperty)) said["chosen"] = has(SelectionItemPattern.IsSelectedProperty);
+		things.Add(new Thing { at = at, said = said });
+		if (kind == "TitleBar" || kind == "ScrollBar" || kind == "Menu" && deep > 3) return;
+		foreach (AutomationElement child in at.CachedChildren) {
+			Walk(child, things, deep + 1, until);
+			if (things.Count >= MostThings || DateTime.UtcNow > until) return;
+		}
+	}
+
+	static string Whole(List<Thing> things) { return Json.Serialize(things.Select(one => one.said).ToList()); }
+
+	static List<Thing> Quiet(string before, int most) {
+		// Until the window has changed and stands still again.
+		var end = DateTime.UtcNow.AddMilliseconds(most);
+		var last = Look(); string text = Whole(last);
+		while (DateTime.UtcNow < end) {
+			Thread.Sleep(Settled);
+			var now = Look(); string next = Whole(now);
+			if (next == text && next != before) return now;
+			last = now; text = next;
+		}
+		return last;
+	}
+
+	static Thing Find(List<Thing> things, Dictionary<string, object> step) {
+		int nth = step.ContainsKey("nth") ? Convert.ToInt32(step["nth"]) : 0;
+		return things.Where(one => (string)one.said["kind"] == (string)step["kind"] && (string)one.said["name"] == (string)step["name"]).Skip(nth).FirstOrDefault();
+	}
+
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr window, int message, IntPtr a, IntPtr b, int flags, int milliseconds, out IntPtr result);
+
+	static string ClassOf(IntPtr window) { var named = new StringBuilder(100); if (window != IntPtr.Zero) GetClassNameW(window, named, 100); return named.ToString().ToUpperInvariant(); }
+
+	static void Tell(IntPtr window, int code) { IntPtr done; SendMessageTimeoutW(GetParent(window), 0x111, new IntPtr(code << 16 | GetDlgCtrlID(window) & 0xFFFF), window, 2, 3000, out done); }
+
+	[DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr window, uint which, ref Guid kind, [MarshalAs(UnmanagedType.Interface)] out object found);
+
+	static Accessibility.IAccessible Spoken(IntPtr window) {
+		var kind = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71"); object found;
+		return AccessibleObjectFromWindow(window, 0xFFFFFFFC, ref kind, out found) == 0 ? found as Accessibility.IAccessible : null;
+	}
+
+	static string Fill(Thing thing, string value) {
+		var at = thing.at;
+		// Windows' own fields and lists are told directly: the accessibility interface tries to give them the keyboard first, which a desktop nobody sees has not.
+		var own = new IntPtr(at.Current.NativeWindowHandle); IntPtr done; string name = ClassOf(own);
+		if (!at.Current.IsEnabled) return "it is not available";
+		if (own != IntPtr.Zero && !name.Contains("EDIT") && !name.Contains("COMBOBOX") && (string)thing.said["kind"] == "Spinner")
+			EnumChildWindows(own, (child, more) => { if (!ClassOf(child).Contains("EDIT")) return true; own = child; name = "EDIT"; return false; }, IntPtr.Zero);
+		if (name.Contains("BUTTON") && name.StartsWith("WINDOWSFORMS")) {
+			// .NET draws its check boxes itself and hears no message about them; its own accessible object does what a click does.
+			var spoken = Spoken(own);
+			if (spoken == null) return "it takes nothing";
+			if (((int)spoken.get_accState(0) & 0x10) != 0 != (value == "on")) spoken.accDoDefaultAction(0);
+			return "";
+		}
+		if (name.Contains("BUTTON")) {
+			SendMessageTimeoutW(own, 0xF0, IntPtr.Zero, IntPtr.Zero, 2, 3000, out done);
+			if (done.ToInt64() == 1 != (value == "on")) { SendMessageTimeoutW(own, 0xF1, new IntPtr(value == "on" ? 1 : 0), IntPtr.Zero, 2, 3000, out done); Tell(own, 0); }
+			return "";
+		}
+		if (name.Contains("EDIT")) { SendMessageTimeoutW(own, 0x0C, IntPtr.Zero, value, 2, 3000, out done); Tell(own, 0x300); return ""; }
+		if (name.Contains("COMBOBOX")) {
+			SendMessageTimeoutW(own, 0x158, new IntPtr(-1), value, 2, 3000, out done);
+			if (done.ToInt64() >= 0) { SendMessageTimeoutW(own, 0x14E, done, IntPtr.Zero, 2, 3000, out done); Tell(own, 1); return ""; }
+		}
+		var expand = Pattern<ExpandCollapsePattern>(at, ExpandCollapsePattern.Pattern);
+		string kind = (string)thing.said["kind"];
+		if (kind == "ComboBox" && expand != null) {
+			expand.Expand(); Thread.Sleep(200);
+			var item = at.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem)).Cast<AutomationElement>().FirstOrDefault(one => string.Equals(one.Current.Name, value, StringComparison.CurrentCultureIgnoreCase));
+			var choose = item == null ? null : Pattern<SelectionItemPattern>(item, SelectionItemPattern.Pattern);
+			if (choose != null) choose.Select();
+			try { expand.Collapse(); } catch (Exception) { }
+			if (choose != null) return "";
+		}
+		var toggle = Pattern<TogglePattern>(at, TogglePattern.Pattern);
+		if (toggle != null) {
+			bool on = value == "on";
+			if (toggle.Current.ToggleState == ToggleState.On != on) toggle.Toggle();
+			return "";
+		}
+		var text = Pattern<ValuePattern>(at, ValuePattern.Pattern);
+		if (text != null && !text.Current.IsReadOnly) { text.SetValue(value); return ""; }
+		var range = Pattern<RangeValuePattern>(at, RangeValuePattern.Pattern);
+		double number;
+		if (range != null && !range.Current.IsReadOnly && double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out number)) { range.SetValue(number); return ""; }
+		return "it takes nothing";
+	}
+
+	static string Press(Thing thing) {
+		// Windows' own click of a button wants an active window, which a desktop nobody sees has not: the button's window is told that it was pressed.
+		var window = new IntPtr(thing.at.Current.NativeWindowHandle);
+		if (!thing.at.Current.IsEnabled) return "it is not available";
+		if (ClassOf(window).Contains("BUTTON")) { PostMessageW(GetParent(window), 0x111, new IntPtr(GetDlgCtrlID(window) & 0xFFFF), window); return ""; }
+		var press = Pattern<InvokePattern>(thing.at, InvokePattern.Pattern);
+		if (press != null) { press.Invoke(); return ""; }
+		var toggle = Pattern<TogglePattern>(thing.at, TogglePattern.Pattern);
+		if (toggle != null) { toggle.Toggle(); return ""; }
+		var choose = Pattern<SelectionItemPattern>(thing.at, SelectionItemPattern.Pattern);
+		if (choose != null) { choose.Select(); return ""; }
+		return "it cannot be pressed";
+	}
+
+	static string Do(Thing thing, Dictionary<string, object> step) {
+		// In a thread of its own: a message box that comes up keeps a press waiting, and a browser answers only after it waited two seconds for a window that never gets the keyboard.
+		string problem = "";
+		var work = new Thread(() => {
+			try { problem = (string)step["do"] == "press" ? Press(thing) : Fill(thing, (string)step["value"]); } catch (Exception e) { problem = e.GetType().Name; }
+		});
+		work.IsBackground = true; work.Start(); work.Join(250);
+		return problem;
+	}
+
+	static int Inside(string planPath, string outPath) {
+		SetErrorMode(0x8003);  // no box of Windows' own when the program crashes: its number says it
+		var plan = Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(planPath, Encoding.UTF8));
+		var report = new Dictionary<string, object>(); var looks = new List<object>(); report["looks"] = looks;
+		var errors = new StringBuilder(); var words = new StringBuilder();
+		Process process = null;
+		Func<int> soFar = () => { lock (errors) return errors.Length; };
+		try {
+			var start = new ProcessStartInfo((string)plan["program"], (string)plan["arguments"]) { WorkingDirectory = (string)plan["folder"], UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, RedirectStandardInput = true };
+			start.StandardErrorEncoding = start.StandardOutputEncoding = Encoding.UTF8;
+			process = new Process { StartInfo = start };
+			process.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (errors) errors.AppendLine(e.Data); };
+			process.OutputDataReceived += (s, e) => { if (e.Data != null) lock (words) if (words.Length < 100000) words.AppendLine(e.Data); };
+			process.Start(); Ours.Add(process.Id); process.BeginErrorReadLine(); process.BeginOutputReadLine();
+			var end = DateTime.UtcNow.AddSeconds(Convert.ToInt32(plan["seconds"]));
+			while (Tops().Count == 0 && DateTime.UtcNow < end && !process.HasExited) Thread.Sleep(50);
+			report["window"] = Tops().Count > 0;
+			if (Tops().Count > 0) {
+				var things = Quiet("", 3000);
+				looks.Add(new Dictionary<string, object> { { "problem", "" }, { "errors", soFar() }, { "things", things.Select(one => one.said).ToList() } });
+				foreach (Dictionary<string, object> step in ((System.Collections.ArrayList)plan["steps"])) {
+					if (process.HasExited) break;
+					string before = Whole(things), problem;
+					var thing = Find(things, step);
+					if (thing == null) problem = "it is not there";
+					else problem = Do(thing, step);
+					things = Quiet(before, (string)step["do"] == "press" ? 2000 : 300);
+					looks.Add(new Dictionary<string, object> { { "problem", problem }, { "errors", soFar() }, { "things", things.Select(one => one.said).ToList() } });
+					// A box that only tells something is closed again, as a person does.
+					for (int box = 0; box < 3; box++) {
+						IntPtr top = Tops().FirstOrDefault(one => GetWindow(one, 4) != IntPtr.Zero && !IsWindowEnabled(GetWindow(one, 4)));
+						if (top == IntPtr.Zero) break;
+						PostMessageW(top, 0x100, new IntPtr(27), IntPtr.Zero); PostMessageW(top, 0x10, IntPtr.Zero, IntPtr.Zero);
+						things = Quiet(Whole(things), 1000);
+					}
+				}
+			}
+			Thread.Sleep(100);
+			report["ended"] = process.HasExited ? (object)process.ExitCode : null;
+		} catch (Exception e) { report["problem"] = e.GetType().Name + ": " + e.Message; }
+		finally { try { if (process != null && !process.HasExited) process.Kill(); } catch (Exception) { } }
+		Thread.Sleep(50);
+		lock (errors) report["errors"] = errors.ToString();
+		lock (words) report["words"] = words.ToString();
+		File.WriteAllText(outPath, Json.Serialize(report), new UTF8Encoding(false));
+		return 0;
+	}
+}

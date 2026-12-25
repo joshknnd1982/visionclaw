@@ -44,6 +44,23 @@ def noModel():
 	goose.setState(False)
 
 
+def tested():
+	"""A program of the user's tested, however they call it, the same in the Ask window and the chat; before 2026-12-24, 19:25, the chat took the last two for a new wish and Goose never heard what the test had found."""
+	import live_orchestrator
+	registry = live_orchestrator.makeRegistry(None, {})
+	finder.setThings([finder.Thing("Step distance calculator", asked=["write a program in Python with a window that says how far I walk with a number of steps"])])
+	goose.setState(True, goose.ASK_ME, ["Step distance calculator"])
+	finder.went(True)
+	for request, fix in (("test my walking program", False), ("check my walking program", False), ("test it", False), ("correct what the test found", True), ("correct what the test found in my walking program", True), ("fix the mistakes the test found in my walking program", True)):
+		found = goose.wish(request)
+		assert found["job"] == goose.TEST and bool(found["fix"]) == fix and (found["project"] == "Step distance calculator" or found.get("last")), (request, found)
+		assert planner.hint(request) == goose.TEST and chatdo.route(request, registry=registry).recipe == goose.TEST, (request, chatdo.route(request, registry=registry))
+	finder.went(False)
+	assert goose.wish("test it") is None and goose.wish("test my microphone") is None
+	finder.setThings(())
+	goose.setState(False)
+
+
 def everywhere():
 	"""The Ask window and asking by voice (planner), the chat (chatdo) and the description window (intent) read the same words the same way."""
 	import live_orchestrator
@@ -135,7 +152,7 @@ def stems():
 
 
 if __name__ == "__main__":
-	for check in (stems, wordings, choosing, noModel, everywhere, leftAlone):
+	for check in (stems, wordings, choosing, noModel, tested, everywhere, leftAlone):
 		found = check()
 		print(f"{check.__name__}: OK" + (f" ({len(found)} read as one of these things: {sorted({text for _just, text, _now in found})[:60]})" if found else ""))
 	print("OK")

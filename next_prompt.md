@@ -9,7 +9,24 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## Next: try 1.32.0 inside NVDA: attached files, what a task needs, other screen readers, audiogames, a newer Goose (written 2026-12-24, evening; not used yet)
+## Next: go on with the walk through 1.32.0 inside NVDA, now with every program tested (written 2026-12-24, about 19:30; not used yet)
+
+Claude Opus 5.6 at high effort, never max.
+
+```
+Read CLAUDE.md (the rules "Every program Goose writes and every change of one is tested before the user gets it" and "Files are attached to a request, what a task needs is got after a question", the seventeenth to twentieth exceptions under "Local only", and the rule on Goose), then "Start here" in docs/WHERE-WE-ARE.md, docs/PLAN-tests.md and the last two sections of docs/STATUS.md.
+VisionClaw 1.32.0 is the released version, and test-2026-12-24f is the newest test build: what my walk through 1.32.0 showed is corrected in it, and VisionClaw now tests every program Goose writes and every change of one. Look which of the two is in my NVDA, and ask me before you install anything. My NVDA is 2026.3.3. My model is Qwen4 35B A3B UD-Q4_K_M for both jobs, with llama.cpp b13705. I deleted Qwen3.5 9B, Qwen3 14B and my old folder Projects myself, and Rust is gone at my word; restore none of them.
+(1) Look for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose. Read every pull request whole before you say anything about it.
+(2) Go on with the walk in docs/TESTPLAN.md, one step at a time: D1 again (first No, then Yes), K1 to K3 (the tests of programs), B1's No, F1, F2, J1, H1, and H2 with my fork. Do C3, H3 and J2 only when I say yes at that moment: they download, install or make sound. Then what is left of G7w, and G7x, G7r, G7s, G7t if I have an Android phone at hand, G7k, G7l, G7m, G7b (its second half), G8, G9 to G12 with G10 to G10g, and G7c2.
+(3) After each step read VisionClaw's log and NVDA's log, and what Goose wrote. Read above all the lines "Tested:" and "The model's examples:": were my model's examples right, did the test find real mistakes, did it send Goose back for nothing, and how long did it take? Fix what breaks, each with a test that fails on the old code. Where a model makes the same mistake again, correct it by plain code or in VisionClaw's own part, never by a longer note.
+(4) The first audiogame a real model writes with gamesound.py and speech.py is the thing I most want to hear about: read the program it wrote, run it unseen as VisionClaw does, and tell me plainly what works and what does not. Never call it perfect.
+(5) Ask me, one at a time: whether my fork of Goose may be built with its new text and its skill test-what-you-write, on GitHub's own computers or with Rust put back on mine; whether to measure that build with my real model (it needs my graphics card), and only after that whether VisionClaw's set-up should take it; whether I run the fork's installer myself or you try it for me alone; whether JAWS's compiler may be run once to see where it writes; whether libraries for other languages than Python should be built next; whether the folder C:\Users\Public\us_holidays that the first D1 left may be deleted; and whether rustup and its folder .cargo may go too.
+(6) I am an agentic vibe coder: never expect me or any user to read, write or understand code, or to look for a file. Ask only before a download, an install, or what cannot be put back.
+(7) Install anything, or restart NVDA, only after my yes. Ask me before you use my graphics card, load my model outside NVDA, or play a sound.
+(8) When the walk is done, ask me whether to release it as a new version. Commit only your own files, run every test before each commit (python tests/run_all.py -j 8), push every change and test build, each test build as a full release marked Latest. Tell me what to do next, print the next prompt whole in the chat, and write it into next_prompt.md.
+```
+
+## Try 1.32.0 inside NVDA: attached files, what a task needs, other screen readers, audiogames, a newer Goose (written 2026-12-24, evening; used the same evening, up to D1)
 
 Claude Opus 5.6 at high effort, never max.
 

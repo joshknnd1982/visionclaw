@@ -954,6 +954,8 @@ def makeRegistry(rt, state):
 			("goose_open", "open Goose's own window", "Goose's window was started. The window in front is now: Goose."),
 			("goose_project", "make a new coding project folder for Goose, after a question", "The project Garden is made, in your Documents, in the folder Projects."),
 			("goose_task", "hand a coding task to Goose and follow it to the end, after a question", "Goose finished. 1 new file: dice.py, 12 lines. To put all of it back, say: undo what Goose did."),
+			("goose_test", "test the program of one of the user's coding projects where nobody sees it, and say what is right and what is wrong, or have Goose correct what the last test found",
+				"VisionClaw tested it where nobody sees it: it starts, and 5 tries went through without an error."),
 			("goose_run", "run the finished program of one of the user's coding projects, after a question, and say what it says", "dice.py says:\nYou rolled a six."),
 			("goose_undo", "put a coding project back as it was before Goose's last task, after a question, or bring back what was undone", "The project Garden is as it was before that task."),
 			("goose_hint", "give Goose a hint it always keeps, or take one out", "Goose has this hint now, for every project: Always use metric units."),

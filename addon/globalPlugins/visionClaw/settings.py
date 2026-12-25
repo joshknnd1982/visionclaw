@@ -214,6 +214,9 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				_("Only when I name Goose"),
 			])
 		self.gooseOffer.SetSelection(goose.OFFERS.index(c["gooseOffer"]) if c["gooseOffer"] in goose.OFFERS else 0)
+		# Translators: Check box in settings: whether VisionClaw tests each program Goose writes or changes, before the user gets it.
+		self.gooseTests = helper.addItem(wx.CheckBox(self, label=_("Test every program and every change before I get it")))
+		self.gooseTests.SetValue(c["gooseTests"])
 		# Translators: Check box in settings: whether the answers of Goose are read out by themselves in Goose's own window.
 		self.gooseSpeaks = helper.addItem(wx.CheckBox(self, label=_("Read Goose's answers in its own window as they come")))
 		self.gooseSpeaks.SetValue(c["gooseSpeaks"])
@@ -533,6 +536,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["gooseShell"] = goose.SHELLS[max(0, self.gooseShell.GetSelection())]
 		c["gooseAsk"] = GOOSE_ASK[max(0, self.gooseAsk.GetSelection())]
 		c["gooseOffer"] = goose.OFFERS[max(0, self.gooseOffer.GetSelection())]
+		c["gooseTests"] = self.gooseTests.GetValue()
 		c["gooseSpeaks"] = self.gooseSpeaks.GetValue()
 		c["workAsk"] = WORK_ASK[max(0, self.workAsk.GetSelection())]
 		c["toolsBudget"] = TOOLS_BUDGETS[max(0, self.toolsBudget.GetSelection())]

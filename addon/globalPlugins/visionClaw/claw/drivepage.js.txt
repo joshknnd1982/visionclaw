@@ -1,0 +1,87 @@
+// Written by VisionClaw into a copy of a web page, to test it (claw/proving.py, prover.py): does the steps of a plan as a person does and writes down what the page says after each.
+// The report has the same shape as that of claw/drive.cs.txt. The page runs in a browser without a window, with every address switched off.
+(function () {
+	const plan = /*PLAN*/{ "steps": [] }, report = { window: true, looks: [], errors: "", words: "", ended: null };
+	const boxes = [];
+	const wrong = text => { report.errors += "error: " + text + "\n"; };
+	window.addEventListener("error", e => wrong((e.message || "a script or a picture could not be loaded: " + ((e.target && (e.target.src || e.target.href)) || "")) + (e.lineno ? " (line " + e.lineno + ")" : "")), true);
+	window.addEventListener("unhandledrejection", e => wrong(String(e.reason)));
+	window.alert = text => { boxes.push(String(text)); };
+	window.confirm = text => { boxes.push(String(text)); return true; };
+	window.prompt = text => { boxes.push(String(text)); return "3"; };
+	window.open = () => null;
+	const words = text => String(text || "").replace(/\s+/g, " ").trim();
+	const shown = one => { for (let at = one; at && at.nodeType === 1; at = at.parentElement) { const s = getComputedStyle(at); if (s.display === "none" || s.visibility === "hidden" || at.getAttribute("aria-hidden") === "true") return false; } return true; };
+	function nameOf(one) {
+		const by = (one.getAttribute("aria-labelledby") || "").split(/\s+/).map(id => document.getElementById(id)).filter(Boolean).map(at => at.textContent).join(" ");
+		// A label around a field holds the field too, whose own words are not its name.
+		const label = one.labels && one.labels.length ? Array.from(one.labels).map(at => { const copy = at.cloneNode(true); copy.querySelectorAll("input,select,textarea,button").forEach(in_ => in_.remove()); return copy.textContent; }).join(" ") : "";
+		return words(by || one.getAttribute("aria-label") || label || (/^(BUTTON|A|SUMMARY)$/.test(one.tagName) || one.getAttribute("role") ? one.textContent : "") || (/^(button|submit|reset)$/.test(one.type) ? one.value : "") || one.title || one.placeholder || one.alt);
+	}
+	function kindOf(one) {
+		const role = one.getAttribute("role") || "", tag = one.tagName, type = (one.type || "").toLowerCase();
+		if (tag === "BUTTON" || role === "button" || /^(button|submit|reset|image)$/.test(type) && tag === "INPUT" || tag === "SUMMARY") return "Button";
+		if (tag === "SELECT") return "ComboBox";
+		if (tag === "TEXTAREA" || role === "textbox") return "Edit";
+		if (tag === "INPUT") return type === "checkbox" ? "CheckBox" : type === "radio" ? "RadioButton" : type === "range" ? "Slider" : type === "number" ? "Spinner" : type === "hidden" || type === "file" ? "" : "Edit";
+		return "";
+	}
+	function look() {
+		const things = [];
+		document.querySelectorAll("body *").forEach(one => {
+			if (things.length >= 300 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/.test(one.tagName) || !shown(one)) return;
+			const kind = kindOf(one);
+			if (kind) {
+				const said = { kind: kind, name: nameOf(one) };
+				if (one.disabled) said.off = true;
+				if (one === document.activeElement) said.focus = true;
+				if (one.type === "password") said.secret = true;
+				else if (kind === "CheckBox" || kind === "RadioButton") said.checked = one.checked;
+				else if (kind === "ComboBox") { said.value = one.selectedOptions.length ? words(one.selectedOptions[0].text) : ""; said.options = Array.from(one.options).slice(0, 30).map(at => words(at.text)); }
+				else if (kind !== "Button") { said.value = String(one.value === undefined ? one.textContent : one.value); if (one.readOnly) said.fixed = true; }
+				things.push({ at: one, said: said });
+			} else if (!one.closest("button,a,select,textarea,summary,[role=button]") && Array.from(one.childNodes).some(at => at.nodeType === 3 && at.textContent.trim())) {
+				const text = words(one.innerText);
+				if (text) things.push({ at: one, said: { kind: "Text", name: text.slice(0, 2000) } });
+			}
+		});
+		boxes.forEach(text => things.push({ at: null, said: { kind: "Window", name: words(text) } }));
+		return things;
+	}
+	function fill(one, value) {
+		if (one.type === "checkbox" || one.type === "radio") { if (one.checked !== (value === "on")) one.click(); return ""; }
+		if (one.tagName === "SELECT") {
+			const at = Array.from(one.options).findIndex(option => words(option.text).toLowerCase() === value.toLowerCase());
+			if (at < 0) return "it has no such choice";
+			one.selectedIndex = at;
+		} else if (one.value === undefined) one.textContent = value;
+		else {
+			// As typing does it, also for a page that watches its fields.
+			const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(one), "value");
+			if (set && set.set) set.set.call(one, value); else one.value = value;
+		}
+		one.dispatchEvent(new Event("input", { bubbles: true })); one.dispatchEvent(new Event("change", { bubbles: true }));
+		return "";
+	}
+	function keep(problem) { report.looks.push({ problem: problem, errors: report.errors.length, things: look().map(at => at.said) }); }
+	const wait = time => new Promise(done => setTimeout(done, time));
+	window.addEventListener("load", async () => {
+		await wait(300);
+		keep("");
+		for (const step of plan.steps) {
+			boxes.length = 0;
+			let problem = "it is not there";
+			const found = look().filter(at => at.at && at.said.kind === step.kind && at.said.name === step.name)[step.nth || 0];
+			if (found && found.said.off) problem = "it is not available";
+			else if (found) try {
+				problem = "";
+				if (step.do === "press") { found.at.focus(); found.at.click(); } else problem = fill(found.at, step.value);
+			} catch (e) { problem = String(e); }
+			await wait(step.do === "press" ? 1500 : 60);
+			keep(problem);
+		}
+		const out = document.createElement("pre");
+		out.id = "visionclaw-report"; out.textContent = btoa(unescape(encodeURIComponent(JSON.stringify(report))));
+		document.body.appendChild(out);
+	});
+})();

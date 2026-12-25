@@ -33,10 +33,11 @@ import threading
 import time
 
 from . import builder as buildertools
+from . import programtests, prover
 from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
 from .claw import attached as attachedFiles
 from .claw import readerscripts
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, madeup, namedpath, psabilities, purpose, pykeys, readback, scrub, trystart
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
@@ -199,6 +200,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		tongues._python.clear()
 	make.libraries = librarytools.Libraries(plugin, onInstalled=pythonChanged)
 	make.clean()
+	prover.clean(os.path.join(plugin.dataDir, "work"))
 
 	# --- The finished program ---
 
@@ -246,6 +248,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			self.folder, self.kit, self.target, self.installer, self.since, self.wanted, self.console, self.linux = folder, kit, target, installer, since, wanted, console, linux
 			self.path = self.whole = self.why = self.setup = self.noSetup = ""
 			self.left, self.own, self.given = BUILD_ROUNDS, False, False
+			self.tests = None  # programtests.Tests, where this task's program is tested
+
+		def proved(self, task, say):
+			"""The program tested as a person works it (programtests.py). Returns what Goose is asked next, or ""."""
+			if self.tests is None or not gooserun.sourcesOf(self.folder):
+				return ""
+			ident = self.language()[0]
+			return self.tests.round(ident, nameOf(self.folder), programtests.finishedOf(self.folder, ident, self.path), say, task.cancel)
 
 		def language(self):
 			kept = [self.kit.ident, self.kit.name] if self.kit is not None else languages.ofFiles(gooserun.sourcesOf(self.folder))
@@ -259,7 +269,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			ident, name = self.language()
 			self.path = self.why = ""
 			if not ident or ident in (languages.WEB, languages.SHELL, languages.IOS):
-				return ""
+				return self.proved(task, say) if ident == languages.WEB and building.newest(self.folder) >= self.since else ""
 			if not self.wanted and building.newest(self.folder) < self.since:
 				return ""
 			if self.linux:
@@ -281,12 +291,21 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return wants
 			try:
 				self.path, self.whole, self.why, self.own = make.build(
-					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted, console=self.console, tries=goosebridge.free())
+					ident, nameOf(self.folder), self.folder, cancel=task.cancel, say=say, target=self.target, asked=self.wanted, console=self.console, tries=goosebridge.free(),
+					prove=(lambda: self.proved(task, say)) if ident in (languages.PYTHON, languages.NODE) else None)
 			except Exception as e:
 				if type(e).__name__ != "UserSaidNo":
 					raise
 				self.why, self.own = "you said no to PyInstaller", False
 			task.check()
+			if self.why.startswith(proving.MARK):
+				again, self.why = self.why[len(proving.MARK):], ""
+				return again
+			if self.path and ident not in (languages.PYTHON, languages.NODE):
+				again = self.proved(task, say)
+				if again:
+					self.path = ""
+					return again
 			if self.why and self.own:
 				learned(self.folder, self.why, task)
 			if self.why and self.own and self.left > 0:
@@ -321,6 +340,33 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 					"the tool that builds it reported an error that Goose did not get out") if self.own else self.why
 				return building.notBuilt(project, short) + f" To try again, say: compile my {project} program."
 			return ""
+
+	def mayTest(task):
+		"""Whether the programs of this task may be started for a test: without a question where the user lets Goose run programs by itself, else asked once."""
+		answer = []
+
+		def may():
+			if not answer:
+				answer.append(goosebridge.free() or plugin.clawAsk(
+					"The program can be tested now, where nobody sees or hears it: VisionClaw starts a copy of it, types into it, also wrong things, presses its buttons, and has Goose correct what is not right. "
+					"VisionClaw cannot say for sure what a program does that Goose wrote. Test it?", ["Yes, test it", "No"]) == 0)
+			return answer[0]
+		return may
+
+	def testsOf(task, folder, words, how="", changing=False, rounds=programtests.ROUNDS):
+		"""The tests of a task in a project, or None where the user turned them off."""
+		if not goosebridge.tests():
+			return None
+		entry = bridge.model()
+		return programtests.Tests(
+			lambda: prover.Prover(tongues.look, lambda: os.path.join(plugin.dataDir, "work"), make._framework), folder, words, how, None if entry.get("suggest") is False else bridge.asker(task), mayTest(task),
+			(home.data()["projects"].get(folder) or {}).get("checks") or (), changing, rounds)
+
+	def tested(task, folder, tests, words=""):
+		"""What is kept of the tests of a task: the examples for the next change, and what is still wrong, for "correct what the test found"."""
+		if tests is None or not tests.ran or not bridge.remembers(task):
+			return
+		home.remember(folder, checks=tests.keep(), found=[proving.wrong(item) for item in tests.outcome.wrong + tests.outcome.older][:6])
 
 	def finished(task, folder):
 		"""The finished program of a project that VisionClaw itself had written (taketools.py), in a sentence."""
@@ -763,6 +809,13 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			fresh=not bridge.sources(folder)[0], console=console, linux=linux))
 		# A change of a program that is there: it has to be there in the end, and it is VisionClaw that sees to it, never the user (the owner, 2026-12-24).
 		changing = builds and not fresh and not goOn and goose.toBeChanged(what) and not accessible.only(finder.whole(what), facts.get("name"))
+		if finish is not None and handed is None and not reader and linux != "only":
+			finish.tests = testsOf(task, folder, what, meant.how if meant is not None else "", changing=not fresh)
+			if finish.tests is not None and not fresh and not goOn:
+				task.emit(TALK, "VisionClaw tries the program as it is first, so that it can tell afterwards what else changed.")
+				ident = finish.language()[0]
+				_job(plugin, task, "trying the program as it is", "Trying the program before it is changed", lambda _job_: finish.tests.before(
+					ident, nameOf(folder), programtests.finishedOf(folder, ident, building.finished(folder, nameOf(folder), ident)), task.cancel))
 		before = bridge.sources(folder)[0] if changing else {}
 		started = time.monotonic()
 		access = {
@@ -1080,6 +1133,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			# The finished program is what the user wanted: it is said first.
 			parts.insert(1, finish.text())
 			data["finished"] = finish.setup or finish.path
+		if finish is not None and finish.tests is not None and finish.tests.ran:
+			# What was tested and what came of it, right after the finished program.
+			parts.insert(2 if finish.text() else 1, finish.tests.text(facts.get("name") or nameOf(folder)))
+			data["tested"] = {"tries": finish.tests.outcome.tried, "right": len(finish.tests.outcome.right), "wrong": len(finish.tests.outcome.wrong)}
+			tested(task, folder, finish.tests)
 		if untouched is False and changing and len(before) == 1 and next(iter(before)).lower().endswith((".py", ".pyw")):
 			# What whoever opens it finds now, where the change made that another.
 			was, shown = (purpose.inWindow(text) for text in (next(iter(before.values())), accessible.read(os.path.join(folder, next(iter(before))))))
@@ -1450,6 +1508,31 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			raise ToolError(said, data)
 		return Result(said + (f"\n\n{gooserun.opens(name)}" if around else ""), data)
 
+	def testProgram(task, asked):
+		"""A program of the user's tested when they ask for it, or what the last test found handed to Goose."""
+		wanted = wished(task, asked, goose.TEST)
+		folder, facts = coding()[0] if wanted.get("last") and coding() else pick(wanted.get("project") or "", "Which project's program do you mean?")
+		name = nameOf(folder)
+		if not computertools.insideOwn(folder, computertools.userFolders()):
+			raise ToolError(f"{folder} is not in one of your own folders, so VisionClaw runs nothing there.")
+		if wanted.get("fix"):
+			found = [str(item) for item in facts.get("found") or ()]
+			if not found:
+				return f"The last test of your {name} program found nothing that is wrong. To test it again, say: test my {name} program."
+			return run(task, "Correct this in the program, which a test of it found, and change nothing else:\n" + "\n".join("- " + item for item in found), project=name)
+		if not gooserun.sourcesOf(folder):
+			return f"Nothing was tested: the project {name} has no program yet. To go on with what you asked for there, say: tell Goose to continue."
+		ident = (facts.get("language") or languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
+		words = str((facts.get("last") or {}).get("what") or facts.get("about") or name) if not facts.get("about") else f"a program for this: {facts['about']}"
+		tests = testsOf(task, folder, words, rounds=0) or programtests.Tests(
+			lambda: prover.Prover(tongues.look, lambda: os.path.join(plugin.dataDir, "work"), make._framework), folder, words, "", bridge.asker(task), mayTest(task), facts.get("checks") or (), rounds=0)
+		built = programtests.finishedOf(folder, ident, building.finished(folder, name, ident))
+		_job(plugin, task, f"testing {name}", "Testing the program where nobody sees it", lambda job: tests.round(ident, name, built, lambda step: task.emit(TALK, step), task.cancel))
+		if not tests.ran:
+			return "You said no, so nothing was tested."
+		tested(task, folder, tests)
+		return Result(tests.text(name), {"wrong": len(tests.outcome.wrong)})
+
 	# --- What changed, and the way back ---
 
 	def last(name, asking):
@@ -1738,6 +1821,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		run, plain, changes=True, title="Handing the task to Goose", tell=VERBATIM, readback=FILE, precheck=notChosen(readWords))
 	add(goose.RUN, "run the finished program of one of the user's coding projects, after a question, and say what it says",
 		runProgram, plain, changes=True, title="Running the program", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
+	add(goose.TEST, "test the program of one of the user's coding projects where nobody sees it, and say what is right and what is wrong, or have Goose correct what the last test found",
+		testProgram, plain, changes=True, title="Testing the program", tell=VERBATIM, readback=STATE, precheck=notChosen(readWords))
 	add(goose.HINTS, "read out what the user asked Goose always to know, in one coding project or in every one",
 		hints, plain, looks=True, title="Looking at the hints for Goose", tell=VERBATIM)
 	add(goose.HINT, "keep something Goose is always to know, in one coding project or in every one, or take it out again",

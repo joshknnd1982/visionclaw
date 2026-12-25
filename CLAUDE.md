@@ -5100,6 +5100,20 @@ keyboard and speech alone.
   - A newer Goose is another version in `goose.PACKAGES`, tried first: read its tools' names, its settings and its protocol
     again (`tests/live_goose.py`). A user can get a newer one before that, from the fork or the original project, with the button "Look for a newer Goose now" (the twentieth
     exception under "Local only"); the question says that nobody at VisionClaw tried it.
+- **Every program Goose writes and every change of one is tested before the user gets it** (built on 2026-12-24; `docs/PLAN-tests.md`; `claw/proving.py` is the logic, `prover.py` runs the programs, `programtests.py` leads one task through; `claw/drive.cs.txt`,
+  `claw/drivepage.js.txt`). The owner's words: "I also want visionclaw, plus visionclaw code, plus my fork of goose, to run tests on programs and on changed code, just like how premium frontier models do when they write code, to ensure programs are
+  as crash-free and bug-free as possible, no matter what the coding task may be." What follows from it:
+  - **Plain code does everything but two small forms.** It works the program as a person does: nothing typed, letters, 0, a number below zero, a very large number (`proving.tries`); the project's own tests with the language's own tool; and, before a change, what the program says now, asked twice so
+    that what is another answer each time says nothing. The user's model gives examples with the right answer (`form`, `checks`: only fields and buttons that are there), and says once who is wrong where one does not come out, the program or the example (`judgement`, `wasAsked`). The very smallest models give none.
+    **A model never says whether a program works**: plain code compares (`fits`).
+  - **What is wrong goes to Goose in a person's words** (`proving.task`: what was typed, what came, what must come), `programtests.ROUNDS` times, then the user hears what is left with the words that have it corrected. Faults from before a change are told, never sent: nobody asked for them.
+  - **What was tested is said, and what could not be, with the reason** (`Outcome.text`, `notTried`). Never say that a program is free of mistakes. Android, Linux, PowerShell, scripts for screen readers and windows that tell Windows nothing (Tkinter, pygame, Swing) are not tested.
+  - **Only a copy is started**, in VisionClaw's work folder, on a desktop nobody sees, in a job that ends it, with `VISIONCLAW_TRY` set and **a made-up home folder** (`Prover._env`), so that a program that keeps its data in Documents never writes a test's words into the user's real files; a page in a browser profile of its own with every address switched off. A program whose source names something that deletes, sends, downloads or starts another program, or a place that Windows itself names, is not tried; buttons that save, send, print, buy or close
+    are not pressed. It is no sandbox. Without a question only under `gooseAsk` "free", else one question for the task. The driver is a program of its own outside NVDA.
+  - The right examples are kept with VisionClaw's facts about the project (`checks`, at most `MAX_KEPT`) and tried again after every change; not in a private request. "Test my walking program" and "correct what the test found" are the job `goose_test`; the setting is `gooseTests`, on at first.
+  - **A program tested wrongly, or not tested where it could be, gets a small real program in `tests/live_proving.py` and a case in `tests/test_proving.py`.** Wordings (`tests/eval/requests-test.json`, `requests-test-held.json`): 31 of 34, and held out 27 of 30 at the first run; both are **spent**.
+  - **The fork of Goose** says it in its standing text and has the skill `test-what-you-write`, on both branches since 2026-12-24; no build of it has it yet. When VisionClaw's set-up takes such a build, look first whether the model then tests twice, and tell it in the task that VisionClaw does it.
+  - Measured: twelve small real programs (Python with and without a window, C#, web pages) with examples written by hand, all as wanted; a window takes 12 to 18 seconds, a text program or a page 1 to 4. **No real model has written an example yet, and none of it ran inside NVDA**: say so until it did.
 - **Files are attached to a request, what a task needs is got after a question, and a script is written for the screen reader the words name** (built on 2026-12-24;
   `docs/PLAN-attach-and-get.md`; the seventeenth to twentieth exceptions under "Local only"). The owner's words: "a remote visonclaw user on his own local computer wants a way to attach files in
   visionclaw code plus goose code. this can be useful for reverse-engineering among other various coding tasks."; "visionclaw plus visionclaw code plus goose must do very very smart generalizations
@@ -5228,6 +5242,8 @@ addon/
                              given the one NVDA command it is about
     helpers.py               app helpers and generated add-ons: loading them live, their hotkeys
     addoninstall.py          an add-on VisionClaw wrote packed and handed to NVDA, so that it is installed like any other
+    programtests.py          the tests of one task of Goose's: before a change, after every round, what goes back to Goose, what is kept
+    prover.py                a program worked for a test: a copy, a hidden desktop or a pipe or a browser of its own, the driver compiled, the project's own tests run
     builder.py               a coding project built into its finished program and its installer: the tools looked for, run, the file looked at
     nametools.py             object names: the class that gives an object its saved name, the page in browse mode
                              given its names, naming where the user is in the background, what the interfaces say of
@@ -5555,6 +5571,9 @@ addon/
       building.py            a finished program as plain logic: which older Windows and whether an installer is asked for, the commands for
                              each language, whether the file is as new as its source, how far back it runs, every sentence
       setup.cs.txt           the installer VisionClaw makes: C# as every Windows since Vista builds and runs it; into C:\Program Files
+      proving.py             a program tested as plain logic: what is in a window, what people do wrong, the model's two small forms, how an answer is compared, what is not tried, every sentence
+      drive.cs.txt           the driver of a test, a program of its own: starts the program on a desktop nobody sees, reads its window as a screen reader does, types, chooses, presses, writes down what came
+      drivepage.js.txt       the same for a web page, put into a copy of it
       trystart.py            a new Python program with a window started once where nobody sees it, its buttons pressed, its error for Goose
       pyorder.py             a window that uses something before it is made, found and put in order by plain code
       pykeys.py              where the keyboard is in a wxPython window: opened where it is typed, handed on by a button that is disabled; Start after Pause;
@@ -6797,6 +6816,9 @@ python tests/test_goose.py               Goose as plain logic, its protocol, the
 python tests/test_intent.py              what is meant (code, a command, talk, the computer) on six sets, that nothing older is taken, the description window
 python tests/test_accessible.py          accessibility in every language: what Goose is told, faults found and right files left alone
 python tests/test_building.py            finished programs as plain logic: the words, the commands, the newest file, how far back
+python tests/test_proving.py             a program tested: the logic, small real programs through a pipe, a project's own tests, one window worked by the driver
+python tests/test_goose_tested.py        the same from the words to the answer with a scripted Goose and model: sent back, a change that broke something, "test my program", a no
+python -u tests/live_proving.py [NAME ...]   twelve small real programs worked, their answers held against what is wanted; run in parts side by side, each under a minute; nothing is seen or heard
 python tests/test_trystart.py            a new program started unseen: which may be, what is made of its error, four real wxPython programs
 python tests/test_addon_install.py       add-ons installed in NVDA, against a stand-in written from its addonHandler (tests/nvdaaddons.py)
 python tests/test_oldnvda.py             an add-on made for older versions of NVDA, run in a stand-in for a 2016 one and for today's

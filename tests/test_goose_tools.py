@@ -21,6 +21,7 @@ import zipfile
 
 import harness
 from visionClaw import psrun
+from visionClaw.claw import proving
 from visionClaw.claw import changes, cmdline, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, psabilities, pscheck, psflow, pykeys, talk, tools
 from visionClaw.claw import attached as attachedFiles
 from visionClaw.claw import task as taskModule
@@ -28,7 +29,7 @@ from visionClaw.claw import task as taskModule
 folder = os.path.realpath(tempfile.mkdtemp(prefix="visionclaw-test-goosetools-"))
 documents = os.path.join(folder, "Documents")
 os.makedirs(documents)
-conf = {"visionClaw": {"gooseShell": "powershell", "gooseAsk": "task", "gooseOffer": "ask", "reasoning": "auto"}}
+conf = {"visionClaw": {"gooseShell": "powershell", "gooseAsk": "task", "gooseOffer": "ask", "reasoning": "auto", "gooseTests": False}}
 
 
 def stand(name, **what):
@@ -526,6 +527,84 @@ def elsewhere():
 	finally:
 		Goose.says[:], Goose.later[:] = [], []
 		conf["visionClaw"]["gooseAsk"] = "task"
+
+
+def testing():
+	"""Every program and every change tested before the user gets it (programtests.py; the owner, 2026-12-24). The programs are real and really run, by the Python of this computer, in copies; the model is scripted."""
+	conf["visionClaw"].update(gooseAsk="free", gooseTests=True)
+	asks = 'one = %s\ntwo = %s\nprint("Together:", one %s two)\n'
+	bare = asks % ('float(input("First number: "))', 'float(input("Second number: "))', "-")
+	careful = 'def number(question):\n\twhile True:\n\t\ttry:\n\t\t\treturn float(input(question))\n\t\texcept ValueError:\n\t\t\tprint("Type a number, such as 12.")\n\n\n' + asks % ('number("First number: ")', 'number("Second number: ")', "%s")
+	forms, given, wrong, asked_ = [], [], [], []
+
+	def model(system, user, schema, room):
+		forms.append((system, user))
+		if system in (proving.SYSTEM, proving.CONSOLE):
+			return {"tests": given}
+		if system == proving.JUDGE:
+			return {"how": "2 and 3 are 5", "wrong": wrong.pop(0)}
+		if system == proving.CHANGED:
+			return {"how": "", "asked": asked_.pop(0)}
+		return {"title": "Adding numbers", "gives": ["two numbers"], "tells": ["their sum"], "how": "The two numbers are added."}
+	kept = plugin.goose.asker
+	plugin.goose.asker = lambda task: model
+	try:
+		# Nothing typed stops it, and it takes away in place of adding: both go to Goose in a person's words, it is tried again, and the user hears what was tried.
+		given[:] = [{"types": ["2", "3"], "how": "2 and 3 are 5", "shows": "5"}, {"types": ["10", "1"], "how": "", "shows": "11"}]
+		wrong[:] = [proving.THE_PROGRAM, proving.THE_PROGRAM]
+		Goose.prompts.clear()
+		Goose.says[:] = ["It adds."] * 3
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": careful % "+"})]]
+		worked, result, task = ask("write a program that adds two numbers", does=[("write", {"path": "main.py", "content": bare})])
+		folder = plugin.goose.home.projects()[0][0]
+		assert worked and len(Goose.prompts) == 2, (result, Goose.prompts)
+		again = Goose.prompts[1]
+		assert "VisionClaw tried the program as a person works it" in again and "Nothing typed each time it asks: the program stops with an error, ValueError: could not convert string to float" in again, again
+		assert "Typed: 2, then 3: it says" in again and "and it must say 5." in again and "never stops with an error" in again, again
+		assert any(said.startswith("The test found something: ") and "Goose corrects it now" in said for said in task.said), task.said
+		assert "5 tries went through without an error, also with nothing typed, letters typed" in result and "2 of 2 examples came out right" in result and "still not right" not in result, result
+		facts = plugin.goose.home.data()["projects"][folder]
+		assert [item["shows"] for item in facts["checks"]] == ["5", "11"] and facts["found"] == [] and not [name for name in os.listdir(os.path.join(plugin.dataDir, "work")) if name.startswith("vc-test-")], facts
+		# A change that breaks something nobody asked about: the example of the first task says so, and it goes back; what the person asked for is not held against it.
+		Goose.prompts.clear()
+		given[:], wrong[:] = [{"types": ["4", "4"], "how": "", "shows": "8"}], []
+		# The two kept examples are nobody's wish; that the words before every sum are others is, in both rounds.
+		asked_[:] = [False, False, True, True, True, True]
+		broken = (careful % "*").replace("Together:", "The sum is")
+		Goose.later[:] = [None, [("write", {"path": "main.py", "content": (careful % "+").replace("Together:", "The sum is")})]]
+		worked, result, task = ask("make my adding numbers program say The sum is", does=[("write", {"path": "main.py", "content": broken})])
+		assert any("tries the program as it is first" in said for said in task.said) and any(system == proving.CHANGED for system, _user in forms), (task.said, result)
+		assert len(Goose.prompts) == 2 and "Typed: 2, then 3: it says" in Goose.prompts[1] and "still not right" not in result and "from before this change" in result, (Goose.prompts, result)
+		# "Test my program": tried again, nothing is changed; with a fault put in by hand, it is said, and "correct what the test found" hands it to Goose.
+		Goose.prompts.clear()
+		with open(os.path.join(folder, "main.py"), "w", encoding="utf-8", newline="\n") as f:
+			f.write(bare)
+		wrong[:] = [proving.THE_PROGRAM] * 4
+		asked_[:] = []
+		worked, result, task = ask("test my adding numbers program")
+		assert worked and not Goose.prompts and "still not right" in result and "ValueError" in result and "say: correct what the test found in my Adding numbers program" in result, result
+		assert len(plugin.goose.home.data()["projects"][folder]["found"]) >= 2
+		Goose.later[:] = [None, []]
+		worked, result, task = ask("correct what the test found in my adding numbers program", does=[("write", {"path": "main.py", "content": careful % "+"})])
+		assert "Correct this in the program, which a test of it found" in Goose.prompts[0] and "ValueError" in Goose.prompts[0], Goose.prompts
+		assert "5 tries went through" in result and "still not right" not in result, result
+		worked, result, _task = ask("correct what the test found in my adding numbers program")
+		assert result.startswith("The last test of your Adding numbers program found nothing"), result
+		# A program that could do something for real is not tried, and that is said; where the user is asked for each task, a no means no test.
+		Goose.later[:] = []
+		given[:] = []
+		worked, result, _task = ask("write a program that tidies a folder", does=[("write", {"path": "main.py", "content": "import os\nif os.path.exists('x.tmp'):\n\tos.remove('x.tmp')\nprint('Tidy.')\n"})])
+		assert "VisionClaw did not test what this program does: it can reach other programs, files or the internet" in result and "So try it yourself" in result, result
+		conf["visionClaw"]["gooseAsk"] = "task"
+		worked, result, _task = ask("test my adding numbers program", "No")
+		assert result == "You said no, so nothing was tested." and "where nobody sees or hears it" in asked[0], (result, asked)
+		conf["visionClaw"].update(gooseAsk="free", gooseTests=False)
+		worked, result, task = ask("write a program that says hello to me", does=[("write", {"path": "main.py", "content": "print('Hello.')\n"})])
+		assert "VisionClaw tested" not in result and "did not test" not in result and not any("tests the program" in said for said in task.said), result
+	finally:
+		plugin.goose.asker = kept
+		Goose.says[:], Goose.later[:] = [], []
+		conf["visionClaw"].update(gooseAsk="task", gooseTests=False)
 
 
 def changing():
@@ -1957,7 +2036,7 @@ try:
 		assert "dist" not in result.split("1 new file")[1].split("Goose's model")[0], result
 		if os.environ.get("VC_PART"):
 			# tests/test_goose_timer.py, test_goose_commands.py, test_goose_rounds.py, test_goose_hints.py, test_goose_talk.py, test_goose_change.py and test_goose_purpose.py: only one part each, so that they run beside the rest.
-			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "place": elsewhere, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
+			{"countdown": countdown, "commands": commandLine, "stuck": stuck, "hints": hints, "talk": onlyTalk, "purpose": purposes, "found": found, "change": changing, "place": elsewhere, "tested": testing, "attached": lambda: (withFiles(), readerScripts(), audioGame()), "newer": newerGoose}[os.environ["VC_PART"]]()
 			raise Done()
 		runPrograms(project)
 		runNamed(project)

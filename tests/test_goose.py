@@ -97,7 +97,7 @@ def words():
 	taken, looked = [], 0
 	sets = os.path.join(harness.ROOT, "tests", "eval")
 	for name in sorted(os.listdir(sets)):
-		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things", "attach-ways", "reader-scripts", "tools-github", "audio-games")) or "goose" in name:
+		if not name.endswith(".json") or name.startswith(("results", "requests-cmd", "requests-intent", "requests-mean", "programs", "find-things", "attach-ways", "reader-scripts", "tools-github", "audio-games", "requests-test")) or "goose" in name:
 			continue
 		with open(os.path.join(sets, name), encoding="utf-8") as f:
 			for text in _texts(json.load(f)):
@@ -109,9 +109,10 @@ def words():
 	assert looked > 3000 and not taken, (looked, taken[:12])
 
 
-	# The two sets of requests about Goose, both run on 2026-12-21: 52 of 62 and, held out, 38 of 48 at their first run.
+	# The two sets of requests about Goose, both run on 2026-12-21: 52 of 62 and, held out, 38 of 48 at their first run. "Run the tests in my Garden project" was no job when requests-goose-run was written, and is
+	# one since 2026-12-24 (goose.TEST). The two sets about testing: 31 of 34 and, held out, 27 of 30 at their first run.
 	import eval_goose
-	for name, least in (("requests-goose", 62), ("requests-goose2", 39), ("requests-goose-run", 33), ("requests-goose-run2", 25)):
+	for name, least in (("requests-goose", 62), ("requests-goose2", 39), ("requests-goose-run", 32), ("requests-goose-run2", 25), ("requests-test", 33), ("requests-test-held", 27)):
 		right, count, missed = eval_goose.score(name)
 		assert right >= least, (name, right, count, missed)
 	# Running a finished program: a project of the user's by its name, and the words stay as they were said.

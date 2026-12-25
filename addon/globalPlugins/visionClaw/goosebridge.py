@@ -53,6 +53,11 @@ def free():
 	return str(_conf("gooseAsk", "task")) == "free"
 
 
+def tests():
+	"""Whether new and changed programs are tested before the user gets them."""
+	return bool(_conf("gooseTests", True))
+
+
 def offer():
 	found = str(_conf("gooseOffer", goose.ASK_ME))
 	return found if found in goose.OFFERS else goose.ASK_ME
