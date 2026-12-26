@@ -35,6 +35,11 @@ Ask: check my recycle bin. VisionClaw says how many items it holds, how much roo
 emptying is worth it for the room on your drive. To empty it, say: empty the recycle bin. VisionClaw always
 asks first, because what is emptied is deleted for good and cannot be brought back.
 
+## What takes the room on your drive, and freeing disk space by deleting temporary files
+Say: what is taking up space on my computer, or why is my drive so full. VisionClaw measures the drive and says
+what takes the room. Say: clean up my drive. It asks first, then deletes only old temporary files and the
+saved downloads programs keep, never your documents, pictures, music or programs.
+
 ## The volume of the computer, and muting it
 Say: turn down my system volume, or set the computer's volume to 40 percent. This is the volume of the whole
 computer, not of NVDA's voice. Turning it down stops at 10 percent, so that NVDA can still be heard. Muting is

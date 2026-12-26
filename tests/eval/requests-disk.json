@@ -1,0 +1,153 @@
+{
+ "about": "What takes the room on a drive, and freeing it (claw/diskspace.py). Written on 2026-12-25, before the words were read by any code. report: say what takes the space. clean: remove leftovers. both: say and remove. none: something else.",
+ "requests": [
+  {
+   "request": "what is taking up so much space on my computer",
+   "wish": "report"
+  },
+  {
+   "request": "why is my hard drive so full",
+   "wish": "report"
+  },
+  {
+   "request": "scan my ssd and tell me what is using up the storage",
+   "wish": "report"
+  },
+  {
+   "request": "what's eating all my disk space?",
+   "wish": "report"
+  },
+  {
+   "request": "seems like my storage is being used up a lot, can you find out what it is",
+   "wish": "report"
+  },
+  {
+   "request": "tell me what is filling up my C drive",
+   "wish": "report"
+  },
+  {
+   "request": "where did all my disk space go",
+   "wish": "report"
+  },
+  {
+   "request": "check what takes the most room on this computer",
+   "wish": "report"
+  },
+  {
+   "request": "my laptop is running out of space, what is hogging it",
+   "wish": "report"
+  },
+  {
+   "request": "analyze my drive",
+   "wish": "report"
+  },
+  {
+   "request": "show me what's using my storage",
+   "wish": "report"
+  },
+  {
+   "request": "clean up my hard drive",
+   "wish": "clean"
+  },
+  {
+   "request": "free up some space on my computer",
+   "wish": "clean"
+  },
+  {
+   "request": "free up disk space",
+   "wish": "clean"
+  },
+  {
+   "request": "delete the temporary files",
+   "wish": "clean"
+  },
+  {
+   "request": "clear out my temp folder",
+   "wish": "clean"
+  },
+  {
+   "request": "get rid of the junk files on my pc",
+   "wish": "clean"
+  },
+  {
+   "request": "remove the leftover temporary files",
+   "wish": "clean"
+  },
+  {
+   "request": "clean the caches to make room",
+   "wish": "clean"
+  },
+  {
+   "request": "i need more room on my ssd, clean it",
+   "wish": "clean"
+  },
+  {
+   "request": "scan my hard drive and tell me what is taking up so much space. can you identify and clean this up for me?",
+   "wish": "both"
+  },
+  {
+   "request": "find out what is filling my disk and clean it up",
+   "wish": "both"
+  },
+  {
+   "request": "see what's using all the space and get rid of the junk",
+   "wish": "both"
+  },
+  {
+   "request": "how much free space do I have",
+   "wish": "none"
+  },
+  {
+   "request": "how much disk space is left",
+   "wish": "none"
+  },
+  {
+   "request": "empty the recycle bin",
+   "wish": "none"
+  },
+  {
+   "request": "how do I free up disk space in Windows",
+   "wish": "none"
+  },
+  {
+   "request": "clean up this document",
+   "wish": "none"
+  },
+  {
+   "request": "delete the file called temp.txt",
+   "wish": "none"
+  },
+  {
+   "request": "clear the screen",
+   "wish": "none"
+  },
+  {
+   "request": "how much memory is being used",
+   "wish": "none"
+  },
+  {
+   "request": "what is using my processor",
+   "wish": "none"
+  },
+  {
+   "request": "my pc feels slow today",
+   "wish": "none"
+  },
+  {
+   "request": "what storage options does this laptop have on this page",
+   "wish": "none"
+  },
+  {
+   "request": "my game uses too much memory",
+   "wish": "none"
+  },
+  {
+   "request": "free up space on my phone",
+   "wish": "none"
+  },
+  {
+   "request": "clean up the code in my timer program",
+   "wish": "none"
+  }
+ ]
+}

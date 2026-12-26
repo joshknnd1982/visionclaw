@@ -16,6 +16,7 @@ import sys
 import threading
 import types
 
+import owntemp  # noqa: F401  (this test's temporary files go when it ends)
 import nvdastandin
 import drawn
 from PIL import Image, ImageDraw

@@ -29,7 +29,7 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
-from . import addonget, attached, cmdline, takeapart, uninstall
+from . import addonget, attached, cmdline, diskspace, takeapart, uninstall
 from . import intent, talk
 from .llm import LLMError, clip, uncut
 from .task import Step
@@ -580,6 +580,17 @@ RECIPES = {
 		"in the system tray or notification area, also the hidden ones, the programs on the taskbar, the icons on the "
 		"desktop, the notifications, quick settings or the Start menu; also how many there are, or whether one is there",
 		("read_place",)),
+	# What takes the room on a drive, and the old temporary files deleted after a question (claw/diskspace.py, disktools.py).
+	"disk_space": (
+		"say what is taking up the room on the drive",
+		"measure the drive and say what takes its room: the big parts, the temporary files that are safe to delete and the "
+		"largest folders; not how much room is free, which is a fact about the computer",
+		("disk_space",)),
+	"disk_clean": (
+		"free room by deleting old temporary files",
+		"delete old temporary files and saved downloads of programs to make room on the drive, after a question; not the "
+		"Recycle Bin, and no file of the user's",
+		("clean_disk",)),
 	"recycle_bin": (
 		"check the Recycle Bin",
 		"say how full the Recycle Bin is, how much it holds, and whether it needs to be emptied",
@@ -1452,6 +1463,10 @@ _HINTS = tuple((job, (lambda part, job=job: skillchain.jobOf(part) == job)) for 
 # you learned about the tray" names other jobs' words, and "that is wrong" right after VisionClaw said what it noticed
 # is about that.
 _HINTS = tuple((job, (lambda part, job=job: learnrules.jobOf(part) == job)) for job in learnrules.JOBS.values()) + _HINTS
+# What takes the room on a drive, and freeing it (claw/diskspace.py). Kept narrow: tests/test_diskspace.py fails when a known or
+# evaluation request is taken.
+_HINTS = (("disk_space", lambda part: diskspace.wish(part) == diskspace.REPORT),
+	("disk_clean", lambda part: diskspace.wish(part) in (diskspace.CLEAN, diskspace.BOTH))) + _HINTS
 # An NVDA setting changed for one program only stays with change_setting: "turn off the typing echo only in this
 # program" is no control inside the program.
 _FOR_ONE_PROGRAM = (OTHER, "change_setting", "nvda_question", "explain_keys", "work_control", "drag", "scroll")
@@ -1540,6 +1555,8 @@ _ANSWERS = (
 	"program_settings", "web_page", "explore_page", "form_trouble", "classic_speech", "controller_info", "mouse_way", "human_check",
 	# "Why did my last request fail", "what did you write on the scratchpad about the mixer": answered by these jobs.
 	"own_errors", "ask_scratchpad", "scratchpad", "own_fixes",
+	# "Why is my drive so full" asks for the drive to be measured; "why is it full, clean it up" asks to delete, and asks first.
+	"disk_space", "disk_clean",
 	# "Why did NVDA crash", "how do I turn on NVDA's log": answered from NVDA's log and where its level is set.
 	"nvda_log",
 	# "What are the keys of this window", "how are the controls in this window related": answered from the window's layout.
@@ -1750,7 +1767,8 @@ _LOOKS = ("read_place", "describe", "read_text", "where_am_i", "about_focus", "c
 	"look_picture", "check_layout", "ps_look", "ps_history", "ability_info", "tools_info", "native_look", "native_info",
 	"learn_layout", takeapart.JOB, cmdline.HELP, talk.JOB) + goose.LOOKING
 # Recipes whose words are the user's own text, which may hold commas and "and" of its own.
-_WHOLE = ("learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
+# What takes the room, and "clean it up" after it, is one job.
+_WHOLE = ("disk_space", "disk_clean", "learn_app", "write_addon", "add_skill", "add_fix", "work_through", "teach_words", "step_through", "format_document", "pick_seat",
 	"human_check", "look_picture",
 	# A scratchpad's things to do are said with commas and "then": "start a scratchpad for my game: install it, then set
 	# the volume". VisionClaw's own errors are told in clauses too.
@@ -2242,6 +2260,9 @@ _NEEDS = {
 	"jaws_help": lambda part: partners.jawsWish(part) if partners.has(partners.JAWS) else None,
 	"program_settings": lambda part: profiles.asks(part) or None,
 	"recycle_bin": lambda part: computer.asksAboutBin(part) or None,
+	# Only where the words ask for it: a model is never offered deleting for any other request.
+	"disk_space": lambda part: True if diskspace.wish(part) == diskspace.REPORT else None,
+	"disk_clean": lambda part: True if diskspace.wish(part) in (diskspace.CLEAN, diskspace.BOTH) else None,
 	# Remembering is only meant where the words ask for it or say something lasting about the user. A real
 	# model sent "see if it needs to be emptied or not" there, and the request was kept as a memory.
 	"remember": lambda part: (memories.asksToRemember(part) or memories.lasting(part)) or None,
@@ -2298,7 +2319,7 @@ _NEEDS.update({job: (lambda part, job=job: True if learnrules.jobOf(part) == job
 # Recipes the words point to that can hardly mean anything else: locking and shutting down, the Recycle Bin, the
 # computer's own volume. Where the words point to one of them, it is taken, whatever a model chose. Each of
 # their tools asks the user before it changes anything.
-_SURE = ("power", "windows_part", "read_place", "empty_bin", "recycle_bin", "system_volume", "file_task", "pick_date", "work_through",
+_SURE = ("disk_space", "disk_clean", "power", "windows_part", "read_place", "empty_bin", "recycle_bin", "system_volume", "file_task", "pick_date", "work_through",
 	"teach_words", "step_through", "fill_blank", "format_document", "check_layout", "human_check", "pick_seat", "pick_option",
 	"look_picture", "about_focus", "version_info", "answer_speed", "scratchpad", "ask_scratchpad", "own_errors", "fix_self", "own_fixes",
 	"nvda_log", "program_access", "fix_program", "go_to_control", "learn_layout") + psabilities.JOBS + tuple(skillchain.JOBS.values()) + tuple(

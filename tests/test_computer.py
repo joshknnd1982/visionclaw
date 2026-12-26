@@ -905,7 +905,7 @@ for request in ("Make NVDA speak a little faster", "What is on my screen?", "ope
 	assert not {"work-the-computer", "control-in-a-program"} & {skill.slug for skill in lib.choose(request)}, request
 # The notes answer questions about what VisionClaw does on the computer, and only those.
 sections = [(title, body) for title, body, source in Knowledge().everything() if source == "visionclaw-computer"]
-assert len(sections) == 14, len(sections)  # 2026-11-24: choosing in a combo box
+assert len(sections) == 15, len(sections)  # 2026-11-24: choosing in a combo box
 for title, body in sections:
 	assert len(body) <= 360 and (":" in title or "," in title), (title, len(body))
 gate = lookup.NOTES["visionclaw-computer"][2]

@@ -3563,6 +3563,16 @@ keyboard and speech alone.
   - Measured by plain code: `requests-tools-held.json` 35 of 50 and `requests-tools-held2.json` 41 of 50 at their first runs, both **spent**; write a third before
     changing `anytool.wish`. Real on the owner's computer: only `winget show` and `search`, which read. **Nothing was installed by this way for real,
     no phone was ever connected, and none of it ran inside NVDA**: say so until somebody did.
+- **What takes the room on a drive is measured by plain code, and only old leftovers are ever deleted, after a question**
+  (`claw/diskspace.py`, `disktools.py`, the jobs `disk_space` and `disk_clean`; the owner, 2026-12-25: "scan my hard drive,
+  my ssd, and tell me what is taking up so much space ... Can you identify and clean this up for me?", and: "make sure that
+  visionclaw plus visionclaw code plus my goose fork can do this for me too"). No model is asked anything. Deleted are only
+  the direct contents of the fixed places of `diskspace.places` (temporary files; pip, npm, NuGet, Go and cargo downloads
+  that are made again; crash reports), inside the user's profile, never through a link, only what nothing wrote or made for
+  `DAYS` days, always after a question that names each place and its size (`mustAgree`); a folder is renamed before it is
+  deleted, so that one in use stays whole. Never add a place that holds anything of the user's, or a cache a build needs
+  offline (NuGet's packages, cargo's crates, Go's modules). Goose gets the measuring alone (`what_takes_space`); what Goose
+  deletes is judged and asked as ever. A new place gets a case in `tests/test_diskspace.py`.
 - **A tool is used where the user names it, what is closest is said where it is missing, and nothing is downloaded
   without a question that names every change** (Phase 5 of `docs/skillschain.md`, built on 2026-11-20; what the code
   is, and where it is narrower than the plan, is in the box "Built in Phase 5" at the top of
@@ -5141,7 +5151,7 @@ keyboard and speech alone.
     to help the users."). The words are held against the list of what is really installed (`uninstall.items`, from `tools.json`), never against a phrase that names one thing; where they stay open (`maybe`), the user's model chooses among that list in one form, and a very small model's user chooses. What came along and
     nothing else needs goes too, as the Python itself says (`NEEDS`); what something needs by now stays and is said. The question names everything, and each program of the user's that uses it: `withLibraries` starts the finished .exe, which has the library inside, or asks to install it again. Wordings: 31 of 31 and, held out,
     28 of 28 at the first run (written by the same hand, both spent); none of 10,417 older requests. **It holds for everything VisionClaw does: never tell the user to make several requests for one thing, and never answer "how" with work that VisionClaw can do itself after one question.** A new kind of thing VisionClaw installs gets
-    its entry in `tools.json`, and so goes with "remove everything you installed".
+    its entry in `tools.json`, and so goes with "remove everything you installed". PyInstaller, where VisionClaw installs it to build a finished .exe, is one (`librarytools.versions`, `came`).
   - **Attached files** (`claw/attached.py`; his answers "Copies in the project (Recommended)" and "Go on in the chat (Recommended)"): the Ask window takes files with Control+O, the button Attach
     files and Control+V of files copied in File Explorer; where the request codes with them (`attached.way`: Goose's task, a program taken apart, a file run or built), copies go into the project's
     folder `attached`, never over a file, a document also as its words in a `.md` beside it; **the user's own files are never changed**; Goose's model is told what each is and cannot write there
@@ -5218,6 +5228,8 @@ addon/
     computertools.py         the computer itself, through Windows: things opened by name, the Recycle Bin, the
                              computer's volume, open windows, the user's files, facts about the computer,
                              locking and shutting down, and whether something is on the screen
+    disktools.py             what takes the room on a drive (disk_space) and old temporary files and saved downloads
+                             deleted after a question (clean_disk); the words and all of the logic in claw/diskspace.py
     controltools.py          a named control of the program in front: found in the window, on the other pages
                              of its dialog or in its picture, and turned on, off, up or down
     padtools.py              a game controller: noticing it, reading it, controller mode, its buzz, the tools
@@ -5774,6 +5786,8 @@ addon/
       pageview.py            a web page in words: landmarks, where the main part begins, what it has, NVDA's own
                              keys for it; the fields and messages that may be stopping a form
       drivers.py             rules that keep speech and braille alive; what happened with each driver
+      diskspace.py           what takes the room on a drive: what the words ask, the places that may be cleared, what is
+                             old, deleting, measuring a drive, the largest folders and what to do about them, the sentences
       computer.py            working the computer itself, as plain logic: what is to be opened and which found
                              thing is meant, what the Recycle Bin holds and whether it is worth emptying, the
                              computer's volume, which window, which files, facts in words, locking and
@@ -6457,7 +6471,10 @@ pushed or released until 7.10 is done (the owner, 2026-11-20; see the rule above
 ## Testing
 
 ```
-python tests/run_all.py [-j 8]           every plain-Python test (no model needed); -j 8 runs eight at a time
+python tests/run_all.py [-j 8]           every plain-Python test (no model needed); -j 8 runs eight at a time; each test
+                                         has a temporary folder of its own that goes when it ends (tests/owntemp.py)
+python tests/test_diskspace.py           what takes the room on a drive and deleting old leftovers: the words, the places,
+                                         what is old, what is deleted and what never is, the two tools
 python tests/test_lookup.py              questions against every NVDA command and the notes; plain Python
 python tests/test_skills.py              every built-in skill checked; choosing, the user's skills, a skill's plan
 python tests/test_skills_window.py       the skills window with the real wxPython and stand-ins for NVDA's gui

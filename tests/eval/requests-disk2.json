@@ -1,0 +1,101 @@
+{
+ "about": "Held out: written on 2026-12-25 together with requests-disk.json, before any code read either. Never write a rule from its misses; write a new set after it was run.",
+ "requests": [
+  {
+   "request": "what is making my computer's storage so full",
+   "wish": "report"
+  },
+  {
+   "request": "I keep losing disk space, what's taking it",
+   "wish": "report"
+  },
+  {
+   "request": "which things are using the most space on my drive",
+   "wish": "report"
+  },
+  {
+   "request": "why am I nearly out of storage",
+   "wish": "report"
+  },
+  {
+   "request": "can you look at my ssd and see what's taking all the room",
+   "wish": "report"
+  },
+  {
+   "request": "my disk is almost full, why",
+   "wish": "report"
+  },
+  {
+   "request": "give me a breakdown of what is using my disk",
+   "wish": "report"
+  },
+  {
+   "request": "clean up my ssd",
+   "wish": "clean"
+  },
+  {
+   "request": "make some room on my hard drive",
+   "wish": "clean"
+  },
+  {
+   "request": "delete the junk that is wasting space",
+   "wish": "clean"
+  },
+  {
+   "request": "clear the temporary files off this pc",
+   "wish": "clean"
+  },
+  {
+   "request": "please tidy up my storage",
+   "wish": "clean"
+  },
+  {
+   "request": "free up space",
+   "wish": "clean"
+  },
+  {
+   "request": "check my drive for what's using space and clear out what is safe",
+   "wish": "both"
+  },
+  {
+   "request": "tell me what's taking the space and then free some up",
+   "wish": "both"
+  },
+  {
+   "request": "is there enough room on my drive",
+   "wish": "none"
+  },
+  {
+   "request": "open disk cleanup",
+   "wish": "none"
+  },
+  {
+   "request": "what is in the recycle bin",
+   "wish": "none"
+  },
+  {
+   "request": "clean up my inbox",
+   "wish": "none"
+  },
+  {
+   "request": "how do i find what is using space",
+   "wish": "none"
+  },
+  {
+   "request": "delete my downloads",
+   "wish": "none"
+  },
+  {
+   "request": "what is taking so long",
+   "wish": "none"
+  },
+  {
+   "request": "clear my search history",
+   "wish": "none"
+  },
+  {
+   "request": "how big is this file",
+   "wish": "none"
+  }
+ ]
+}

@@ -32,6 +32,8 @@ HELP = {
 	"change_setting": "speak a little faster",
 	"do_command": "what time is it",
 	"explain_keys": "how do i read the title of this window",
+	"disk_space": "why is my drive so full",
+	"disk_clean": "clean up my drive",
 	"nvda_question": "what does nvda+t do",
 	"describe": "what is on my screen",
 	"read_text": "read the text in this window",

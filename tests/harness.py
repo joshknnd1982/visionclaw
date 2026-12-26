@@ -11,6 +11,8 @@ import os
 import sys
 import types
 
+import owntemp  # noqa: F401  (a test's temporary files go when it ends)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_DIR = os.path.join(ROOT, "addon", "globalPlugins", "visionClaw")
 ENGINE_DIR = os.path.join(ROOT, "addon", "engine")

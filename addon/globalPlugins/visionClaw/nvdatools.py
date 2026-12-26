@@ -26,7 +26,7 @@ import ui
 import wx
 from .vclog import log
 
-from . import computertools, hardtools, languagetools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
+from . import computertools, disktools, hardtools, languagetools, mousetools, net, nvdainfo, ocr, placetools, profiletools, webtools
 from .claw import changes, commands, computer, debuglog, drivers, finder, fixes, gamepad, guides, helpfiles, inside, lookup, match, microaddons, offers, pointer, policy, profiles, prompts, training, web
 from .claw import accessnotes, audit, codeplan, focus, guide, hardcase, naming, oldnvda, pictures, places, planning, readback, shapes, verify, working
 from .claw.catalog import CODER, VISION
@@ -4447,6 +4447,8 @@ def build(plugin):
 	wordtools.register(plugin, add, text, confirm, mustAgree)
 	# The computer itself: things opened by name, the Recycle Bin, the volume, windows, files, facts, power.
 	computertools.register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen)
+	# What takes the room on a drive, and old temporary files deleted after a question (disktools.py).
+	disktools.register(add, plugin, text, mustAgree, computertools.binInfo)
 	# What is in a part of Windows itself: the system tray, the taskbar, the desktop, and the parts opened first.
 	placetools.register(add, plugin, text, onMain)
 	# A named control of the program in front: on or off, up or down, also on another page of its dialog.

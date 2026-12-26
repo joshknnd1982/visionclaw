@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 import computers
+import owntemp  # noqa: F401  (this test's temporary files go when it ends)
 from visionClaw.claw import scan
 
 text = " ".join(scan.lines(*computers.LAPTOP16))

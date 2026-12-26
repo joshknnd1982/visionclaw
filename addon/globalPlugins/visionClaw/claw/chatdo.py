@@ -205,7 +205,7 @@ _WINDOW_JOBS = frozenset((
 # to by its name, a window by its name, NVDA's settings, the computer's own things, PowerShell.
 _NO_WINDOW_JOBS = frozenset((
 	"open_thing", "open_website", "change_setting", "system_volume", "power", "windows_part", "read_place", "empty_bin",
-	"recycle_bin", "file_task", "files", "version_info", "undo_change", "list_changes", "remember", "forget_memory",
+	"disk_space", "disk_clean", "recycle_bin", "file_task", "files", "version_info", "undo_change", "list_changes", "remember", "forget_memory",
 	"memories", "scratchpad", "ask_scratchpad", "switch_driver", "nvda_info", "computer_info", "do_command",
 	"command_line", "command_help", "just_talk") + goose.JOBS)
 

@@ -80,15 +80,20 @@ class Builder:
 		def there():
 			done = psrun.native(python, ["-c", "import importlib.util as u; print(bool(u.find_spec('PyInstaller')))"], timeout=30)
 			return done.exit == 0 and "True" in str(done.out or "")
-		if self._python.get(python) or there():
-			self._python[python] = True
+		# Asked of the Python every time: the user may have had it removed since ("remove the libraries").
+		self._python[python] = there()
+		if self._python[python]:
 			return
 		self.agree(building.pyInstallerQuestion(os.path.dirname(python)))
 		say("Python's installer fetches PyInstaller.")
+		before = self.libraries.versions(python, cancel) if self.libraries is not None else {}
 		done = psrun.native(python, ["-m", "pip", "install", "--disable-pip-version-check", "--no-input", f"pyinstaller=={building.PYINSTALLER['version']}"], cancel=cancel, timeout=SECONDS)
 		if not there():
 			raise ToolError("PyInstaller could not be installed: " + (str(done.err or done.out or done.problem or "").strip().splitlines() or ["pip said nothing"])[-1])
 		self._python[python] = True
+		if self.libraries is not None:
+			# On the list of what VisionClaw installed, so that it goes again in words like everything else.
+			self.libraries.came(python, before, "pyinstaller", cancel)
 
 	# --- Building ---
 

@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.34.0](#what-is-new-in-1340)
-- [What was new in 1.33.1](#what-was-new-in-1331)
+- [What is new in 1.35.0](#what-is-new-in-1350)
+- [What was new in 1.34.0](#what-was-new-in-1340)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,9 +119,17 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.34.0.
+This README is for VisionClaw 1.35.0.
 
-## What is new in 1.34.0
+## What is new in 1.35.0
+
+- Ask what is using the room on your drive: "what is taking up so much space on my computer?" or "why is my drive so full?" VisionClaw measures the drive on your computer and says how much is free, the big parts, what is safe to delete, and the largest folders that are yours to decide about, with what can be done about each. Nothing is changed.
+- Free room with "clean up my drive" or "delete the temporary files". VisionClaw asks first, naming each place and its size. It deletes only temporary files and saved downloads that are older than 2 days, never your documents, pictures, music or programs.
+- One request does both: "scan my drive, tell me what is taking the space and clean it up."
+- Goose, working through VisionClaw, can measure the drive too, and your Goose fork has a skill for it in its next build.
+- When VisionClaw installs PyInstaller to make a finished .exe, it is on the list of what it installed, so "remove everything you installed" takes it away too.
+
+## What was new in 1.34.0
 
 - Remove what VisionClaw installed with one request, in your own words: "remove the libraries", "get rid of the holidays library", "uninstall what you installed for my weather program", or "remove everything you installed". VisionClaw asks once. The question names everything that goes, with what came along, says which of your programs use it, and says what stays because something else needs it.
 - After VisionClaw told you what it installed, "remove them" is enough. Where your words leave open what you mean, your own model chooses from the list of what is really installed, and you hear the names before anything is removed.
@@ -130,17 +138,6 @@ This README is for VisionClaw 1.34.0.
 - Fixed: in a program with a window, a result longer than about 500 characters was heard only as the number of its characters. NVDA now reads its first line, and the arrow keys read the rest. In a program you already have, say "make my holidays program accessible", with the name of your project.
 - Fixed: one line that makes a result heard is now written by VisionClaw itself, so that Goose's model is not asked again for it. That saves about half a minute.
 - "Run it" right after a program was written starts it without asking your model what you mean.
-
-## What was new in 1.33.1
-
-- Name a Python library in your request, as in "write a program that tells me the next US public holidays, use the library holidays", and VisionClaw asks about it before Goose begins. Say yes, and Goose tries its program with the library itself. Say no, and Goose writes the program without it.
-- Fixed: a no to a library now holds for that one request. Before, VisionClaw remembered it until NVDA closed, and never asked about that library again.
-- Fixed: the test of programs reads a result with several lines, and types into number fields. Before, it could call a program wrong that was right, and send Goose back for nothing. It says that something was tried only where the program really took it.
-- Fixed: the test knows which day it is, compares only the words that must come, and runs the tests that Goose's model wrote for the program. To test a program you already have, say "test my Garden program", with the name of your project.
-- The finished .exe of a Python program with a window is started once more where nobody sees it, before you get it. If it stops with an error, you hear that, and the program still runs as it was written.
-- Fixed: a library that loads its parts late goes into the finished .exe whole. Before, a program could work while it was tested and stop as an .exe.
-- Fixed: when a program puts a result with several lines into a field, NVDA reads all of it, also where the program puts the cursor at its beginning. In a program you already have, say "make my Garden program accessible".
-- Fixed: when Goose tries a part of a program with a few lines of Python, you hear that, no longer that VisionClaw cannot explain a command.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
@@ -1873,6 +1870,25 @@ To use something there, say "Right-click the volume icon in the system tray.", "
 Say "Switch to Firefox.", "Close Notepad.", "Minimize all windows." or "Maximize this window." VisionClaw names the window it worked. A window that stays open after it was asked to close is said to be still open. Where no window has that name, as for a settings panel inside a program, VisionClaw offers to press Escape.
 
 Before a window is worked, VisionClaw checks the window and what is done with it against your own words. Where your words name one open window, that one is used, whatever the model chose. VisionClaw asks first, whatever your settings say, in three cases: the model chose a window your request does not name, your request names several open windows, or the model chose to do something your request does not say, such as closing. The question begins "Your request does not name the window", "Your request names more than one open window" or "Your request does not say to", and says what the model chose. Answer No, leave it, and nothing is done.
+
+### What takes the room on your drive
+
+Say "What is taking up so much space on my computer?", "Why is my drive so full?" or "Find what is filling my D drive." VisionClaw measures the drive, which takes a minute or a few on a full drive, and says:
+
+- how much is free, and whether room is short;
+- the big parts: your account's files and settings, Windows, installed programs, and data shared by programs;
+- what is safe to delete, with its size;
+- the largest folders that are yours to decide about, numbered, each with what can be done: a folder in OneDrive can be set to Free up space in File Explorer, an AI model can be removed in Manage models, a program can be uninstalled in Settings, Apps.
+
+Nothing is changed by asking. NVDA+Alt+X stops the measuring.
+
+To free room, say "Clean up my drive.", "Free up space." or "Delete the temporary files." One request can do both: "Scan my drive, tell me what is taking the space and clean it up."
+
+- VisionClaw asks first, whatever your settings say, and names each place and its size. What it deletes is deleted for good.
+- It deletes only your temporary files, the saved downloads of Python, Node, NuGet and Go, Rust's unpacked copies of libraries, and crash reports of programs, and only what nothing has written or made in the last 2 days.
+- It never deletes your documents, pictures, music, downloads, OneDrive files, programs or anything of Windows, and never follows a link to another folder.
+- A file that a program is using is left, and you hear how many were left.
+- The Recycle Bin is not part of it: say "Empty the recycle bin."
 
 ### The Recycle Bin
 

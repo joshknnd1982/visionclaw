@@ -31,11 +31,42 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: D1 passed on 1.33.1; K1 is next (2026-12-24, about 23:15)
+## Start here: 1.34.0 is released and in the owner's NVDA; D3 passed; K1 is next (2026-12-24, 23:25)
 
+The session that built 1.33.1 and 1.34.0 ended here at the owner's word: "write where we are in markdown and I'll continue this in a new session." The prompt for the next session is the first section of `next_prompt.md`.
+
+**Where it stands**
+
+| What | State |
+|---|---|
+| Released, marked Latest | 1.34.0 (`v1.34.0`, from commit 1295e3e) |
+| In the owner's NVDA | 1.34.0, since 23:15, with llama.cpp b13707 |
+| Walk in `docs/TESTPLAN.md` | A1 to A4, B2, C1, C2, D1 and D3 passed; **K1 is next** and was not begun |
+| Issues and pull requests | none when this session looked, at its beginning |
+| Running in the background | nothing of this session's |
+
+**Do this first: there is work in the working folder that is not committed.** It is this session's own, and it is finished as far as its own tests go (`test_uninstall`, `test_building`, `test_goose_tools`, `test_goose_library`, `test_whole`, `test_names` pass; the run of all 208 was stopped at his word after 55 files, before the correction was made):
+
+- The correction: PyInstaller, where VisionClaw installs it, is on the list of what it installed and goes again in words (`builder.py`, `librarytools.py`, `claw/building.py`, `claw/uninstall.py`, `tests/test_goose_tools.py`, `tests/test_uninstall.py`). It is in no build.
+- The notes: this file, `docs/STATUS.md`, `docs/TESTPLAN.md`, `next_prompt.md`.
+- Tell him that all tests run for about five minutes, at a moment when his model is not at work, run them, and commit and push only where the run's last line says "All tests passed." Never throw these changes away.
+- `CLAUDE.md` does not mention PyInstaller on that list yet: add half a sentence to the rule "What VisionClaw installed goes again in one request".
+
+**Waiting for his answer**
+
+- May the folders that VisionClaw's own tests left in Windows' folder for temporary files be deleted? About 13,200 since 2026-11-20, about 14 MB by a sample of 400: `vc-chains-*`, `vc-chatdo-*`, `vc-chains-empty-*`, `vc-recall-*`, `vc-whole-*`, `vc-names-*` and a few more. He was asked twice and has not said yes; **"It worked" was his answer about the libraries, not about this**. After a yes: look through them first, delete only what the tests made,
+  and correct the tests that leave them, with a check in `tests/test_cleanup.py`.
+- When the window of his holidays program opened, did he hear the first holiday or a number of characters? In the program he has, it should be the number (the fault corrected in 1.34.0); "make my Next US public holidays program accessible" corrects it, and nobody has tried that yet.
+- The questions of point (5) in the prompt, one at a time.
+
+**A mistake not to repeat**: commit 6009ca9 was pushed although two test files had failed, because the command did not look at the result. Let the commit command itself look for "All tests passed." in the output, and put no `echo` behind a background run, which hides its exit code.
+
+**What this session did**
+
+- **What VisionClaw installed is removed in one request and with one question** (1.34.0; the rule in CLAUDE.md under "Files are attached to a request"; `docs/STATUS.md`, its last two sections). He asked for it after hearing three requests to make: "visionclaw plus code, plus goose must be made to be very very good making generalizations to help the
+  users." **D3 passed inside NVDA** at 23:17: three libraries in one go, and his program opened afterwards.
 - **D1 passed inside NVDA with Yes** (22:40 to 22:44, 3 minutes 56 seconds; the owner: "It worked"): the first library installed through VisionClaw, holidays 0.111, the first .exe with one in it, the first example of a real model that was right, and no round for nothing. `docs/STATUS.md`, its last section.
-- **Five small things found in its log are corrected and in no build yet** (the same section): above all, a result longer than about 500 characters was heard only as the number of its characters. His list of holidays has that fault; on the next build "make my Next US public holidays program accessible" corrects it without a model.
-- **Next**: "which Python libraries did you install", then K1 to K3, on 1.33.1 as it is. Make the next test build when K1 to K3 have shown what else there is.
+- **Five small things found in its log are corrected in 1.34.0**: above all, a result longer than about 500 characters was heard only as the number of its characters. His list of holidays has that fault: "make my Next US public holidays program accessible" corrects it without a model.
 
 ## Before that: 1.33.1 is released and in the owner's NVDA (2026-12-24, 22:35)
 

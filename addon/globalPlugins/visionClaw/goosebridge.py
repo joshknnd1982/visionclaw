@@ -386,6 +386,11 @@ class Bridge:
 			mcpserve.Tool(
 				"nvda_lookup", "Look something up in the help of the NVDA screen reader and its developer guide.",
 				{"question": dict(text, maxLength=300)}, lambda form: look("look_up", {"question": form["question"]}), ("question",)),
+			mcpserve.Tool(
+				"what_takes_space",
+				"Measure the user's drive and say what takes the room on it, what is safe to delete and the largest folders. It reads "
+				"only. Say what it found to the user; never delete anything of theirs.", {},
+				lambda form: look("disk_space", {"asked": "what is taking up the room on my drive"})),
 		)
 
 	# --- Projects ---

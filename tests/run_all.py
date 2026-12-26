@@ -19,7 +19,10 @@ import os
 import py_compile
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
+
+import owntemp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -123,6 +126,8 @@ TESTS = ("test_speaker.py", "test_busy.py", "test_core.py", "test_one_model.py",
 	# the planner's sure job, and whole requests with a scripted model.
 	"test_infront.py",
 	"test_gitjobs.py",
+	# What takes the room on a drive and deleting old temporary files (claw/diskspace.py, disktools.py): folders of its own.
+	"test_diskspace.py",
 	"test_accessible.py", "test_goose.py",
 	"test_attached.py", "test_goose_attached.py", "test_goose_place.py", "test_goose_tested.py", "test_goose_library.py", "test_uninstall.py", "test_proving.py", "test_gittool.py", "test_addonget.py", "test_libraries.py", "test_readerscripts.py", "test_goose_newer.py", "test_gamesound.py", "test_goose_tools.py", "test_goose_timer.py", "test_goose_commands.py", "test_goose_rounds.py", "test_goose_stuck.py", "test_goosehints.py", "test_goose_hints.py", "test_goose_talk.py", "test_goose_change.py", "test_goose_purpose.py", "test_goose_found.py", "test_finder.py", "test_pykeys.py", "test_anytool.py",
 	"test_languages.py",
@@ -229,7 +234,12 @@ def main():
 	workers = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 1
 
 	def one(name):
-		return subprocess.run([sys.executable, os.path.join(HERE, name)], cwd=HERE, capture_output=True, text=True)
+		# Each test has a folder of its own for temporary files, removed when it ends, however it ended (owntemp.py).
+		folder = tempfile.mkdtemp(prefix=owntemp.PREFIX)
+		try:
+			return subprocess.run([sys.executable, os.path.join(HERE, name)], cwd=HERE, capture_output=True, text=True, env=owntemp.environment(folder))
+		finally:
+			owntemp.removeTree(folder)
 	for name, result in zip(TESTS, ThreadPoolExecutor(workers).map(one, TESTS)):
 		ok = result.returncode == 0 and result.stdout.strip().endswith("OK")
 		print(f"{'passed' if ok else 'FAILED'}  {name}")

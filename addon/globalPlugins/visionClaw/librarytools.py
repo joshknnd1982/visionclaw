@@ -100,6 +100,23 @@ class Libraries:
 		except (TypeError, ValueError):
 			return {}
 
+	def versions(self, python, cancel=None):
+		"""{library: its version} of everything in a Python, asked of itself; {} where that could not be read."""
+		done = self.run(python, ["-c", uninstall.VERSIONS], cancel=cancel, timeout=60, cwd=self._work())
+		try:
+			return json.loads(done.out) if getattr(done, "exit", 1) == 0 else {}
+		except (TypeError, ValueError):
+			return {}
+
+	def came(self, python, before, asked, cancel=None):
+		"""Put on the list what an installation of another part of VisionClaw brought (PyInstaller, builder.py): what is in the Python now and was not in before
+		(versions). asked: the one that was asked for; where either look could not be read, only that one is written down."""
+		now, wanted = self.versions(python, cancel), uninstall.plain(asked)
+		new = {name: version for name, version in now.items() if name not in before and (before or uninstall.plain(name) == wanted)} if now else {}
+		found = [{"name": name, "version": version, "asked": uninstall.plain(name) == wanted, "sha256": ""} for name, version in new.items()]
+		if found:
+			libraries.Shelf(self.plugin.tools).record(sorted(found, key=lambda one: not one["asked"]), python)
+
 	def plan(self, wanted, cancel=None, needing=False):
 		"""Everything that goes with the wanted libraries (claw/uninstall.py), over every Python they are in. needing: also those of VisionClaw's that need them."""
 		made, there = uninstall.Plan([]), uninstall.items(uninstall.LIBRARY)

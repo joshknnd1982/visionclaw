@@ -602,7 +602,7 @@ def pyInstallerQuestion(python):
 	return (
 		f"To make one .exe of a Python program, Python needs PyInstaller, and it is not there. Install PyInstaller, version {PYINSTALLER['version']}? Python's own installer, pip, fetches it from pypi.org with five small packages "
 		f"it needs, about 5 MB in all. It is free, under the GNU General Public License, version 2 or later, with an exception that lets you pass on what you make with it. It goes into the Python at {python}, and nothing else is changed. "
-		"To remove it later, say: python -m pip uninstall pyinstaller.")
+		"To remove it later with everything that came along, say: remove the library PyInstaller.")
 
 
 # --- A window around a program that writes text ---

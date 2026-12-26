@@ -486,7 +486,7 @@ def toText(chain):
 
 VERIFY_KINDS = skillsModule.CHECKS + ("differs", "same", "window")
 _DELETES = re.compile(r"\b(delete|deletes|deleting|erase|erases|wipe|wipes|remove|removes|empty|empties|recycle|uninstall|forget)\b", re.IGNORECASE)
-_DELETING_JOBS = frozenset(("empty_bin", "forget_notes", "forget_memory", "remove_guides", "remove_training", "remove_tool",
+_DELETING_JOBS = frozenset(("empty_bin", "disk_clean", "forget_notes", "forget_memory", "remove_guides", "remove_training", "remove_tool",
 	"remove_voice", "remove_made", "ps_forget", "remove_program_settings"))
 _DOWNLOAD_JOBS = frozenset(("get_tool", "update_guides", "update_training", "learn_app", "get_voice", "update_visionclaw"))
 _BUYS = re.compile(

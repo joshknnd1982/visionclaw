@@ -61,7 +61,7 @@ _INPUTS = re.compile(
 # What VisionClaw itself does on the computer for the user: asked only when the question names one of these.
 _COMPUTER = re.compile(
 	r"\b(recycle bin|recycling bin|trash|system volume|computer'?s? volume|mute (my|the) computer|shut ?down|restart (my|the) "
-	r"(computer|pc|laptop)|lock (my|the) (computer|pc|laptop)|disk space|free space|downloads folder|documents folder|"
+	r"(computer|pc|laptop)|lock (my|the) (computer|pc|laptop)|disk space|free space|free up (some )?(disk )?space|temporary files|my drive|downloads folder|documents folder|"
 	r"switch to|minimi[sz]e|maximi[sz]e|close (a|the|this) window|several things|more than one thing|multi-?step|"
 	r"if you see|check ?box|slider|option|switch|system ?tray|notification area|task ?bar|hidden icons|desktop icons)\b"
 	r"|\b(can|could|will|does) (you|visionclaw)\b.{0,40}\b(open|close|find|empty|start|launch|turn|set|do)\b"

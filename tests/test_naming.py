@@ -16,6 +16,8 @@ import sys
 import tempfile
 import types
 
+import owntemp  # noqa: F401
+
 # A stand-in for wx that runs what is handed to the main thread at once.
 _wx = types.ModuleType("wx")
 _wx.CallAfter = lambda fn, *args, **kwargs: fn(*args, **kwargs)

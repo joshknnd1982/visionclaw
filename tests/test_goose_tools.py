@@ -57,7 +57,7 @@ place = {"app": "notepad"}
 scripts = []
 
 from visionClaw import cmdtools, goosebridge, goosetools, talktools, tooltools  # noqa: E402
-from visionClaw.claw import acp, modelrelay, toolpacks  # noqa: E402
+from visionClaw.claw import acp, modelrelay, toolpacks, uninstall  # noqa: E402
 
 environ = {"LOCALAPPDATA": os.path.join(folder, "local"), "APPDATA": os.path.join(folder, "roaming")}
 asked, answers, installs = [], [], []
@@ -265,6 +265,8 @@ def native(path, arguments, cancel=None, timeout=None, **options):
 	arguments = [str(argument) for argument in arguments]
 	if arguments[:1] == ["-c"] and "PyInstaller" in arguments[1]:
 		return types.SimpleNamespace(out=str(pyInstaller[0]), err="", exit=0, ended="")
+	if arguments[:1] == ["-c"] and arguments[1] == uninstall.VERSIONS:
+		return types.SimpleNamespace(out=json.dumps({"pip": "26.3", **({"pyinstaller": "6.22.3", "altgraph": "0.17.5"} if pyInstaller[0] else {})}), err="", exit=0, ended="")
 	if arguments[:2] == ["-m", "pip"]:
 		installs.append(arguments)
 		pyInstaller[0] = True
@@ -574,7 +576,6 @@ def namedLibrary():
 			assert not asked, asked
 		# The library is removed again: the question names the program and what becomes of it (the owner, 2026-12-24: one request has to be enough). Running the program starts its finished file, which has the library inside; without
 		# one the library is asked about again, and a no says why nothing was started.
-		from visionClaw.claw import uninstall
 		ask(words, does=[("write", {"path": "main.py", "content": using})])
 		folder, facts = home.projects()[0]
 		name = facts["name"]
@@ -1307,6 +1308,15 @@ def finishedPrograms():
 		installs.clear()
 		worked, result, _task = ask(f"compile my {words} program", "yes")
 		assert worked and installs[0][-1] == "pyinstaller==6.22.3" and "The finished program is " in result, (installs, result)
+		# It is on the list of what VisionClaw installed, with what came along, and the question names words for the user, no command.
+		kept = [(entry["name"], entry["version"], entry["along"], entry["state"]) for entry in plugin.tools.data()["tools"] if str(entry.get("id")).startswith("pypi:")]
+		assert ("pyinstaller", "6.22.3", False, "installed") in kept and ("altgraph", "0.17.5", True, "installed") in kept and not any(name == "pip" for name, *_rest in kept), kept
+		assert "remove the library PyInstaller" in asked[0] and "pip uninstall" not in asked[0], asked
+		# Removed since: the next build asks again instead of failing.
+		pyInstaller[0] = False
+		installs.clear()
+		worked, result, _task = ask(f"compile my {words} program", "yes")
+		assert worked and installs and "Install PyInstaller" in asked[0], (asked, result)
 
 		# For an older Windows: C# with the compiler of Windows, which reaches back that far; its small file goes along.
 		builds.clear()
@@ -2229,7 +2239,7 @@ try:
 		task = taskModule.Task("t")
 		plugin.clawScreen = types.SimpleNamespace(situation=lambda: "Window title: Shopping.")
 		offered = {tool.name: tool for tool in plugin.goose.tools(task)}
-		assert set(offered) == {"tell_user", "ask_user", "where_is_user", "check_accessibility", "look_at_screen", "nvda_lookup"}
+		assert set(offered) == {"tell_user", "ask_user", "where_is_user", "check_accessibility", "look_at_screen", "nvda_lookup", "what_takes_space"}
 		assert "Shopping" in offered["where_is_user"].run({})
 		place["app"] = "keepass"
 		try:

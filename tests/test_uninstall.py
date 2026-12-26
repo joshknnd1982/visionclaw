@@ -103,6 +103,9 @@ def goes():
 	text = U.question(one("holidays", "requests"), [("Weather", ["requests"], False)], [THERE[-1]])
 	assert text.startswith("Remove the 2 Python libraries holidays 0.111 and requests, and python-dateutil 4.0.0, tzdata 2026.6, certifi, idna and urllib3, which came along and are needed by nothing else; and the tool fd?") and (
 		"when you run it, VisionClaw asks whether to install it again" in text), text
+	# What VisionClaw itself builds with: it says that it asks again when it needs it.
+	text = U.question(U.plan([U.Item("pyinstaller", version="6.22.3", where="P")], [U.Item("pyinstaller", where="P"), U.Item("altgraph", along=True, where="P")], {"pyinstaller": ["altgraph"], "altgraph": []}))
+	assert text.startswith("Remove the Python library pyinstaller 6.22.3, and altgraph, which came along") and "where it needs that again, it asks you again" in text and "where it needs that again" not in U.question(one("holidays")), text
 	assert U.result(one("holidays").gone) == "Removed: holidays, python-dateutil and tzdata."
 	# What a model chose is held to the list.
 	system, user, schema = U.form("get rid of the date thing", THERE)

@@ -262,6 +262,13 @@ NEEDS = (
 	"\t\to[p(n)] = sorted({p(re.match(r'[A-Za-z0-9._-]+', r).group(0)) for r in d.requires or () if not re.search(r'\\bextra\\s*==', r)})\nprint(json.dumps(o))")
 
 
+# Every library in a Python with its version, asked of itself: what an installation brought is what was not there before it.
+VERSIONS = "import importlib.metadata as m, json; print(json.dumps({d.metadata['Name']: d.version for d in m.distributions() if d.metadata['Name']}))"
+
+# What VisionClaw itself needs to make one .exe of a program in Python (building.PYINSTALLER).
+BUILDS = "pyinstaller"
+
+
 class Plan:
 	"""What goes: gone (Items, those asked for first), stays ([(a library that came along, what else needs it)]), breaks ([(what needs a thing that goes, that thing)])."""
 
@@ -317,6 +324,8 @@ def question(made, programs=(), tools=()):
 		text += " " + " ".join(f"{one} needs {item.name} and would no longer work." for one, item in made.breaks)
 	if made.stays:
 		text += " " + " ".join(f"{item.name} stays, because {listed(users)} {'needs' if len(users) == 1 else 'need'} it." for item, users in made.stays)
+	if any(plain(item.name) == BUILDS for item in made.gone):
+		text += " VisionClaw makes finished programs from Python with PyInstaller: where it needs that again, it asks you again. Programs that are finished still run."
 	for name, used, inside in programs:
 		text += (
 			f" Your program {name} uses {listed(used)}: its finished program has {'it' if len(used) == 1 else 'them'} inside and still runs." if inside else

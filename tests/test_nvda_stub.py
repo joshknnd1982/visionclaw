@@ -20,6 +20,8 @@ import threading
 import time
 import types
 
+import owntemp  # noqa: F401  (this test's temporary files go when it ends)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CONFIG_DIR = tempfile.mkdtemp()
@@ -524,7 +526,7 @@ registry = instance.orchestrator.registry
 # (talktools.py) of the same day, which make 179.
 # And goose_test (goosetools.py, programtests.py, the same evening), a program tested, which makes one more.
 # And tune_engine (enginetune.py, 2026-12-24), which makes one more.
-assert len(registry.names()) == 185, registry.names()
+assert len(registry.names()) == 187, registry.names()
 # Every tool that changes something says how it looks again afterwards (tests/test_readback.py), also one that the
 # reading of the source in that test could not see: the registry itself is asked.
 import test_readback

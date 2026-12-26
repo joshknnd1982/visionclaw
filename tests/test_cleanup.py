@@ -31,9 +31,12 @@ purpose, so that a download can go on), and anything inside NVDA.
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 
 import harness  # noqa: F401
+import owntemp
 import eval_learning
 from visionClaw.claw import changes, direct, drivers, memories, memory, nativebuild, planning, pskeep, safewrite, worksheet
 
@@ -364,5 +367,35 @@ for name in sorted(os.listdir(HERE)):
 		if re.search(r"\btempfile\.mkdtemp\(", source) and not re.search(r"\bshutil\.rmtree\b|\bTemporaryDirectory\(", source):
 			keepsFolder.append(name)
 check(not keepsFolder, f"these scripts make a temporary folder and never remove it: {keepsFolder}")
+
+# --- 7. A test takes its temporary files with it ---
+
+# On 2026-12-25 the tests had left over 80,000 files and folders, 8 GB, in Windows' folder for temporary files. A probe
+# is run as a test is, leaves a folder, a read-only file and a file of its own behind, and nothing of them may stay.
+root = scratch()
+try:
+	probe = os.path.join(root, "test_probe.py")
+	with open(probe, "w", encoding="utf-8") as f:
+		f.write(f"import os, sys, tempfile\nsys.path.insert(0, {HERE!r})\nimport harness\n"
+			"folder = tempfile.mkdtemp()\nmodel = os.path.join(folder, 'model.gguf')\n"
+			"open(model, 'wb').close()\nos.chmod(model, 0o444)\nos.close(tempfile.mkstemp()[0])\n")
+	temp = os.path.join(root, "temp")
+	os.makedirs(temp)
+	environment = dict(os.environ, TEMP=temp, TMP=temp)
+	environment.pop(owntemp.GIVEN, None)
+	ran = subprocess.run([sys.executable, probe], env=environment, capture_output=True, text=True)
+	check(ran.returncode == 0, f"the probe ran: {ran.stderr[-600:]}")
+	check(os.listdir(temp) == [], f"a test left this in the folder for temporary files: {os.listdir(temp)}")
+finally:
+	owntemp.removeTree(root)
+# Every test that makes temporary files is one of those that take them with them.
+without = []
+for name in sorted(os.listdir(HERE)):
+	if name.startswith("test_") and name.endswith(".py"):
+		with open(os.path.join(HERE, name), encoding="utf-8") as f:
+			source = f.read()
+		if re.search(r"^import tempfile\b", source, re.M) and not re.search(r"^(import|from) (harness|owntemp)\b", source, re.M):
+			without.append(name)
+check(not without, f"these tests make temporary files and would leave them: import harness or owntemp in {without}")
 
 print("OK")
