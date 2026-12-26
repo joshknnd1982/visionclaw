@@ -31,7 +31,9 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: 1.35.0 is released and in the owner's NVDA; SP1 to SP3 and K1 are next (2026-12-25, about 19:25)
+## Start here: 1.35.0 is released and in the owner's NVDA; SP1 to SP3 and K1 are next (2026-12-25, 19:18)
+
+The session that built 1.35.0 ended here at the owner's word: "take note of where we are in markdown, then put the next prompt in a markdown file for a new future session." The prompt is the first section of `next_prompt.md`.
 
 | What | State |
 |---|---|
@@ -43,7 +45,10 @@ corrects this file (see "Keeping this file true" at the end).
 - **What 1.35.0 added**: what takes the room on a drive, and old temporary files deleted after a question (`docs/STATUS.md`, its last section). The tests now clean up after themselves (`tests/owntemp.py`). The PyInstaller correction of the session before is in it.
 - **His temporary files**: the question about the folders the tests left is answered and done; 12.7 GB deleted on 2026-12-25.
 - **The Goose fork** has the skill free-up-disk-space in its source (both branches); no build has it, nor test-what-you-write.
-- **A clone of nothing is kept**: the fork was cloned into a session's temporary folder.
+- **Nothing is left only on his computer**: everything is committed and pushed, also both branches of the fork. The session's temporary folder, with its clones of the fork and its scripts, can go.
+- **Since the install** (read 19:18): no request has been made to VisionClaw, so SP1 is not tried. NVDA's log has one error, the Add-on Store's own about the add-on Access8Math; none of VisionClaw.
+
+**Waiting for his answer**: may his Goose fork be built so that it has the skill free-up-disk-space (and test-what-you-write)? Asked at the end of the session, not answered. A build needs GitHub's computers or Rust put back; neither was looked into.
 
 ## Before that: 1.34.0 released; D3 passed (2026-12-24, 23:25)
 
