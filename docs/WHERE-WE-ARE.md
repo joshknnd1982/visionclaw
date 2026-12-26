@@ -31,7 +31,21 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: 1.34.0 is released and in the owner's NVDA; D3 passed; K1 is next (2026-12-24, 23:25)
+## Start here: 1.35.0 is released and in the owner's NVDA; SP1 to SP3 and K1 are next (2026-12-25, about 19:25)
+
+| What | State |
+|---|---|
+| Released, marked Latest | 1.35.0 (`v1.35.0`, from commit 915b991) |
+| In the owner's NVDA | 1.35.0, since 19:17, with llama.cpp b13707 |
+| Walk in `docs/TESTPLAN.md` | A1 to A4, B2, C1, C2, D1 and D3 passed; **SP1 to SP3 (the drive) and K1 are next** |
+| Running in the background | nothing |
+
+- **What 1.35.0 added**: what takes the room on a drive, and old temporary files deleted after a question (`docs/STATUS.md`, its last section). The tests now clean up after themselves (`tests/owntemp.py`). The PyInstaller correction of the session before is in it.
+- **His temporary files**: the question about the folders the tests left is answered and done; 12.7 GB deleted on 2026-12-25.
+- **The Goose fork** has the skill free-up-disk-space in its source (both branches); no build has it, nor test-what-you-write.
+- **A clone of nothing is kept**: the fork was cloned into a session's temporary folder.
+
+## Before that: 1.34.0 released; D3 passed (2026-12-24, 23:25)
 
 The session that built 1.33.1 and 1.34.0 ended here at the owner's word: "write where we are in markdown and I'll continue this in a new session." The prompt for the next session is the first section of `next_prompt.md`.
 

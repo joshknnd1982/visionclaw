@@ -13106,3 +13106,7 @@ The owner: "scan my hard drive, my ssd, and tell me what is taking up so much sp
 - **Real, reading only**, outside NVDA on the owner's computer: the report in 36 seconds; the question before cleaning named 986 MB and was refused by the script. **Nothing was deleted by VisionClaw's own code outside the tests' folders.**
 - **Goose**: VisionClaw offers it `what_takes_space` (it reads only). The fork has the skill free-up-disk-space and one line of standing text on both branches (cf2789a on accessible-1.64.0, 87c3654 on main), pushed; its measuring script ran here in 21 seconds and gave the same figures. **No build of the fork has it**, and no model has used the skill.
 - **Not run**: inside NVDA; a real model; Goose with the new tool; the fork's tests (no Rust here).
+
+### Released as 1.35.0 and installed (2026-12-25, 19:17)
+
+All 209 tests passed; commit 915b991, tag v1.35.0, a full release marked Latest with `VisionClaw-1.35.0.nvda-addon` and `VisionClaw.nvda-addon` (29,812,535 bytes, SHA-256 db65805335eb...). The guides and the engine are those of 1.34.0: neither was fetched again. At his word it was installed in his NVDA: 833 of 833 installed files are the published bytes, his 192 data files are there (only the log grew), NVDA's log has no error, and VisionClaw 1.35.0 started in NVDA 2026.3.3.

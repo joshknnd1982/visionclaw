@@ -9,7 +9,23 @@ that file wins; a session that changes where we are updates both.
 There are four prompts, one for each line of work. Josh chooses which session he starts. Brought up to date at
 22:30 the same evening, after Gemma 4 was measured: (C) is now what those measurements leave to do.
 
-## Next: go on with the walk inside NVDA on 1.34.0, from K1 (written 2026-12-24, 23:25; not used yet)
+## Next: go on with the walk inside NVDA on 1.35.0, from SP1 (written 2026-12-25, 19:25; not used yet)
+
+Claude Opus 5.6 at high effort, never max.
+
+```
+Read CLAUDE.md (the rules "What takes the room on a drive", "Every program Goose writes and every change of one is tested before the user gets it" and "Files are attached to a request, what a task needs is got after a question", and the rule on Goose), then "Start here" in docs/WHERE-WE-ARE.md and the last two sections of docs/STATUS.md.
+VisionClaw 1.35.0 is released and in my NVDA since 2026-12-25. My NVDA is 2026.3.3. My model is Qwen4 35B A3B UD-Q4_K_M for both jobs, with llama.cpp b13707. I deleted Qwen3.5 9B, Qwen3 14B and my old folder Projects myself, and Rust is gone at my word; restore none of them.
+VisionClaw, VisionClaw code and Goose must be very good at making generalizations, like a frontier model on the web: never tell me to make several requests for one thing. I am an agentic vibe coder: never expect me or any user to read, write or understand code, or to look for a file.
+(1) Look for issues and pull requests on joshknnd1982/visionclaw and joshknnd1982/goose. Read every pull request whole before you say anything about it.
+(2) Go on with the walk in docs/TESTPLAN.md, one step at a time. Begin with SP1 to SP3 (what takes the room on my drive), then K1 to K3 (the tests of programs). Then B1's No, F1, F2, J1, H1, and H2 with my fork. Do C3, H3 and J2 only when I say yes at that moment. Then what is left of G7w, and G7x, G7r, G7s, G7t if I have an Android phone at hand, G7k, G7l, G7m, G7b (its second half), G8, G9 to G12 with G10 to G10g, and G7c2.
+(3) After each step read VisionClaw's log and NVDA's log, and what Goose wrote. Fix what breaks, each with a test that fails on the old code. Where a model makes the same mistake again, correct it by plain code, never by a longer note.
+(4) Ask me, one at a time: whether my fork of Goose may be built with its skills test-what-you-write and free-up-disk-space, on GitHub's own computers or with Rust put back on mine; whether JAWS's compiler may be run once; whether libraries for other languages than Python should be built next; whether the folder C:\Users\Public\us_holidays may be deleted; whether rustup and its folder .cargo may go.
+(5) Ask only before a download, an install, a restart of NVDA, using my graphics card, playing a sound, or what cannot be put back.
+(6) Commit only your own files, run every test before each commit (python tests/run_all.py -j 8) and let the commit itself check that all of them passed, push every change and test build, each test build as a full release marked Latest. Tell me what to do next, print the next prompt whole in the chat, and write it into next_prompt.md.
+```
+
+## Go on with the walk inside NVDA on 1.34.0, from K1 (written 2026-12-24, 23:25; replaced on 2026-12-25)
 
 Claude Opus 5.6 at high effort, never max.
 
