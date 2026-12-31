@@ -207,7 +207,9 @@ class Writer(unittest.TestCase):
 		self.assertEqual(str(raised.exception), docformat.NO_SELECTION)
 		with writer.inFront(doctools._direct, doctools.front, self.office.screen()) as (_kind, _title, _document, application):
 			missing = next(name for name in ("Georgia", "Calibri", "Garamond") if name not in doctools.fontNames(application))
-		self.assertIn(f"no font called {missing}", self.tool("format_document", f"use the font {missing} for this document"))
+		said = self.tool("format_document", f"use the font {missing} for this document")
+		self.assertIn("Nothing was changed", said)
+		self.assertIn(docformat.NO_SUCH_FONT, said)
 		self.assertEqual(self._look(), before)
 
 	def _look(self):

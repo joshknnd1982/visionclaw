@@ -78,7 +78,7 @@ class Names(unittest.TestCase):
 		for package, place in json.loads(done.stdout).items():
 			listed = subprocess.run(["curl", "-sSfL", "--compressed", f"https://cache.nixos.org/{os.path.basename(place or '-')[:32]}.ls"], capture_output=True, timeout=120)
 			try:
-				there = set(files(json.loads(listed.stdout)["root"]))
+				there = {name.lower() for name in files(json.loads(listed.stdout)["root"])}  # Linda gives a program's name in small letters
 			except (ValueError, KeyError):
 				wrong.append(f"{package}: no list of its files ({place}) {listed.stderr[-100:]!r}")
 				continue
@@ -86,7 +86,7 @@ class Names(unittest.TestCase):
 				if not {program, f".{program}-wrapped", f"..{program}-wrapped-wrapped"} & there:
 					wrong.append(f"{package}: no file {program}")
 		listed = {program for programs in appnames.PACKAGES.values() for program in programs}
-		wrong += [f"{program}: in no package" for program in appnames.KNOWN if program not in listed and program != "vivaldi-bin"]  # its package is not free, so there is no list; the name is in nixpkgs' own file for it
+		wrong += [f"{program}: in no package" for program in appnames.KNOWN if program not in listed and program not in appnames.ELSEWHERE]
 		self.assertEqual(wrong, [])
 
 

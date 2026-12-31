@@ -10,6 +10,7 @@ Linda and writes down what came of them, so that a test can use VisionClaw's too
 """
 import json
 import os
+import re
 import shutil
 import tempfile
 import textwrap
@@ -129,8 +130,9 @@ platforms = linux
 
 
 def plain(text):
-	"""Speech as it is compared: Linda's own dictionary parts words such as VisionClaw before they are spoken."""
-	return "".join(str(text).lower().split())
+	"""Speech as it is compared: Linda's own dictionary parts words such as VisionClaw before they are spoken, and she says the
+	plus of a key and the dot of a file's name as words."""
+	return "".join(re.sub(r"(?<=\w)\.(?=\w)", "dot", str(text).lower().replace("+", "plus")).split())
 
 
 def getModel(session, wanted="Qwen3.5-2B-Q4_K_M.gguf"):

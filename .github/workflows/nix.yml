@@ -20,6 +20,8 @@ env:
   NIXPKGS_REV: d4f25a3e562008648d45bcf2d70bcc7422cad84e
   # The Linda in the same file.
   LINDA_REV: ca81ee54b4737e2980b9e3a72fbac009a71bd1a2
+  # github.com/sona-linux/sona-community, whose flake.lock has a nixpkgs of its own.
+  COMMUNITY_REV: e28cb79a74ac72b3d599205abc71c68d9c1fc367
   # Sona's own cache, which has parts of Linda.
   SONA_CACHE: |
     sandbox = true
@@ -114,6 +116,29 @@ jobs:
             (import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") { }).gcc.out')
           python=$(python3 -c 'import json; print(json.load(open("/tmp/addon/linux-paths.json"))["programs"]["python3"])')
           "$python" -B linux/tests/test_helpers.py /tmp/addon "$compiler/bin/g++" "$(command -v g++)"
+
+  # What Sona Community checks before it takes a program, with its own checker
+  # and the nixpkgs of its catalog.
+  community:
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: sona-linux/sona-community
+          ref: ${{ env.COMMUNITY_REV }}
+          path: catalog
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            sandbox = true
+      - run: python3 -u linux/tests/check_community.py catalog "$GITHUB_SHA"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   # A document formatted and measured in a real LibreOffice Writer.
   writer:

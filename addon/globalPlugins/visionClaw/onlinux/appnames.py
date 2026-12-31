@@ -42,7 +42,8 @@ KNOWN = {
 	"atril": ("Atril", "document viewer", "pdf reader"), "evince": ("Document Viewer", "", "pdf reader"), "okular": ("Okular", "document viewer", "pdf reader"),
 	"evolution": ("Evolution", "", "email client"), "geary": ("Geary", "", "email client"), "claws-mail": ("Claws Mail", "", "email client"),
 	"chromium": ("Chromium", "", "browser"), "vivaldi-bin": ("Vivaldi", "", "browser"), "epiphany": ("Web", "epiphany", "browser"),
-	"telegram-desktop": ("Telegram", "", "chat or messaging"), "pidgin": ("Pidgin", "", "chat or messaging"),
+	# nixpkgs calls Telegram Desktop's program Telegram, other systems telegram-desktop.
+	"telegram": ("Telegram", "", "chat or messaging"), "telegram-desktop": ("Telegram", "", "chat or messaging"), "pidgin": ("Pidgin", "", "chat or messaging"),
 	"mpv": ("mpv", "", "media player"), "celluloid": ("Celluloid", "", "media player"), "rhythmbox": ("Rhythmbox", "", "media player"), "audacious": ("Audacious", "", "media player"),
 	"remmina": ("Remmina", "", "remote desktop"), "mate-panel": ("the panel", "", "windows shell"),
 }
@@ -55,7 +56,13 @@ MEANT = {
 	("command prompt", "the command prompt", "terminal", "windows terminal", "powershell"): TERMINALS,
 	("calculator",): CALCULATORS, ("task manager", "system monitor"): MONITORS, ("settings", "control center", "control centre"): SETTINGS,
 	("acrobat", "adobe reader", "document viewer", "pdf reader"): READERS, ("outlook",): MAIL,
-	("vivaldi",): ("vivaldi-bin",), ("telegram",): ("telegram-desktop",),
+	("vivaldi",): ("vivaldi-bin",), ("telegram",): ("telegram", "telegram-desktop"),
+}
+# Programs of these that no free package of nixpkgs has, and why.
+ELSEWHERE = {
+	"vivaldi-bin": "Vivaldi's package is not free, so nixpkgs keeps no list of its files; the name is in nixpkgs' own file for it.",
+	"telegram-desktop": "The name of Telegram Desktop's program outside nixpkgs.",
+	"pidgin": "nixpkgs took Pidgin 2 out on 2026-10-24, with GTK 2; who has it from elsewhere has it under this name.",
 }
 # {package of nixpkgs: the programs of these that are in it}, for the test.
 PACKAGES = {
@@ -66,7 +73,7 @@ PACKAGES = {
 	"mate-system-monitor": ("mate-system-monitor",), "gnome-system-monitor": ("gnome-system-monitor",), "mate-control-center": ("mate-control-center",),
 	"gnome-control-center": ("gnome-control-center",), "kdePackages.systemsettings": ("systemsettings",), "atril": ("atril",), "evince": ("evince",), "kdePackages.okular": ("okular",),
 	"evolution": ("evolution",), "geary": ("geary",), "claws-mail": ("claws-mail",), "chromium.browser": ("chromium",), "epiphany": ("epiphany",),
-	"telegram-desktop.unwrapped": ("telegram-desktop",), "pidgin": ("pidgin",), "mpv-unwrapped": ("mpv",), "celluloid": ("celluloid",), "rhythmbox": ("rhythmbox",), "audacious": ("audacious",),
+	"telegram-desktop.unwrapped": ("telegram",), "mpv-unwrapped": ("mpv",), "celluloid": ("celluloid",), "rhythmbox": ("rhythmbox",), "audacious": ("audacious",),
 	"remmina": ("remmina",), "mate-panel": ("mate-panel",),
 }
 PROPER = {app: name for app, (name, _also, _kind) in KNOWN.items()}

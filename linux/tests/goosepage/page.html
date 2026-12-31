@@ -4,6 +4,15 @@
 <head>
 <meta charset="utf-8">
 <title>Goose</title>
+<style>
+/* What of Goose's own style sheet changes what Chromium tells of the window. A box with a layer of its own, as every
+   positioned one has, stays among the things it tells of; another that only holds boxes is left out. Every box here was told
+   of by the real Goose. A grid and a flexible box keep the words of their parts apart in the name of a button. */
+div { position: relative; }
+.grid { display: grid; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+</style>
 <script>
 // Makes a window again from what Chromium's accessibility tree said of it: [kind, name, value, states, attributes, children].
 const UNAVAILABLE = 0x1, FOCUSED = 0x4, PRESSED = 0x8, CHECKED = 0x10, EXPANDED = 0x200, COLLAPSED = 0x400, FOCUSABLE = 0x100000;
@@ -31,7 +40,12 @@ let focus = null;
 function made(node) {
 	const [kind, name, value, states, attributes, children] = node;
 	const said = facts(attributes);
-	if (!said.tag) return document.createTextNode(name);
+	if (!said.tag) {
+		// Goose's texts stand in boxes of their own, which Chromium tells nothing of.
+		const text = document.createElement("span");
+		text.append(name);
+		return text;
+	}
 	if (said.tag === "::marker") return null;
 	const tag = said.tag === "#document" || said.tag === "body" ? "div" : said.tag;
 	const element = tag === "svg" ? document.createElementNS("http://www.w3.org/2000/svg", "svg") : document.createElement(tag);
@@ -62,6 +76,9 @@ function made(node) {
 	if (tag === "button" || /\bcursor-pointer\b/.test(said.class ?? "") && tag !== "input")
 		element.onclick = (event) => { event.stopPropagation(); event.preventDefault(); console.log("pressed " + named(element)); };
 	element.onfocus = () => console.log("focused " + named(element));
+	// The words of a button that holds nothing else are its name; a box whose parts Chromium told nothing of was not empty.
+	if (!children.length && name && from === "contents") element.append(name);
+	else if (!children.length && tag === "div") element.append(document.createElement("template"));
 	for (const child of children) {
 		const inner = made(child);
 		if (inner) element.append(inner);

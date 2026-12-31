@@ -263,8 +263,8 @@ stdenvNoCC.mkDerivation {
     grep -q '/en_US$' dictionaries
     grep -q '/en_GB$' dictionaries
     # Installed twice and removed, as a user of the package does it.
+    mkdir -p "$TMPDIR/home"
     export HOME=$TMPDIR/home
-    mkdir -p $HOME
     $out/bin/visionclaw-linda-setup
     cmp $addon/manifest.ini $HOME/.config/linda/addons/visionClaw/manifest.ini
     $out/bin/visionclaw-linda-setup | grep 'again'

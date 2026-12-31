@@ -14,12 +14,17 @@
 # TextViewCursor, TextTable, BaseFrameProperties, HoriOrientation, VertOrientation, RelOrientation), com.sun.star.style
 # (ParagraphProperties, CharacterProperties, PageProperties, LineSpacing, ParagraphAdjust), com.sun.star.document.XUndoManager,
 # com.sun.star.beans.XPropertyState. Lengths there are hundredths of a millimetre, Word's are points.
+#
+# A page style that is changed through this interface empties LibreOffice's list of what can be undone, the user's own steps
+# too (tried with LibreOffice 26 on 2026-12-31). So the margins are set with the commands of LibreOffice's sidebar, which can be
+# undone: PageLRMargin and PageULMargin, with the names svx/sdi/svx.sdi and svxitems.sdi give their parts.
 
 import sys
 
 if __name__ == "__main__" and sys.path and sys.path[0].endswith("onlinux"):
 	del sys.path[0]  # nothing that lies beside this file is to be taken for a module of Python's
 
+import contextlib
 import json
 
 POINT = 2540 / 72.0
@@ -31,6 +36,7 @@ SPACINGS = {0: 100, 1: 150, 2: 200}
 MULTIPLE = 5
 TEXT_BOX, PICTURE, DRAWN = 17, 13, 1
 MOST_LINES = 500
+MARGINS = {"LeftMargin": ("PageLRMargin", "Left"), "RightMargin": ("PageLRMargin", "Right"), "TopMargin": ("PageULMargin", "Upper"), "BottomMargin": ("PageULMargin", "Lower")}
 SAME_MEASURES = {"Times New Roman": "Liberation Serif", "Arial": "Liberation Sans", "Courier New": "Liberation Mono", "Calibri": "Carlito", "Cambria": "Caladea"}
 
 
@@ -234,7 +240,7 @@ class PageSetup(Part):
 
 	def _set(self, side, value):
 		for style in self._writer.pageStyles():
-			style.setPropertyValue(side, max(0, length(value) - self._between(style, side)))
+			self._writer.setMargin(style, side, max(0, length(value) - self._between(style, side)))
 
 	TopMargin = property(lambda self: self._get("TopMargin"), lambda self, value: self._set("TopMargin", value))
 	BottomMargin = property(lambda self: self._get("BottomMargin"), lambda self, value: self._set("BottomMargin", value))
@@ -410,7 +416,7 @@ class Writer:
 			raise LookupError("no text document")
 		self.controller = self.document.getCurrentController()
 		self.text = self.document.getText()
-		self._paragraphs = self._collection = None
+		self._paragraphs = self._collection = self._shown = None
 
 	@staticmethod
 	def inFront(desktop, title):
@@ -508,7 +514,57 @@ class Writer:
 	def pageStyles(self):
 		styles = self.document.getStyleFamilies().getByName("PageStyles")
 		every = [styles.getByIndex(number) for number in range(styles.getCount())]
-		return [style for style in every if style.isInUse()] or every[:1]
+		used = [style for style in every if style.isInUse()] or every[:1]
+		if len(used) > 1:
+			# One that only comes after another is in use too, and is on no page yet.
+			used = [style for style in used if style.getName() in self.shownStyles()] or used
+		return used
+
+	def shownStyles(self):
+		"""{the name of a page style: the first page that has it}."""
+		if self._shown is None:
+			self._shown = {}
+			with self.cursorComesBack() as cursor:
+				for page in range(1, int(self.controller.getPropertyValue("PageCount")) + 1):
+					cursor.jumpToPage(page)
+					self._shown.setdefault(cursor.getPropertyValue("PageStyleName"), page)
+		return self._shown
+
+	@contextlib.contextmanager
+	def cursorComesBack(self):
+		"""The cursor the user sees, which is put back where it was, with what was selected."""
+		kept = self.controller.getSelection()
+		try:
+			yield self.controller.getViewCursor()
+		finally:
+			if kept is not None:
+				self.controller.select(kept)
+
+	def setMargin(self, style, side, value):
+		"""Set one margin of a page style so that Control+Z can undo it. The command is for the page the cursor is on, and is for
+		two margins."""
+		if abs(style.getPropertyValue(side) - value) <= 1:
+			return
+		command = MARGINS[side][0]
+		both = {f"Page.{part}": value if name == side else style.getPropertyValue(name) for name, (one, part) in MARGINS.items() if one == command}
+		with self.cursorComesBack() as cursor:
+			if len(self.pageStyles()) > 1:
+				cursor.jumpToPage(self.shownStyles()[style.getName()])
+			self.command(command, both)
+		if abs(style.getPropertyValue(side) - value) > 2:
+			raise ValueError("LibreOffice did not set the margin.")
+
+	def command(self, name, arguments):
+		"""Give LibreOffice a command, as its menus and its sidebar do."""
+		address = self.uno.createUnoStruct("com.sun.star.util.URL")
+		address.Complete = address.Main = ".uno:" + name
+		address.Protocol, address.Path = ".uno:", name
+		values = []
+		for key, value in {**arguments, "SynchronMode": True}.items():
+			one = self.uno.createUnoStruct("com.sun.star.beans.PropertyValue")
+			one.Name, one.Value = key, value
+			values.append(one)
+		self.controller.getFrame().queryDispatch(address, "_self", 0).dispatch(address, tuple(values))
 
 	def fonts(self):
 		"""The fonts that are here, and those LibreOffice shows with one of the same measures (its own list, VCL.xcu): a paper in
@@ -553,9 +609,8 @@ class Writer:
 
 	def at(self, place, kind):
 		"""Something of a place on its page. Only the cursor the user sees knows of pages: it goes there and comes back."""
-		cursor = self.controller.getViewCursor()
-		kept = self.controller.getSelection()
-		try:
+		styles = self.pageStyles() if kind == 6 else ()
+		with self.cursorComesBack() as cursor:
 			cursor.gotoRange(place, False)
 			page = cursor.getPage()
 			if kind == 3:
@@ -566,7 +621,7 @@ class Writer:
 					return points(spot.X)
 				down = spot.Y
 				cursor.jumpToStartOfPage()
-				top = next((style.getPropertyValue("TopMargin") + PageSetup(self)._between(style, "TopMargin") for style in self.pageStyles()), 0)
+				top = next((style.getPropertyValue("TopMargin") + PageSetup(self)._between(style, "TopMargin") for style in styles), 0)
 				return points(down - cursor.getPosition().Y + top)
 			if kind == 10:
 				lines = 1
@@ -574,9 +629,6 @@ class Writer:
 					lines += 1
 				return lines
 			raise ValueError("There is no such place.")
-		finally:
-			if kept is not None:
-				self.controller.select(kept)
 
 
 class Side:

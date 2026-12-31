@@ -8,7 +8,7 @@ import time
 import zipfile
 
 import desktopSession
-from visionclawRig import Session
+from visionclawRig import Session, plain
 
 REMEMBERED = "My sister's name is Ada."
 
@@ -66,7 +66,7 @@ def test_aFolderToCarryAround(desktop, tmp_path):
 	flash = tmp_path / "flash"
 	flash.mkdir()
 	said = _make(session, flash, 1, "Make the folder", "linda-portable")
-	assert "start-linda.sh" in said, said
+	assert plain("start-linda.sh") in plain(said), said
 	_end(session)
 	made = flash / "linda-portable"
 	assert "--config-path" in (made / "start-linda.sh").read_text(encoding="utf-8")
