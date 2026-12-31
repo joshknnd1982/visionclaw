@@ -10,6 +10,8 @@
 
 import re
 
+from . import host
+
 # The words that say a program: "this program", "this app", "here".
 _THIS = r"(?:this|the current|the present|that) (?:app|application|program|game|window|one)"
 _HERE_WORD = r"here"
@@ -84,6 +86,10 @@ SAID = {
 	"calculatorapp": "Calculator", "mspaint": "Paint", "taskmgr": "Task Manager", "systemsettings": "Settings",
 	"acrord32": "Adobe Reader",
 }
+if host.LINUX:
+	from ..onlinux import appnames
+	ALIASES.update(appnames.meant())
+	SAID.update(appnames.PROPER)
 # NVDA's own windows: a profile for them is no profile for a program.
 NOT_A_PROGRAM = ("nvda", "nvda_slave", "nvda_dmp", "unknown", "")
 NAME_CHARS = 60

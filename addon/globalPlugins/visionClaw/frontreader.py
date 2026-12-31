@@ -24,7 +24,10 @@
 
 import threading
 
-from .claw import chatfront
+from .claw import chatfront, host
+
+if host.LINUX:
+	from .onlinux import writer
 
 # How much is read on NVDA's main thread at a time, at most: characters of a browse mode document, paragraphs of another.
 CHUNK_CHARS = 20000
@@ -40,7 +43,7 @@ _FORMAT_KEYS = ("heading-level", "style", "page-number", "line-prefix")
 _FIELD_KEYS = ("level", "table-rownumber", "table-columnnumber", "table-id", "table-rowcount", "table-columncount", "landmark")
 # The format configuration's parts that are read: everything else is off, so that NVDA does less.
 _WANTED = ("reportHeadings", "reportTables", "reportLists", "reportPage", "reportLandmarks")
-_BROWSERS = ("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "chromium", "waterfox", "librewolf")
+_BROWSERS = ("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "chromium", "waterfox", "librewolf", "vivaldi-bin", "epiphany")
 
 
 class _Failed(Exception):
@@ -153,6 +156,10 @@ def remember():
 	except Exception:
 		windowTitle = ""
 	document = webtools.page()
+	if host.LINUX and writer.isOffice(app) and writer.TITLE.search(windowTitle):
+		# Linda reads a Writer document a paragraph at a time; the whole of it LibreOffice itself gives (onlinux/writer.py).
+		return {"kind": chatfront.WRITER, "obj": focus.processID, "title": chatfront.titleOf(windowTitle, chatfront.WRITER), "app": app,
+			"address": "", "window": windowTitle}
 	if document is not None and app != "winword":
 		title = webtools.title(document) or chatfront.titleOf(windowTitle, chatfront.PAGE)
 		return {"kind": chatfront.PAGE, "obj": document, "title": title, "app": app, "address": webtools.address(document)}
@@ -197,6 +204,8 @@ def read(front, cancel, whole=False, progress=None):
 		if kind == chatfront.PAGE:
 			return _readBuffer(obj, front, cancel, progress)
 		if kind == chatfront.WRITER:
+			if host.LINUX:
+				return writer.pieces(obj, front.get("window"), MAX_CHARS, cancel, progress) or ([], chatfront.STOPPED)
 			return _readWriter(obj, front, cancel, progress)
 		return _readParagraphs(obj, front, cancel, progress)
 	except _Failed:

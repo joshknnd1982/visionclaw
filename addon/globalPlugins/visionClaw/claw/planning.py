@@ -37,13 +37,18 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, errors, lookup, places, readback, shapes, talk
+from . import concepts, debuglog, errors, host, lookup, places, readback, shapes, talk
 from .memory import wordList
 from . import safewrite
 
 # --- Where the user is ---
 
 _BROWSERS = ("chrome", "firefox", "msedge", "brave", "opera", "vivaldi", "iexplore", "waterfox", "librewolf", "thorium")
+_FOLDERS, _PANELS = (), ()
+if host.LINUX:
+	from ..onlinux import appnames
+	_BROWSERS += appnames.BROWSERS
+	_FOLDERS, _PANELS = appnames.FILE_MANAGERS, ("mate-panel",)
 _GAME_WORDS = re.compile(r"\b(game|steam|unity|unreal|godot|minecraft|launcher)\b", re.IGNORECASE)
 
 
@@ -56,7 +61,7 @@ def place(app, title="", windowClass=""):
 	if windowClass in ("Progman", "WorkerW") or (app == "explorer" and title == "Program Manager"):
 		return ("the Windows desktop, which holds only the desktop icons; the Start button, the taskbar and the "
 			"notification area are not in it")
-	if windowClass in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
+	if windowClass in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd") or app in _PANELS:
 		return "the taskbar of Windows"
 	if app == "startmenuexperiencehost":
 		return "the Start menu of Windows"
@@ -64,7 +69,7 @@ def place(app, title="", windowClass=""):
 		return "Windows search"
 	if app == "shellexperiencehost":
 		return "a panel of Windows itself, such as quick settings or the notification center"
-	if app == "explorer" and windowClass == "CabinetWClass":
+	if app == "explorer" and windowClass == "CabinetWClass" or app in _FOLDERS:
 		return "a folder window of File Explorer"
 	if app in _BROWSERS:
 		return "a web browser"

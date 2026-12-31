@@ -19,9 +19,12 @@ import tempfile
 import time
 
 from . import chatfiles, computertools, goosebridge, goosetools, languagetools, net, psrun, tooltools
-from .claw import accessible, busy, debuglog, goose, host, languages, llm, prompts, reading, revtools, takeapart
+from .claw import accessible, busy, debuglog, goose, host, languages, llm, namedpath, prompts, reading, revtools, takeapart
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, ToolError, notChosen
+
+if host.LINUX:
+	from .onlinux.appnames import FILE_MANAGERS
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claw", "ghidra")
 GHIDRA_SECONDS, TOOL_SECONDS, COMPARE_SECONDS = 1800, 300, 20
@@ -216,6 +219,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		def look():
 			import api
 			obj = api.getForegroundObject()
+			if host.LINUX and obj.appModule.appName in ("nvda", *FILE_MANAGERS):
+				return 0
 			return obj.processID
 		try:
 			path = computertools.programFile(onMain(look))
@@ -255,7 +260,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return here
 		answer = str(plugin.clawAskText(
 			(f"VisionClaw found no file called {name} in your folders. " if name else "Which program do you want to take apart? ")
-			+ "Type the whole path of its file, or its name with its ending. In File Explorer, Control+Shift+C copies the path of the file you are on.") or "").strip().strip("\"'")
+			+ "Type the whole path of its file, or its name with its ending. " + (namedpath.COPIES if host.LINUX else "In File Explorer, Control+Shift+C copies the path of the file you are on.")) or "").strip().strip("\"'")
 		if not answer:
 			raise ToolError("You named no file, so nothing was done.")
 		if os.path.isabs(answer) and os.path.isfile(answer):

@@ -35,7 +35,7 @@ RUNGS = (
 	(4, "the keyboard, pointer mode, the overlay, the window's picture, or working through the task", (
 		"keyboard_mouse", "work_through", "step_through", "click", "work_control", "set_control", "go_to_control",
 		"describe", "read_text")),
-	(5, "a look from outside NVDA through PowerShell", ("ps_look",)),
+	(5, "a look from outside NVDA through " + ("the command line" if host.LINUX else "PowerShell"), ("ps_look",)),
 	(6, "an add-on written for it", ("write_addon", "fix_addon")),
 )
 LAST = 7
@@ -82,6 +82,8 @@ _NAMED_KIND = re.compile(
 _OWN_NAME = re.compile(
 	r"\b(?:uia[- ]tree|ui automation(?: tree)?|msaa(?:[- ]tree)?|win(?:32)?[- ]controls|a11y[- ]probe|accessibility probe|"
 	r"compare[- ]views?)\s+(?:native\s+)?helpers?\b", re.IGNORECASE)
+if host.LINUX:
+	_OWN_NAME = re.compile(_OWN_NAME.pattern.replace(r"\b(?:", r"\b(?:at-?spi(?:[- ]tree)?|", 1), re.IGNORECASE)
 # A question about helpers is answered from the notes, and nothing is run or listed: "how do native helpers work",
 # "what is a native helper", "why would I need one", "are native helpers safe".
 _QUESTION = re.compile(

@@ -7,6 +7,7 @@ the screen, the cleaning of the drive, and what is in the system tray. What chan
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import desktopSession
 from test_visionclaw_actions import NO, YES, _open, _until, session  # noqa: F401 - session is a fixture
@@ -39,8 +40,10 @@ def test_aFinger(session, tmp_path):  # noqa: F811
 	assert notebook()["saved"] == 2
 
 
-def test_cleaning(session, tmp_path):  # noqa: F811
-	picture = tmp_path / "cache" / "thumbnails" / "normal" / "old.png"
+def test_cleaning(session):  # noqa: F811
+	# Only a folder well inside the user's own home is ever cleaned.
+	cache = session.run("import os; os.environ['XDG_CACHE_HOME'] = result = os.path.join(os.path.expanduser('~'), '.cache-of-the-test')")
+	picture = Path(cache) / "thumbnails" / "normal" / "old.png"
 	picture.parent.mkdir(parents=True)
 	picture.write_bytes(b"x" * 4000)
 	worked, said = session.tool("clean_disk", "delete the old thumbnails")
@@ -63,7 +66,7 @@ def test_theTray(session, tmp_path):  # noqa: F811
 		assert tray.stdout.readline().strip() == "ready"
 		worked, said = session.tool("read_place", "what is in the system tray")
 		assert worked and "has 1 icon" in said and "Zoom Workplace" in said and "Super+B" in said, said
-		worked, said = session.does("click_item", "click Zoom Workplace in the system tray", first=("list_items",))
+		worked, said = session.does("click_item", "click Zoom Workplace in the system tray", first=("list_items",), item="Zoom Workplace")
 		assert worked and clicks.read_text(encoding="utf-8").split() == ["Activate"], said
 		worked, said = session.tool("read_place", "read my notifications")
 		assert worked and "2 items" in said and said.index("Mail: New mail. From Ann") < said.index("Clock: Tea is ready"), said
@@ -72,7 +75,7 @@ def test_theTray(session, tmp_path):  # noqa: F811
 		worked, said = session.tool("read_place", "what is in quick settings")
 		assert worked and "Network" in said, said
 		_open(session)
-		worked, said = session.does("click_item", "click the Fixture window on the taskbar", first=("list_items",))
+		worked, said = session.does("click_item", "click the Fixture window on the taskbar", first=("list_items",), item="Fixture window")
 		assert worked, said
 		_until(lambda: "Fixture window" in desktopSession.activeTopLevelNames(), "The window did not come to the front", session)
 	finally:

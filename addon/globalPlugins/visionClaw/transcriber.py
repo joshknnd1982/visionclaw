@@ -17,7 +17,7 @@ import os
 import shutil
 import tempfile
 
-from .claw import chatsound, voice
+from .claw import chatsound, host, voice
 from .engine import Engine, EngineError
 
 # The folder of the work folder a recording is turned into a WAVE file in.
@@ -151,7 +151,7 @@ class Hearer:
 		if plainWav and chatsound.isPlain(path):
 			return chatsound.readWav(path)
 		folder = self.ffmpegDir() if callable(self.ffmpegDir) else self.ffmpegDir
-		program = os.path.join(folder, "ffmpeg.exe") if folder else ""
+		program = os.path.join(folder, "ffmpeg" if host.LINUX else "ffmpeg.exe") if folder else ""
 		if not program or not os.path.isfile(program) or self.runner is None:
 			if plainWav:
 				try:

@@ -1066,7 +1066,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Where the user is at the start and the end of a request, so that they are told where they ended up
 		# (claw/landing.py, gototools.spot).
 		from . import gototools
-		self.orchestrator.spot = lambda count=True: nvdatools.onMain(lambda: gototools.spot(count), timeout=5)
+		self.orchestrator.spot = lambda count=True: gototools.settled(lambda: nvdatools.onMain(lambda: gototools.spot(count), timeout=5))
 		# What Windows security did to a file VisionClaw's work opened, read at the end of a request (claw/defender.py).
 		self.orchestrator.security = securitySince
 		# True after the memory was given back because Windows ran low.

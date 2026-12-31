@@ -15,6 +15,7 @@
 import contextlib
 import json
 import os
+import re
 import secrets
 import select
 import subprocess
@@ -25,6 +26,9 @@ from ..claw.tools import ToolError
 from . import deeplook
 
 SIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "writerside.py")
+# How the title of a Writer window ends, whatever language LibreOffice speaks.
+TITLE = re.compile(r"LibreOffice Writer\s*$")
+CHUNK_PARAGRAPHS = 200
 START_SECONDS, CONNECT_SECONDS, ANSWER_SECONDS = 20, 15, 60
 SHUT_OUT = (
 	"This LibreOffice was installed as a Flatpak or a Snap, which keeps other programs out, so VisionClaw cannot reach the document. "
@@ -219,6 +223,34 @@ def pythonsOf(program):
 				tried += [os.path.join(os.path.dirname(folder), "bin", "python3") for folder in folders if os.path.exists(os.path.join(folder, library))]
 	tried.append("/usr/bin/python3")
 	return [path for path in dict.fromkeys(tried) if os.path.isfile(path) and os.access(path, os.X_OK)]
+
+
+def pieces(pid, title, most, cancel=None, progress=None):
+	"""The main text of the Writer document in a window, for frontreader.read: (its pieces, as frontreader.plainItems gives them,
+	None or the sentence that says why there are none), or None where the user stopped it. Nothing is changed."""
+	try:
+		side = Side(pid, title)
+	except ToolError as fault:
+		return [], str(fault)
+	try:
+		if side.why:
+			return [], NOT_REACHED
+		chunks, size, at = [], 0, 0
+		while at is not None and size < most:
+			if cancel is not None and cancel.is_set():
+				return None
+			items, at, more = side.document.Pieces(at, CHUNK_PARAGRAPHS)
+			chunks.append(items)
+			size += more
+			if progress is not None:
+				progress(f"reading the document, {size:,} characters so far")
+		if at is not None:
+			chunks.append([{"cut": size}])
+		return chunks, None
+	except Refused:
+		return [], NOT_REACHED
+	finally:
+		side.close()
 
 
 def _who(screen):

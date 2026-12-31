@@ -166,8 +166,8 @@ def programName(ident):
 	pid = process(ident)
 	if pid:
 		try:
-			from linuxPlatform import processes
-			name = processes.getAppName(pid)
+			import appModuleHandler
+			name = appModuleHandler.getAppNameFromProcessID(pid)
 			if name:
 				return name
 		except Exception:

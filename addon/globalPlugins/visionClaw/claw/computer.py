@@ -639,6 +639,9 @@ APP_NAMES = {
 	"applicationframehost": "", "chrome": "google chrome", "firefox": "mozilla firefox", "wmplayer": "windows media player",
 	"windowsterminal": "terminal", "cmd": "command prompt", "taskmgr": "task manager", "calculatorapp": "calculator",
 	"thunderbird": "mozilla thunderbird", "code": "visual studio code", "notepad": "notepad"}
+if host.LINUX:
+	from ..onlinux import appnames
+	APP_NAMES.update(appnames.windowNames())
 
 
 # The words that say each thing to do with a window, in the order they are looked for; words that say none of them

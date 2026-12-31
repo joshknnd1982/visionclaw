@@ -21,7 +21,7 @@ import re
 import time
 import urllib.parse
 
-from . import lookup
+from . import host, lookup
 from . import task as taskModule
 from .guides import toMarkdown
 from .knowledge import sections
@@ -65,6 +65,9 @@ _NO_NAME = re.compile(
 	r"microsoft.{0,3}windows.{0,3}operating system|openjdk|java\(tm\)|java platform|^python|^electron$"
 	r"|application frame host|^unknown$", re.IGNORECASE)
 _KNOWN = {"explorer": "Windows File Explorer", "applicationframehost": ""}
+if host.LINUX:
+	from ..onlinux import appnames
+	_KNOWN.update({app: " ".join(filter(None, (name, also))) for app, (name, also, _kind) in appnames.KNOWN.items()})
 _TITLE_PARTS = re.compile(r"\s+[-–—|]\s+|:\s+")
 # A key or a combination of keys, as pages write them.
 _COMBO = re.compile(

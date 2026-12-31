@@ -29,6 +29,8 @@ import os
 import re
 import threading
 
+from . import host
+
 TYPES = (
 	"query", "read", "change", "open-close", "files", "text", "system", "accessibility", "addons", "tools",
 	"explain", "guard", "verify", "repair", "write-code")
@@ -121,6 +123,9 @@ def _readFile(path):
 
 # VisionClaw's own table, read once.
 APPS = _readFile(BUILT_IN_TABLE)
+if host.LINUX:
+	from ..onlinux import appnames
+	APPS.update(appnames.KINDS)
 
 USER_TABLE_HEAD = """# Your own programs, by kind
 

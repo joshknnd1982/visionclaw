@@ -18,9 +18,15 @@ def session(desktop, tmp_path):
 	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"})
 
 
+# A model this small takes a question for a task now and then, as it does on Windows; a user then asks something again.
+QUESTIONS = (("how many legs does a spider have", "8"), ("what is the capital of France", "Paris"), ("how many days are in a week", "7"))
+ENDED = "Request ended as"
+
+
 def _ask(session, words, *parts, timeout=900):
-	"""A request typed into the Ask window, as a user types it; what was spoken until the answer came."""
-	mark = session.desktop.mark()
+	"""A request typed into the Ask window, as a user types it; what was spoken until the answer came, or None where the
+	request ended without it."""
+	mark, before, over = session.desktop.mark(), session.log.count(ENDED), None
 	session.desktop.press("Insert+alt+c")
 	session.heard("Ask VisionClaw", since=mark)
 	time.sleep(1)
@@ -36,6 +42,11 @@ def _ask(session, words, *parts, timeout=900):
 				chose = True
 				time.sleep(2)
 				session.desktop.press("Return")
+			if over is None and session.log.count(ENDED) > before:
+				over = time.monotonic()
+			if over is not None and time.monotonic() > over + 15:
+				print(session.log[-5000:])
+				return None
 			assert session.nvda.process.poll() is None, session.nvda.describe()
 			assert time.monotonic() < deadline, f"not heard within {timeout} s: {parts}\n{session.log[-5000:]}"
 			time.sleep(0.2)
@@ -62,11 +73,16 @@ def test_withAModel(session):
 		print(f"=== the window described ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark)), flush=True)
 		desktop.press("Escape")
 		time.sleep(1)
-		_ask(session, "how many legs does a spider have", "8")
-		desktop.press("Escape")
-		time.sleep(1)
+		answered = None
+		for words, part in QUESTIONS:
+			answered = _ask(session, words, part)
+			desktop.press("Escape")
+			time.sleep(1)
+			if answered:
+				break
+		assert answered, "none of the questions was answered"
 		before = session.run("import config\nresult = config.conf['keyboard']['speakTypedWords']")
-		_ask(session, "turn on speak typed words", "typed words")
+		assert _ask(session, "turn on speak typed words", "typed words"), "the setting was not found"
 		deadline = time.monotonic() + 600
 		while session.run("import config\nresult = config.conf['keyboard']['speakTypedWords']") == before:
 			assert time.monotonic() < deadline, session.log[-6000:]

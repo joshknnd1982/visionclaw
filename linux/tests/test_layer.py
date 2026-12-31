@@ -32,7 +32,7 @@ package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw.claw import computer, engines, errors, gamepad, goose, host, janas, namedpath, planner, tools  # noqa: E402
-from visionClaw.onlinux import child, commands, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+from visionClaw.onlinux import appnames, child, commands, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
 def folder():
@@ -144,6 +144,49 @@ class Setup(unittest.TestCase):
 
 	def test_unknownOption(self):
 		self.assertIn("There is no option", self.run_("--delete-everything", code=2))
+
+
+class Programs(unittest.TestCase):
+	def test_whatTheUserMeans(self):
+		"""The names people use lead to the programs of Linux, by the names Linda knows them by."""
+		from visionClaw.claw import chatfront, chatsend, codeplan, computer, planning, profiles, scope
+		self.assertEqual(profiles.ALIASES["word"], "soffice.bin")
+		self.assertEqual(profiles.shown({"app": "soffice.bin", "product": ""}), "LibreOffice")
+		self.assertIn(profiles.ALIASES["file manager"], appnames.FILE_MANAGERS)
+		self.assertIn(profiles.ALIASES["terminal"], appnames.TERMINALS)
+		self.assertEqual(codeplan.APP_NAMES["word"], "soffice.bin")
+		self.assertNotIn("terminal", codeplan.APP_NAMES)
+		windows = [{"title": "Letters", "app": "caja"}, {"title": "note.txt (~/Documents) - Pluma", "app": "pluma"}, {"title": "me@home: ~", "app": "mate-terminal"}]
+		for said, at in (("switch to the file manager", 0), ("close the text editor", 1), ("go to the terminal", 2)):
+			self.assertEqual(computer.windowsMeant(said, windows), [windows[at]], said)
+		self.assertEqual(chatfront.titleOf("note.txt - Pluma"), "note.txt")
+		self.assertEqual(chatfront.appName("soffice.bin"), "LibreOffice")
+		self.assertEqual(chatsend.fits(chatsend.WORD, {"app": "soffice.bin", "title": "Letter.odt \u2014 LibreOffice Writer"}), "")
+		self.assertEqual(chatsend.fits(chatsend.NOTEPAD, {"app": "pluma", "title": "note.txt - Pluma"}), "")
+		self.assertNotEqual(chatsend.fits(chatsend.WORD, {"app": "soffice.bin", "title": "Sums.ods \u2014 LibreOffice Calc"}), "")
+		self.assertEqual(planning.place("caja", "Letters"), planning.place("explorer", "Letters", "CabinetWClass"))
+		self.assertIn(planning.place("mate-panel"), planning.SHELL_PLACES)
+		self.assertEqual(planning.place("chromium"), "a web browser")
+		self.assertEqual(scope.AppTable().get("mate-terminal"), "terminal")
+		self.assertEqual({kind for kind in appnames.KINDS.values()} - set(scope.APP_TYPES), set())
+
+
+	def test_gooseAmongElectrons(self):
+		"""Goose Desktop is known by its command line, also after Chromium wrote that again as one text; no other Electron program is."""
+		parts = [types.ModuleType(name) for name in ("nvdaBuiltin", "nvdaBuiltin.appModules", "nvdaBuiltin.appModules.electron")]
+		parts[-1].AppModule = object
+		for part in parts:
+			sys.modules[part.__name__] = part
+			self.addCleanup(sys.modules.pop, part.__name__)
+		with open(os.path.join(ADDON, "appModules", "electron.py"), encoding="utf-8") as f:
+			space = {"__name__": "electron"}
+			exec(compile(f.read(), "electron.py", "exec"), space)
+		asar = "/nix/store/x-goose-desktop-ui-1.64.0/share/goose-desktop/resources/app.asar"
+		for parts, goose in (
+				(("electron", asar, "--force-renderer-accessibility"), True), (("electron", "--no-sandbox", "-r", "hook.js", "/tmp/a/goose-desktop"), True),
+				(("electron", "/nix/store/x/share/claude-desktop/resources/app.asar", "/home/me/goose-desktop"), False), (("electron",), False), (("electron", "--version"), False)):
+			self.assertEqual([space["isGoose"](mark.join(parts).encode() + b"\0") for mark in ("\0", " ")], [goose, goose], parts)
+		self.assertRaises(LookupError, space["getAppNameFromHost"], os.getpid())
 
 
 class Words(unittest.TestCase):

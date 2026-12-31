@@ -15,7 +15,8 @@ from . import viewers
 
 APP_NAME = "explorer"
 # On Linux. None of them says which file has the focus, so the file is looked for by its name (viewers.findImage).
-FILE_MANAGERS = ("caja", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm", "pcmanfm-qt")
+if host.LINUX:
+	from .onlinux.appnames import FILE_MANAGERS
 _shell = None
 
 

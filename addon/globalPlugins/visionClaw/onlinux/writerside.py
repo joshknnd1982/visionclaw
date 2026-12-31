@@ -262,7 +262,8 @@ class Shape(Part):
 
 	@property
 	def Type(self):
-		if self._found.supportsService("com.sun.star.text.TextFrame") or self._writer.asked(self._found, "TextBox"):
+		# A frame, the text box that is drawn, and a shape that has text in it.
+		if self._found.supportsService("com.sun.star.text.TextFrame") or self._found.supportsService("com.sun.star.drawing.TextShape") or self._writer.asked(self._found, "TextBox"):
 			return TEXT_BOX
 		if self._found.supportsService("com.sun.star.text.TextGraphicObject") or self._found.supportsService("com.sun.star.drawing.GraphicObjectShape"):
 			return PICTURE
@@ -358,6 +359,9 @@ class Document(Part):
 	def Range(self, start, end):
 		return Range(self._writer, int(start), int(end))
 
+	def Pieces(self, start, many):
+		return self._writer.pieces(int(start), int(many))
+
 	def ComputeStatistics(self, kind):
 		if int(kind) != 2:
 			raise ValueError("Only the pages are counted.")
@@ -365,7 +369,7 @@ class Document(Part):
 
 
 class Kept:
-	"""A paragraph as LibreOffice has it."""
+	"""A paragraph as LibreOffice has it. table: () outside a table, else its name and its cell's name, as "B2"."""
 
 	def __init__(self, found, table):
 		self.found, self.table = found, table
@@ -373,6 +377,16 @@ class Kept:
 	@property
 	def text(self):
 		return self.found.getString()
+
+
+def cellPlace(name):
+	"""(column, row) of a cell by its name, as LibreOffice counts: "B2" is (2, 2). Its columns go on after Z with a."""
+	letters = name.rstrip("0123456789.")
+	column = 0
+	for letter in letters:
+		column = column * 52 + (ord(letter) - 64 if letter <= "Z" else ord(letter) - 70)
+	rest = name[len(letters):].split(".")[0]
+	return column or 1, int(rest or 1)
 
 
 class Lazy(Collection):
@@ -411,7 +425,7 @@ class Writer:
 	@property
 	def paragraphs(self):
 		if self._paragraphs is None:
-			self._paragraphs = list(self._read(self.text, False))
+			self._paragraphs = list(self._read(self.text, ()))
 		return self._paragraphs
 
 	@property
@@ -427,9 +441,30 @@ class Writer:
 			part = parts.nextElement()
 			if part.supportsService("com.sun.star.text.TextTable"):
 				for name in part.getCellNames():
-					yield from self._read(part.getCellByName(name), True)
+					yield from self._read(part.getCellByName(name), (part.getName(), name))
 			elif part.supportsService("com.sun.star.text.Paragraph"):
 				yield Kept(part, table)
+
+	def pieces(self, start, many):
+		"""Some paragraphs as frontreader.plainItems gives NVDA's: texts, and the starts and ends of headings and cells."""
+		items, size = [], 0
+		for kept in self.paragraphs[start:start + many]:
+			text = kept.text
+			label = str(self.asked(kept.found, "ListLabelString") or "").strip()
+			if label:
+				text = f"{label} {text}"
+			size += len(text)
+			level = int(self.asked(kept.found, "OutlineLevel") or 0)
+			if kept.table:
+				column, row = cellPlace(kept.table[1])
+				items += [
+					{"start": {"role": "table", "table-id": "writer-" + kept.table[0], "states": []}},
+					{"start": {"role": "tablecell", "table-rownumber": row, "table-columnnumber": column, "states": []}}, text, {"end": None}, {"end": None}]
+			elif level:
+				items += [{"start": {"role": "heading", "level": level, "states": []}}, text, {"end": None}, "\n"]
+			else:
+				items += [text, "\n"]
+		return items, (start + many if start + many < len(self.paragraphs) else None), size
 
 	def whole(self):
 		"""All of the main text. The paragraphs in tables come one by one: a stretch of text is in one table cell or in none."""

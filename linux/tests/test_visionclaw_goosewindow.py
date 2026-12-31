@@ -224,12 +224,32 @@ def test_keysAndSpeech(goose):
 	_ended(session)
 
 
+def _browse(session, desktop):
+	"""Browse mode, as a user turns it on where Linda is in focus mode: Goose's own page puts the focus into its message box."""
+	look = """
+		import api
+		focus = api.getFocusObject()
+		page = focus.treeInterceptor
+		result = [str(focus.role), focus.name, type(page).__name__, page is not None and bool(page.passThrough), focus.appModule.appName]
+	"""
+	found = session.run(look)
+	print(found)
+	assert found[2] != "NoneType", found
+	if found[3]:
+		desktop.press("Insert+space")
+		time.sleep(0.5)
+		found = session.run(look)
+	assert not found[3], found
+
+
 def test_browseMode(goose):
 	session, desktop = goose.session, goose.desktop
 	goose.show("first")
 	time.sleep(3)
+	_browse(session, desktop)
 	desktop.press("Control+Home")
 	time.sleep(1)
+	print("--- the page\n" + "\n".join(desktop.spokenSince(0)))
 	goose.key("b", "Use a Local Model", "button")
 	goose.key("b", "Connect to a Provider", "button")
 	goose.key("shift+b", "Use a Local Model")
@@ -238,6 +258,7 @@ def test_browseMode(goose):
 	goose.did("pressed ", since=mark)
 	goose.show("answer")
 	time.sleep(3)
+	_browse(session, desktop)
 	desktop.press("Control+Home")
 	time.sleep(1)
 	heard = [goose.key("d", "") for _time in range(6)]

@@ -87,7 +87,11 @@ def find(text):
 	return Named(_full(tried), text[:bare.start()], rest[end:])
 
 
+# Caja, Nautilus and Nemo give a copied file as its path where text is pasted (caja-clipboard-monitor.c, read on 2026-12-31).
+COPIES = "In the file manager, Control+C on a file, then Control+V in a text field, gives its path."
+
+
 def notThere(named):
 	if host.LINUX:
-		return f"There is no file or folder {named.path} on this computer. Nothing was opened or run."
+		return f"There is no file or folder {named.path} on this computer. Nothing was opened or run. {COPIES}"
 	return f"There is no file or folder {named.path} on this computer. Nothing was opened or run. In File Explorer, Control+Shift+C copies the path of the file you are on."

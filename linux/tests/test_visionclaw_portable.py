@@ -17,7 +17,14 @@ def _make(session, folder, kind, *question):
 	"""The window, filled in and answered; what Linda said until it was done."""
 	mark = session.desktop.mark()
 	session.run("onMain(visionClaw().showPortable)")
-	print(session.heard("make a portable copy", "The engine and the other programs belong to the system", since=mark))
+	print(session.heard("make a portable copy", "What goes into the copy", since=mark))
+	# Of a field of several lines Linda reads the one with the cursor; the rest is read with the arrow keys.
+	told = session.run("""
+		import wx
+		result = onMain(lambda: next(one for one in wx.GetTopLevelWindows() if type(one).__name__ == "PortableDialog").summary.GetValue())
+	""")
+	print(told)
+	assert "The engine and the other programs belong to the system" in told
 	mark = session.desktop.mark()
 	number = session.begin(f"""
 		import wx

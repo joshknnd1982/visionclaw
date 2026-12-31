@@ -20,7 +20,7 @@
 import re
 
 from . import chat as chatModule
-from . import chatdo, chatsave
+from . import chatdo, chatsave, host
 
 ALL, PARAGRAPH, LIST = "all", "paragraph", "list"
 LAST, BEFORE = "last", "before"
@@ -260,6 +260,10 @@ def answerOf(turns, which=LAST, current=None):
 
 _MAIL_APPS = frozenset(("outlook", "olk", "thunderbird", "hxoutlook", "hxmail", "mailspring", "mailclient", "eudora", "postbox"))
 _BROWSERS = frozenset(("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "waterfox", "librewolf"))
+if host.LINUX:
+	from ..onlinux import appnames
+	_MAIL_APPS |= frozenset(appnames.MAIL)
+	_BROWSERS |= frozenset(appnames.BROWSERS)
 NAMED = {EMAIL: "an e-mail", WORD: "Word", NOTEPAD: "Notepad", WORDPAD: "WordPad", WRITER: "LibreOffice Writer",
 	OUTLOOK: "Outlook", THUNDERBIRD: "Thunderbird", DOCUMENT: "a document", HERE: "where you were"}
 
@@ -267,6 +271,10 @@ NAMED = {EMAIL: "an e-mail", WORD: "Word", NOTEPAD: "Notepad", WORDPAD: "WordPad
 def _app(window):
 	app = str((window or {}).get("app") or "").lower()
 	return app[:-4] if app.endswith(".exe") else app
+
+
+def _writer(app, lower):
+	return app in ("soffice", "soffice.bin", "swriter") and "writer" in lower
 
 
 def fits(target, window):
@@ -284,13 +292,13 @@ def fits(target, window):
 	elif target == THUNDERBIRD:
 		ok = app == "thunderbird"
 	elif target == WORD:
-		ok = app == "winword" or (app in _BROWSERS and "word" in lower)
+		ok = app == "winword" or (app in _BROWSERS and "word" in lower) or (host.LINUX and _writer(app, lower))
 	elif target == NOTEPAD:
-		ok = app == "notepad"
+		ok = app == "notepad" or (host.LINUX and app in appnames.EDITORS)
 	elif target == WORDPAD:
-		ok = app == "wordpad"
+		ok = app == "wordpad" or (host.LINUX and (app in appnames.EDITORS or _writer(app, lower)))
 	elif target == WRITER:
-		ok = app in ("soffice", "swriter") and "writer" in lower
+		ok = _writer(app, lower)
 	else:
 		ok = True
 	if ok:

@@ -64,6 +64,7 @@ WINDOWS_ONLY = {
 
 
 _ON_WINDOWS = "The computers it is about run Windows. On Linux the package says whether the Janas engine is there."
+_NAMES = "Its sentences name programs of Windows; the programs of Linux are in test_layer.py, Programs."
 # Where one line or two of a test are about Windows and the rest is not: {test: (what it says, what is checked here, ..., why)}.
 DIFFERENT = {
 	"test_intent.py": (
@@ -80,6 +81,24 @@ DIFFERENT = {
 	"test_goosewindow.py": (
 		"	spec.loader.exec_module(made)\n", "	here, sys.platform = sys.platform, 'win32'\n	spec.loader.exec_module(made)\n	sys.platform = here\n",
 		"The keys and the speech are tried with stand-ins for NVDA's objects. With Linda's own: test_visionclaw_goosewindow.py."),
+	"test_portable_window.py": (
+		"# Into a portable NVDA: none there, and NVDA's own window is offered; an installed NVDA is refused.\n",
+		"from visionClaw.claw import host  # noqa: E402\nhost.LINUX = False\n",
+		"Linda has no portable copy of its own. The folder to carry around that VisionClaw makes there is in test_carried.py and test_visionclaw_portable.py."),
+	"test_chatfront.py": (
+		"from visionClaw import frontreader  # noqa: E402\n", "from visionClaw import frontreader  # noqa: E402\nfrontreader.host = types.SimpleNamespace(LINUX=False)\n",
+		"A Writer document is read there through LibreOffice itself: test_writer.py and test_visionclaw_writer.py."),
+	"test_chatsound.py": (
+		'open(os.path.join(ffmpegDir, "ffmpeg.exe"), "wb").close()', 'open(os.path.join(ffmpegDir, "ffmpeg"), "wb").close()',
+		'ran[-1][0].endswith("ffmpeg.exe")', 'ran[-1][0].endswith("ffmpeg")', "FFmpeg's program is called that there."),
+	"test_codeplan.py": (
+		"from visionClaw.claw.tools import ToolError\n", "from visionClaw.claw.tools import ToolError\ncodeplan.APP_NAMES.update({'notepad': 'notepad', 'file explorer': 'explorer', 'word': 'winword', 'microsoft word': 'winword', 'ms word': 'winword', 'excel': 'excel'})\n", _NAMES),
+	"test_profiles.py": (
+		"from visionClaw.claw import planner, profiles, router\n",
+		"from visionClaw.claw import planner, profiles, router\nprofiles.ALIASES.update({'word': 'winword', 'microsoft word': 'winword', 'notepad': 'notepad', 'file explorer': 'explorer', 'excel': 'excel'})\n", _NAMES),
+	"test_scope.py": (
+		"check(len(rows) == len(scope.APPS) >= 40,", "check(len(rows) == len(scope.APPS) - len(set(appnames.KINDS) - {line.split('|')[1].strip().lower() for line in rows}) >= 40,",
+		"import harness  # noqa: F401\n", "import harness  # noqa: F401\nfrom visionClaw.onlinux import appnames\n", _NAMES),
 	"test_bestfit.py": (
 		"from visionClaw.claw import bestfit, catalog, janas\n",
 		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n", _ON_WINDOWS),

@@ -9,6 +9,7 @@ an install into the user's own profile, the tool at work, and its removal; and a
 
 STORE_PATH is what package.nix built. It goes online, and installs into the profile of a home folder made for the test.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -34,7 +35,14 @@ sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw import net, psrun  # noqa: E402
 from visionClaw.claw import anytool, gittool, goose, host, languages, revtools, task, toolpacks, tools  # noqa: E402
-from visionClaw.onlinux import archives, nixtools  # noqa: E402
+from visionClaw.onlinux import appnames, archives, nixtools  # noqa: E402
+
+# The package that brings each of appnames.PACKAGES, also where nixpkgs keeps it with its desktop.
+_PLACES = """p: let
+	l = p.lib;
+	tried = path: let found = builtins.tryEval (let one = l.attrByPath (l.splitString "." path) null p; in if one == null then null else (l.getBin one).outPath); in if found.success then found.value else null;
+	place = name: l.findFirst (one: one != null) null (map tried [ name "mate.${name}" "xfce.${name}" "gnome.${name}" "lxqt.${name}" ]);
+in l.genAttrs [ %s ] place"""
 
 
 class Plugin:
@@ -50,6 +58,36 @@ class Plugin:
 
 def job(_what, work):
 	return work()
+
+
+class Names(unittest.TestCase):
+	def test_programs(self):
+		"""Each program VisionClaw knows by name is a file of that name in its package: read from the lists of files the
+		cache of nixpkgs has, so nothing is downloaded but these lists."""
+		names = " ".join(f'"{name}"' for name in appnames.PACKAGES)
+		done = subprocess.run(
+			["nix", "--extra-experimental-features", "nix-command flakes", "eval", "--json", f"github:NixOS/nixpkgs/{os.environ['NIXPKGS_REV']}#legacyPackages.x86_64-linux", "--apply", _PLACES % names],
+			capture_output=True, text=True, timeout=600)
+		self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+
+		def files(entry):
+			for name, inside in entry.get("entries", {}).items():
+				yield name
+				yield from files(inside)
+		wrong = []
+		for package, place in json.loads(done.stdout).items():
+			listed = subprocess.run(["curl", "-sSfL", "--compressed", f"https://cache.nixos.org/{os.path.basename(place or '-')[:32]}.ls"], capture_output=True, timeout=120)
+			try:
+				there = set(files(json.loads(listed.stdout)["root"]))
+			except (ValueError, KeyError):
+				wrong.append(f"{package}: no list of its files ({place}) {listed.stderr[-100:]!r}")
+				continue
+			for program in appnames.PACKAGES[package]:
+				if not {program, f".{program}-wrapped", f"..{program}-wrapped-wrapped"} & there:
+					wrong.append(f"{package}: no file {program}")
+		listed = {program for programs in appnames.PACKAGES.values() for program in programs}
+		wrong += [f"{program}: in no package" for program in appnames.KNOWN if program not in listed and program != "vivaldi-bin"]  # its package is not free, so there is no list; the name is in nixpkgs' own file for it
+		self.assertEqual(wrong, [])
 
 
 class Tools(unittest.TestCase):
@@ -134,6 +172,9 @@ class Tools(unittest.TestCase):
 		# The computers of GitHub have Node, Java, Go and more of their own, about which nothing would be asked.
 		self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
 		os.environ["PATH"] = os.path.dirname(shutil.which("nix"))
+		self.addCleanup(setattr, host, "_folders", host._folders)
+		mine = [folder for folder in host._folders() if folder.startswith(HOME)]
+		host._folders = lambda: mine
 		self.plugin.answers = [1]
 		with self.assertRaises(sys.modules["visionClaw.nvdatools"].UserSaidNo):
 			nixtools.bring(self.plugin, self.task, goose.PACKAGES[goose.GOOSE], "It writes programs for you.", job)

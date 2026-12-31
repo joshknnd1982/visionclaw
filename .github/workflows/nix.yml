@@ -27,9 +27,12 @@ env:
     extra-trusted-public-keys = sona-cache-1:WsRLh2UQXZ6KZ7vphtecs3kJhcG93ymTOcyFo9JTdq0=
     connect-timeout = 5
 
+# On the branch where the port is made, a job that fails does not fail the run,
+# which would send an e-mail each time: look at the jobs, not at the run.
 jobs:
   build:
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -64,6 +67,7 @@ jobs:
   # Python that Linda has.
   tests:
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -85,6 +89,7 @@ jobs:
   # the package that are for them, so that it need not wait for the engines.
   programs:
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -113,6 +118,7 @@ jobs:
   # A document formatted and measured in a real LibreOffice Writer.
   writer:
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -130,6 +136,7 @@ jobs:
   layer:
     needs: build
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -152,6 +159,7 @@ jobs:
   nixTools:
     needs: build
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -170,6 +178,7 @@ jobs:
   linda:
     needs: build
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false

@@ -43,7 +43,7 @@ import copy
 import re
 import textwrap
 
-from . import debuglog, fixes, microaddons, prompts, understand
+from . import debuglog, fixes, host, microaddons, prompts, understand
 from . import reading as readingModule
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
@@ -338,6 +338,10 @@ APP_NAMES = {
 	"windows explorer": "explorer", "explorer": "explorer", "thunderbird": "thunderbird", "vlc": "vlc", "spotify": "spotify",
 	"brave": "brave", "vs code": "code", "visual studio code": "code",
 }
+if host.LINUX:
+	from ..onlinux import appnames
+	# Those said here, and LibreOffice: "terminal" or "settings" may be meant as the word it is.
+	APP_NAMES.update({name: app for name, app in appnames.meant().items() if name in APP_NAMES or name.startswith("libreoffice") or name == "file manager"})
 _PROGRAM = re.compile(
 	r"\b(?P<how>only (?:in|inside|for|within)|in|inside|within|for|while (?:i'?m |i am )?in)\s+(?:the program |the app |the application )?"
 	r"(?P<name>this (?:program|app|application|game|window|player|editor|browser)|"

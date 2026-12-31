@@ -68,9 +68,17 @@ def _work(desktop, session, path, front):
 		time.sleep(1)
 		return paper.formats(path)
 
+	# The document in front is what the chat reads, the whole of it.
+	kind, title, text, why = session.run("""
+		from globalPlugins.visionClaw import frontreader
+		front = onMain(frontreader.remember)
+		chunks, why = frontreader.read(front, None)
+		result = [front["kind"], front["title"], "".join(item for chunk in chunks for item in chunk if isinstance(item, str)), why]
+	""", timeout=120)
+	assert (kind, title, why) == ("writer", "paper.fodt", None) and "Introduction" in text and all(source in text for source in paper.SOURCES), (kind, title, why, text[:500])
 	worked, said = session.tool("check_layout", "does this paper fit on one page and do any text boxes overlap")
 	assert worked and "Note" in said and "Remark" in said and "LibreOffice Writer" in said, said
-	worked, said = session.ask("format_document", "format this document in APA style", "paper.fodt", "Times New Roman", timeout=120)
+	worked, said = session.ask("format_document", "format this document in APA style", "paper dot fodt", "Times New Roman", timeout=120)
 	assert worked and "In LibreOffice Writer, Control+Z undoes all of it in one step." in said, said
 	front("paper.fodt", 10)
 	found = saved()
@@ -80,5 +88,5 @@ def _work(desktop, session, path, front):
 	time.sleep(1)
 	found = saved()
 	assert "Times New Roman" not in found["style:font-name"] and "200%" not in found["fo:line-height"], found
-	worked, said = session.ask("format_document", "double-space all paragraphs", "paper.fodt", answer=("Down", "Return"))
+	worked, said = session.ask("format_document", "double-space all paragraphs", "paper dot fodt", answer=("Down", "Return"))
 	assert "You said no" in said, said

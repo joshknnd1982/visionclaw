@@ -141,6 +141,19 @@ class Writer(unittest.TestCase):
 		self.assertAlmostEqual(facts["wide"][0]["over"], 1, delta=0.1)
 		self.assertEqual(self.asked, [])
 
+	def test_theWholeText(self):
+		"""What the chat reads of the document in front: every paragraph, with its headings, its list and its table."""
+		chunks, why = writer.pieces(self.office.pid, "", 10 ** 6)
+		self.assertIsNone(why)
+		items = [item for chunk in chunks for item in chunk]
+		text = "".join(item for item in items if isinstance(item, str))
+		for part in ("Foxes and Dogs\n", "Introduction\n", "Sam Example\n", "A point of the list", "Cell 2 says something", *paper.SOURCES):
+			self.assertIn(part, text)
+		self.assertEqual([item["start"]["level"] for item in items if isinstance(item, dict) and (item.get("start") or {}).get("role") == "heading"], [1, 1])
+		self.assertEqual([(item["start"]["table-rownumber"], item["start"]["table-columnnumber"]) for item in items if isinstance(item, dict) and (item.get("start") or {}).get("role") == "tablecell"], [(1, 1), (1, 2)])
+		chunks, why = writer.pieces(self.office.pid, "", 100)
+		self.assertIsNone(why)
+
 	def test_apa(self):
 		said = self.tool("format_document", "format this document in APA style")
 		print("--- asked\n" + "\n".join(self.asked) + "\n--- said\n" + said)
@@ -162,7 +175,7 @@ class Writer(unittest.TestCase):
 				self.assertEqual(document.Paragraphs.Item(number).Range.Text.strip(), facts["text"])
 			print(indents)
 			self.assertEqual(indents["Introduction"][:3], (0, 0, 1))
-			self.assertEqual(indents[paper.BODY[:20]][:3], (0, 36, 10))
+			self.assertEqual(indents[paper.BODY[:20]][:3], (0, 0, 10))  # VisionClaw's sources for APA do not say it, and it tells the user
 			self.assertEqual(indents["Sam Example"][:2], (0, 0))
 			self.assertTrue(indents["Cell 1 says somethin"][3] and indents["Cell 1 says somethin"][1] == 0)
 			self.assertTrue(indents["A point of the list,"][4])
@@ -170,6 +183,17 @@ class Writer(unittest.TestCase):
 				self.assertEqual(indents[source[:20]][:2], (36, -36))
 			self.assertFalse(doctools.hasSelection(application))
 			self.assertIn("Times New Roman", doctools.fontNames(application))
+
+	def test_firstLines(self):
+		said = self.tool("format_document", "indent the first line of each paragraph by half an inch")
+		self.assertIn(docformat.UNDO, said)
+		self.assertNotIn("refused", said)
+		with writer.inFront(doctools._direct, doctools.front, self.office.screen()) as (_kind, _title, document, _application):
+			lines = {facts["text"][:20]: round(document.Range(facts["start"], facts["end"]).ParagraphFormat.FirstLineIndent) for facts in doctools._paragraphs(document, True, doctools._direct, lambda: None)}
+		print(lines)
+		self.assertEqual(lines[paper.BODY[:20]], 36)
+		self.assertEqual(lines["Introduction"], 0)
+		self.assertEqual(lines["Cell 1 says somethin"], 0)
 
 	def test_nothingChangesWithoutAYes(self):
 		def no(_question):
@@ -181,8 +205,10 @@ class Writer(unittest.TestCase):
 		with self.assertRaises(ToolError) as raised:
 			self.tool("format_document", "double-space the selected text")
 		self.assertEqual(str(raised.exception), docformat.NO_SELECTION)
-		said = self.tool("format_document", "use the Klingon font for this document")
-		self.assertIn("no font called" if "no font called" in said else "font", said)
+		with writer.inFront(doctools._direct, doctools.front, self.office.screen()) as (_kind, _title, _document, application):
+			missing = next(name for name in ("Georgia", "Calibri", "Garamond") if name not in doctools.fontNames(application))
+		self.assertIn(f"no font called {missing}", self.tool("format_document", f"use the font {missing} for this document"))
+		self.assertEqual(self._look(), before)
 
 	def _look(self):
 		with writer.inFront(doctools._direct, doctools.front, self.office.screen()) as (_kind, _title, document, _application):

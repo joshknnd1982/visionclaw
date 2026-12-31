@@ -104,6 +104,7 @@ def make(out, programs, engine="", package="", janas="", python=""):
 	for name, module in SAME_PROGRAM.items():
 		with open(os.path.join(out, "appModules", name + ".py"), "w", encoding="utf-8", newline="\n") as f:
 			f.write(f"from .{module} import *  # noqa: F401,F403\n")
+	shutil.copyfile(os.path.join(ROOT, "linux", "electron.py"), os.path.join(out, "appModules", "electron.py"))
 	path = os.path.join(out, "manifest.ini")
 	with open(path, encoding="utf-8") as f:
 		text = f.read()

@@ -31,6 +31,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
 **The screen reader and the desktop**
 
 - You can say Linda or NVDA when you ask about the screen reader's settings, voices, keys and add-ons.
+- When you say Word, Excel, Notepad, File Explorer or the command prompt, VisionClaw takes LibreOffice and the text editor, the file
+  manager and the terminal of this computer.
 - Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
 - "What is in the system tray", "what is on the taskbar" and "read my notifications" are answered from the desktop: the tray and the
   notification list are those of Sona Linux, and the taskbar is the list of open windows.
@@ -67,8 +69,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
 
 **Documents**
 
-- Formatting a document and checking its layout are done in LibreOffice Writer, in the place of Microsoft Word. A LibreOffice that was
-  installed as a Flatpak or a Snap keeps other programs out, and VisionClaw says so.
+- Formatting a document, checking its layout, and asking the chat about the document in front are done in LibreOffice Writer, in the
+  place of Microsoft Word. A LibreOffice that was installed as a Flatpak or a Snap keeps other programs out, and VisionClaw says so.
 - PDF files are made pictures with Poppler, and Word, Excel and PowerPoint files are read as on Windows.
 
 **Looking**

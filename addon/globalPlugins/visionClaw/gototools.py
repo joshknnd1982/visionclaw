@@ -179,6 +179,19 @@ def spot(count=True):
 	return facts
 
 
+def settled(look):
+	"""Where the user is (spot, which look asks for). On Linux the focus is for a moment still on something of a window that
+	was just closed, such as VisionClaw's own question, which then has neither a name nor a window: it is looked at again
+	until the focus is somewhere, for a second and a half at most, and else nothing is known. Not on the main thread."""
+	facts = look()
+	for _again in range(6 if host.LINUX else 0):
+		if "DEFUNCT" not in ((facts or {}).get("focusStates") or ()):
+			return facts
+		time.sleep(0.25)
+		facts = look()
+	return {} if host.LINUX and "DEFUNCT" in ((facts or {}).get("focusStates") or ()) else facts
+
+
 # A combo box whose own drop-down list has NVDA's focus (finding 58, read inside NVDA on 2026-12-03 in Notepad's Save as):
 # after "set the encoding to ... in this program", NVDA's focus was the item "UTF-8" of the box's drop-down list, a window
 # of the class ComboLBox whose parents never reach the box (controltools.onCombo), and once NVDA's object in the

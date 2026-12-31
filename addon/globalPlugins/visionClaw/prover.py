@@ -150,10 +150,11 @@ class Prover:
 			self._driver = made
 		return self._driver
 
-	def browser(self):
-		"""Edge, which every Windows of today has, or Chrome."""
+	def browser(self, number=0):
+		"""Edge, which every Windows of today has, or Chrome. number: on Linux, the one after so many others, or ""."""
 		if host.LINUX:
-			return next(filter(None, map(host.program, ("microsoft-edge-stable", "microsoft-edge", "google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave", "vivaldi"))), "")
+			found = [path for path in map(host.program, ("chromium", "chromium-browser", "google-chrome-stable", "google-chrome", "brave", "vivaldi", "microsoft-edge-stable", "microsoft-edge")) if path]
+			return found[number] if number < len(found) else ""
 		for name in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe"):
 			for place in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
 				path = os.path.join(self.environ.get(place) or "", name)
@@ -328,6 +329,11 @@ class Stage:
 		browser = self.prover.browser()
 		if not browser:
 			raise NotTried("there is no Edge or Chrome on this computer to try a page in")
+		report = self._showIn(browser, steps, cancel)
+		other = self.prover.browser(1) if host.LINUX and report.get("problem") else ""
+		return self._showIn(other, steps, cancel) if other else report
+
+	def _showIn(self, browser, steps, cancel):
 		with open(os.path.join(HERE, "drivepage.js.txt"), encoding="utf-8") as f:
 			script = f.read()
 		text = accessible.read(self.path)
@@ -338,7 +344,7 @@ class Stage:
 		page = os.path.join(os.path.dirname(self.path), "vc-try.html")
 		with open(page, "w", encoding="utf-8") as f:
 			f.write(text[:at.end()] + script + text[at.end():] if at else script + text)
-		profile = os.path.join(self.prover.folder, "browser")
+		profile = os.path.join(self.prover.folder, "browser" if not host.LINUX else "browser-" + os.path.basename(browser))
 		done = psrun.native(browser, [
 			"--headless=new", "--dump-dom", "--virtual-time-budget=120000", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
 			"--disable-component-update", "--mute-audio", "--disable-gpu", "--host-resolver-rules=MAP * ~NOTFOUND", ("file://" if host.LINUX else "file:///") + page.replace(os.sep, "/").replace("%", "%25").replace("#", "%23").replace(" ", "%20")],

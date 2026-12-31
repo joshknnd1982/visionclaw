@@ -18,6 +18,8 @@
 
 import re
 
+from . import host
+
 # What was in front when the chat was opened: a web page or another document in NVDA's browse mode (a PDF in a browser or
 # in Acrobat too); a Word document; a LibreOffice Writer document; another document NVDA reads as text (Notepad).
 PAGE, WORD, WRITER, TEXT = "page", "word", "writer", "text"
@@ -290,6 +292,11 @@ _TITLE_ENDS = re.compile(
 	r"(?:\s+[-–—]\s+(?:compatibility\s+mode|read-only|protected\s+view|personal|work|profile\s+\d+))*"
 	r"\s+[-–—]\s+(?:microsoft\s+word|word|libreoffice\s+writer|libreoffice|google\s+chrome|chrome|mozilla\s+firefox|"
 	r"firefox|microsoft\W*edge|edge|brave|opera|vivaldi|notepad|wordpad)\s*$", re.IGNORECASE)
+if host.LINUX:
+	from ..onlinux import appnames
+	_APP_NAMES.update(appnames.PROPER)
+	_BROWSER_APPS += appnames.BROWSERS
+	_TITLE_ENDS = re.compile(_TITLE_ENDS.pattern.replace("|notepad|", "|notepad|chromium|pluma|gedit|text\\s+editor|mousepad|kwrite|kate|"), re.IGNORECASE)
 
 
 def appName(app):
