@@ -214,6 +214,8 @@ jobs:
           - tests: test_visionclaw_actions.py
           - tests: test_visionclaw_tools.py
           - tests: test_visionclaw_portable.py
+          # A web page in Chromium.
+          - tests: test_visionclaw_web.py
           # The window of Goose Desktop, as it was read from the real one.
           - tests: test_visionclaw_goosewindow.py
           # A paper in LibreOffice Writer, in the place of Microsoft Word.

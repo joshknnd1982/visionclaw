@@ -15,6 +15,8 @@ from ..claw import host
 
 WRITER = "soffice.bin"  # every document of LibreOffice; the window's title says which kind it is
 FILE_MANAGERS = ("caja", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm", "pcmanfm-qt")
+# The Desktop of Sona Linux: a list of what is in the user's Desktop folder. That of MATE is a window of Caja.
+DESKTOP = "sona-desktop"
 EDITORS = ("pluma", "gedit", "gnome-text-editor", "mousepad", "kwrite", "kate")
 TERMINALS = ("mate-terminal", "gnome-terminal-server", "kgx", "konsole", "xfce4-terminal", "xterm")
 CALCULATORS = ("mate-calc", "gnome-calculator", "kcalc")

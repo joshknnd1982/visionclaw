@@ -100,6 +100,10 @@ class NvdaBrowser:
 
 	def open(self, url):
 		from . import webtools
+		if host.LINUX:
+			# Here, on the chat's own thread: the desktop's opener takes its time, and says it where no browser is there.
+			webtools.openAddress(url)
+			return
 		onMain(webtools.openAddress, url)
 
 	def now(self):

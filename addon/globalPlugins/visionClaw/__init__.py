@@ -3376,7 +3376,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._viewerName(api.getForegroundObject()):
 			wx.CallLater(VIEWER_DELAY_MS, self._autoViewer)
 			return True
-		if obj.role not in PHOTO_HOLDER_ROLES:
+		if obj.role not in PHOTO_HOLDER_ROLES and not (
+				host.LINUX and explorer.isItem(obj) and explorer.isExplorer(_safe(lambda: obj.appModule.appName))):
 			return False
 		if explorer.isExplorer(_safe(lambda: obj.appModule.appName)):
 			# Image files in File Explorer and on the desktop are described from the file, not the thumbnail.
@@ -3490,11 +3491,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _explorerImage(self, obj):
 		"""The image file an item in File Explorer or on the desktop stands for, or None."""
-		if not explorer.isExplorer(_safe(lambda: obj.appModule.appName)) or obj.role != controlTypes.Role.LISTITEM:
+		if not explorer.isExplorer(_safe(lambda: obj.appModule.appName)) or not explorer.isItem(obj):
 			return None
 		fg = api.getForegroundObject()
-		onDesktop = _safe(lambda: fg.windowClassName) in ("Progman", "WorkerW")
-		return explorer.imageFile(_safe(lambda: fg.windowHandle), obj.name, onDesktop)
+		return explorer.imageFile(_safe(lambda: fg.windowHandle), obj.name, _safe(lambda: explorer.isDesktop(fg)))
 
 	def _autoExplorerFile(self, obj, generation):
 		if not self._stillThere(generation) or not self._dataReady():

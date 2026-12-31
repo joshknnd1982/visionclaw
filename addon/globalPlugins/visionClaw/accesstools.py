@@ -30,7 +30,7 @@ import inputCore
 from .vclog import log
 
 from . import controlkeys, deepquery, fixruntime, hardtools, mousetools, nvdainfo, ocr
-from .claw import accessnotes, debuglog, hardcase
+from .claw import accessnotes, debuglog, hardcase, host
 from .claw import addons as addonsModule
 from .claw import audit, direct, dragcontrol, fixes, helpfiles, lookup, match, microaddons, pointer, policy, prompts, scrolling
 from .claw import verify, web, working
@@ -720,6 +720,10 @@ def inspect(plugin, task, target="auto", depth="deep"):
 		toolkit, meaning = working.toolkitOf(windowClass)
 		if toolkit:
 			accessNotes(plugin).keepKind(found.scope, f"Its window has the class {windowClass}, which is {toolkit}. {meaning}")
+		elif host.LINUX:
+			toolkit = onMain(lambda: _safe(lambda: deepquery.facts(window).get("framework")))
+			if toolkit:
+				accessNotes(plugin).keepKind(found.scope, f"It is drawn by {toolkit}.")
 		_keepFound(plugin, found.scope, report)
 	return found
 

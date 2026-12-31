@@ -2,7 +2,7 @@
 # This file is licensed under the GNU General Public License, version 2 or later.
 # See LICENSE for the full terms.
 
-"""A small GTK window for the tests of what VisionClaw does in a program: a field, a button and a check box. What is in
+"""A small GTK window for the tests of what VisionClaw does in a program: a field, a button, a check box and a slider. What is in
 them is written to the file named on the command line after each change, so that a test reads what really arrived."""
 import json
 import os
@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-state = {"text": "", "saved": 0, "loud": False, "pid": os.getpid()}
+state = {"text": "", "saved": 0, "loud": False, "loudness": 10, "pid": os.getpid()}
 
 
 def write():
@@ -38,6 +38,11 @@ def loud(box):
 	write()
 
 
+def turned(scale):
+	state["loudness"] = scale.get_value()
+	write()
+
+
 window = Gtk.Window(title="Quarterly notebook")
 window.set_default_size(420, 240)
 window.connect("destroy", Gtk.main_quit)
@@ -56,6 +61,11 @@ box.add(button)
 check = Gtk.CheckButton(label="Remind me")
 check.connect("toggled", loud)
 box.add(check)
+scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 80, 5)
+scale.set_value(10)
+scale.get_accessible().set_name("Loudness")
+scale.connect("value-changed", turned)
+box.add(scale)
 status = Gtk.Label(label="Not saved")
 box.add(status)
 write()

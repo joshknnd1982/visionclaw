@@ -156,17 +156,15 @@ def focusedFile():
 	"""The file the user is on in File Explorer or on the desktop, or None: where the focus is an item of a list in
 	Windows' own Explorer, the path Windows gives for the item with the focus (explorer.py). A folder is no file."""
 	import api
-	import controlTypes
 	from . import explorer
 	try:
 		obj = api.getFocusObject()
 		if not explorer.isExplorer(getattr(getattr(obj, "appModule", None), "appName", "")):
 			return None
-		if obj.role != controlTypes.Role.LISTITEM:
+		if not explorer.isItem(obj):
 			return None
 		front = api.getForegroundObject()
-		onDesktop = getattr(front, "windowClassName", "") in ("Progman", "WorkerW")
-		path = explorer.desktopFile(obj.name) if onDesktop else explorer.focusedFile(front.windowHandle, obj.name)
+		path = explorer.desktopFile(obj.name) if explorer.isDesktop(front) else explorer.focusedFile(front.windowHandle, obj.name)
 	except Exception:
 		return None
 	return path if path and os.path.isfile(path) else None

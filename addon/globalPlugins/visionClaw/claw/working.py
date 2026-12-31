@@ -11,6 +11,8 @@
 
 import re
 
+from . import host
+
 CLICK, DOUBLE, RIGHT, TYPE, CHOOSE = "click", "double click", "right click", "type", "open and choose"
 UPDOWN, SIDEWAYS, AROUND, DRAG_TO = "drag up and down", "drag sideways", "turn in a circle", "drag to another place"
 WHEEL, SHOWS, UNSURE = "mouse wheel", "only shows something", "cannot tell"
@@ -577,6 +579,8 @@ def factsText(facts):
 		toolkit, meaning = toolkitOf(facts["windowClass"], facts.get("framework") or "")
 		lines.append(
 			f"Its window has the class {facts['windowClass']}" + (f", which is {toolkit}. {meaning}".rstrip() if toolkit else "."))
+	elif host.LINUX and facts.get("framework"):
+		lines.append(f"It is drawn by {facts['framework']}.")
 	if facts.get("children"):
 		lines.append(f"It has {facts['children']} parts inside it.")
 	if facts.get("drawn"):

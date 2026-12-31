@@ -275,7 +275,12 @@ def openUri(address):
 	for name, arguments in (("gio", ["open"]), ("xdg-open", [])):
 		opener = host.program(name)
 		if opener:
-			_asked([opener] + arguments + [address])
+			try:
+				_asked([opener] + arguments + [address])
+			except OSError as e:
+				if str(address).lower().startswith(("http://", "https://")):
+					raise OSError(f"This computer's desktop did not open the web address: is a browser installed, and set to open web addresses? It said: {e}") from None
+				raise
 			return
 	raise OSError("Neither gio nor xdg-open is on this computer, and one of them is needed to open things.")
 

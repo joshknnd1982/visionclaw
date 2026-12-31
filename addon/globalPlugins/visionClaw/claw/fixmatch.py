@@ -108,23 +108,36 @@ def matches(rule, node):
 	return True
 
 
+def addCode(node, web):
+	"""What a page's own code says of a control, put into its node: `web` has its attributes, by the names every browser
+	gives them."""
+	node["tag"] = str(web.get("tag") or node["tag"]).lower()
+	node["cls"] = str(web.get("class") or "").split()
+	node["ident"] = str(web.get("id") or "")
+	node["src"] = fileOf(web.get("src"))
+	node["xml"] = str(web.get("xml-roles") or node["xml"])
+	node["live"] = str(web.get("live") or web.get("container-live") or "")
+	return node
+
+
 def nodeFromField(field):
 	"""A control of a web page, from the facts NVDA keeps about it in browse mode. This is the same in Chrome,
-	Edge, Brave and Firefox, because NVDA builds all of their pages the same way."""
+	Edge, Brave and Firefox, because NVDA builds all of their pages the same way. Linda, NVDA for Linux, keeps the tag and
+	the role by other names, and the rest not at all: fixruntime.pageCode asks the browser for that."""
 	role = field.get("role")
 	states = field.get("states") or ()
 	return {
 		"role": getattr(role, "name", str(role or "")),
 		"name": " ".join(str(field.get("name") or "").split()),
 		"text": "",
-		"tag": str(field.get("IAccessible2::attribute_tag") or "").lower(),
+		"tag": str(field.get("IAccessible2::attribute_tag") or field.get("tag") or "").lower(),
 		"cls": str(field.get("IAccessible2::attribute_class") or "").split(),
 		"ident": str(field.get("IAccessible2::attribute_id") or ""),
 		"src": fileOf(field.get("IAccessible2::attribute_src")),
 		"states": [getattr(state, "name", str(state)) for state in states],
 		"level": str(field.get("level") or ""),
 		"landmark": str(field.get("landmark") or ""),
-		"xml": str(field.get("IAccessible2::attribute_xml-roles") or ""),
+		"xml": str(field.get("IAccessible2::attribute_xml-roles") or field.get("xml-roles") or ""),
 		"live": str(field.get("IAccessible2::attribute_live") or field.get("IAccessible2::attribute_container-live") or ""),
 		"hidden": bool(field.get("isHidden")),
 		"key": field.get("uniqueID"),
@@ -190,6 +203,8 @@ def nodeFromObject(obj, up=None):
 	states = get("states", ()) or ()
 	web = get("IA2Attributes", None)
 	if not hasattr(web, "get"):
+		web = get("atspiAttributes", None)  # in Linda
+	if not hasattr(web, "get"):
 		web = {}
 	controlId = get("windowControlID", 0)
 	return {
@@ -208,7 +223,7 @@ def nodeFromObject(obj, up=None):
 		"live": str(web.get("live") or ""),
 		"hidden": False,
 		"controlId": controlId if isinstance(controlId, int) else 0,
-		"autoId": str(get("UIAAutomationId")),
+		"autoId": str(get("UIAAutomationId") or get("accessibleId")),
 		"windowClass": str(get("windowClassName")),
 		"obj": obj,
 		"up": up,

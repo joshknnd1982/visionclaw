@@ -10,7 +10,7 @@
 # VisionClaw's own inspection imports this file too, so that it sees a page exactly as the add-on will.
 # Because the text is checked like any generated add-on, it must not use ctypes, setattr or files.
 
-from .claw.fixmatch import matches, nodeFromField, nodeFromObject, nodesFromFields, sameSite
+from .claw.fixmatch import addCode, matches, nodeFromField, nodeFromObject, nodesFromFields, sameSite
 
 # Only so that this file can be read on its own; an add-on brings its own.
 SCOPE = {}
@@ -30,11 +30,19 @@ import ui
 import wx
 from logHandler import log
 
+try:
+	# Linda, NVDA for Linux.
+	from linuxPlatform.atspi import batch
+	from virtualBuffers.atspi import identifiers
+except ImportError:
+	batch = None
+
 # How much of a page is read in one go, in characters, and how many controls are looked through at most.
 CHUNK = 30000
 PAGE_LIMIT = 6000
 WINDOW_LIMIT = 700
 WINDOW_SECONDS = 1.5
+CODE_SECONDS = 1.0
 WATCH_MS = 2500
 SEEK_SECONDS = 30
 # Looking again for a control that is being watched is done with smaller limits, since it repeats.
@@ -64,10 +72,29 @@ def pageRange(document):
 	return whole._startOffset, whole._endOffset
 
 
+def pageCode(nodes):
+	"""Controls of a page with what the page's own code says of them: class names, ids, the files of pictures. NVDA keeps these
+	in its copy of a page. Linda, NVDA for Linux, does not, so there the browser is asked, for all of them at once; one that
+	does not answer in time leaves them out."""
+	if batch is None:
+		return nodes
+	asked, calls = [], []
+	for node in nodes:
+		key = node.get("key")
+		program = identifiers.busName(int(key[0])) if key else None
+		if program:
+			asked.append(node)
+			calls.append((program, identifiers.path(int(key[1])), batch.ACCESSIBLE, "GetAttributes", None, "(a{ss})"))
+	for node, answer in zip(asked, batch.run(calls, CODE_SECONDS)):
+		if answer:
+			addCode(node, answer[0])
+	return nodes
+
+
 def pageChunk(document, start, end):
 	"""The controls in one stretch of the page."""
 	info = document.makeTextInfo(textInfos.offsets.Offsets(start, end))
-	return nodesFromFields(info.getTextWithFields(), start)
+	return pageCode(nodesFromFields(info.getTextWithFields(), start))
 
 
 def pageNodes(document, start=None, end=None, backward=False, chunk=None):
@@ -202,6 +229,11 @@ def pressObject(obj):
 	winUser.setCursorPos(place.left + place.width // 2, place.top + place.height // 2)
 	mouseHandler.doPrimaryClick()
 	wx.CallLater(150, winUser.setCursorPos, old[0], old[1])
+
+
+def _ofPage(obj):
+	"""Whether a control is one of a web page's, in Linda."""
+	return bool(getattr(obj, "atspiAttributes", {}).get("tag"))
 
 
 class FixRuntime:
@@ -420,7 +452,7 @@ class FixRuntime:
 			role = getattr(attrs.get("role"), "name", "")
 			if self._nameRoles and role not in self._nameRoles:
 				return
-			node = nodeFromField(attrs)
+			node = pageCode([nodeFromField(attrs)])[0]
 			for fix in self._names:
 				if matches(fix["rule"], node):
 					attrs["name"] = fix["label"]
@@ -438,7 +470,7 @@ class FixRuntime:
 			return
 		try:
 			if SCOPE.get("site"):
-				if not self._onSite or not str(obj.windowClassName or "").startswith(BROWSER_WINDOWS):
+				if not self._onSite or not (_ofPage(obj) if batch is not None else str(obj.windowClassName or "").startswith(BROWSER_WINDOWS)):
 					return
 			elif obj.appModule.appName != SCOPE.get("app"):
 				return

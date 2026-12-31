@@ -14,7 +14,7 @@
 import api
 from .vclog import log
 
-from .claw import dragcontrol
+from .claw import dragcontrol, host
 
 # Windows' own numbers for what UI Automation can do with a control, and for two of its properties.
 _PATTERNS = (
@@ -62,9 +62,21 @@ def _rangePattern(obj):
 		return None
 
 
+def _atSpi(obj):
+	"""What asks a control of Linda's through AT-SPI (onlinux/control.py), or None: on Windows, and for an object
+	without a place there."""
+	if not host.LINUX or getattr(obj, "node", None) is None:
+		return None
+	from .onlinux import control
+	return control
+
+
 def rangeOf(obj):
 	"""The range of a control's value as Windows reports it: {"now", "low", "high", "small", "readOnly"},
 	or None when the program offers none."""
+	if host.LINUX:
+		span = _safe(lambda: _atSpi(obj).valueRange(obj))
+		return span if span is not None and span["high"] > span["low"] else None
 	pattern = _rangePattern(obj)
 	if pattern is None:
 		return None
@@ -80,6 +92,14 @@ def rangeOf(obj):
 	return found if high > low else None
 
 
+def setValue(obj, value):
+	"""Set a control's value through Windows itself. Raises where the program does not take it."""
+	if host.LINUX:
+		_atSpi(obj).setValue(obj, value)
+	else:
+		_rangePattern(obj).SetValue(value)
+
+
 def turn(obj, direction, size):
 	"""Change a control's value by one step through Windows itself. Returns (whether it changed, what it now
 	shows in words). Never raises."""
@@ -89,7 +109,7 @@ def turn(obj, direction, size):
 	wanted = dragcontrol.nextValue(span["now"], span["low"], span["high"], direction, size, span["small"])
 	if wanted != span["now"]:
 		try:
-			_rangePattern(obj).SetValue(wanted)
+			setValue(obj, wanted)
 		except Exception:
 			log.debugWarning("VisionClaw: a value could not be set through UI Automation", exc_info=True)
 			return False, ""
@@ -111,6 +131,8 @@ def boxOf(obj):
 
 
 def _interfaceName(obj):
+	if _atSpi(obj) is not None:
+		return _atSpi(obj).NAME
 	if _element(obj) is not None:
 		return "Windows UI Automation"
 	names = " ".join(cls.__module__ + "." + cls.__name__ for cls in type(obj).__mro__)
@@ -168,10 +190,13 @@ def facts(obj):
 	if element is not None:
 		found["patterns"] = [name for ident, name in _PATTERNS if _safe(lambda i=ident: element.GetCurrentPropertyValue(i)) is True]
 		found["framework"] = _words(_safe(lambda: element.GetCurrentPropertyValue(_FRAMEWORK)), 30)
+	if _atSpi(obj) is not None:
+		found["patterns"] = _safe(lambda: _atSpi(obj).offers(obj), [])
+		found["framework"] = _safe(lambda: _atSpi(obj).toolkit(obj), "")
 	span = rangeOf(obj)
 	if span is not None:
 		found["range"] = span
-	web = _safe(lambda: obj.IA2Attributes)
+	web = _safe(lambda: obj.IA2Attributes) or _safe(lambda: obj.atspiAttributes)
 	if hasattr(web, "get"):
 		found["web"] = {key: _words(web.get(key), 60) for key in _WEB_KEPT if web.get(key)}
 	if role in _SILENT_KINDS:

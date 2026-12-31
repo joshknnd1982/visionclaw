@@ -181,6 +181,7 @@ def notHere(what, why=""):
 # sentences go through here, before anything of the user's is put into them: a file, a page or a window that has the word
 # Windows in its name keeps it.
 _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
+	(r"\bWindows UI Automation\b", "AT-SPI"),
 	(r"\bthe Windows clipboard\b", "the clipboard"),
 	(r"\bFile Explorer\b", "the file manager"),
 	(r"\b[Tt]he Recycle Bin\b", "the trash"),

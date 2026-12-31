@@ -86,6 +86,12 @@ def test_aProgram(session, tmp_path):
 		assert worked, said
 		_until(check, f"{name} was not clicked: {notebook()}", session)
 
+	# The slider is set through AT-SPI, to a number, to a share of its range, and by steps.
+	for request, value in (("set the loudness to 40", 40), ("set the loudness to 25 percent", 20), ("turn the loudness up 3 steps", None)):
+		worked, said = session.does("set_control", request)
+		assert worked and "is now" in said, said
+		_until(lambda value=value: notebook()["loudness"] == value if value is not None else notebook()["loudness"] > 20, f"{request}: {notebook()}", session)
+
 
 def test_windows(session):
 	def front(name):
@@ -140,6 +146,82 @@ def test_files(session):
 	assert (trash / "files" / "plan 2027.txt").exists()
 	worked, said = session.ask("empty_recycle_bin", "empty the trash", "1", answer=YES)
 	assert worked and not (trash / "files" / "plan 2027.txt").exists(), said
+
+
+# Where the user is, as VisionClaw knows it: the program, what the focus is on, the window's title; the file; the folder; the picture.
+WHERE = """
+import api
+from globalPlugins.visionClaw import chatfiles, explorer
+def where():
+	focus = api.getFocusObject()
+	return [focus.appModule.appName, str(focus.role), focus.name, api.getForegroundObject().name], chatfiles.focusedFile(), explorer.folderOf(0), visionClaw()._explorerImage(focus)
+result = onMain(where)
+"""
+# The Desktop of Sona Linux as Linda meets it (sona-tools/sona-desktop): a list with one column, by a program of this name.
+SONA_DESKTOP = """
+import gi, os, sys
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window = Gtk.Window(title="Desktop")
+store = Gtk.ListStore(str)
+for name in ("Home folder", "Trash", *sorted(os.listdir(sys.argv[1]))):
+	store.append((name,))
+view = Gtk.TreeView(model=store, headers_visible=False)
+view.append_column(Gtk.TreeViewColumn("Name", Gtk.CellRendererText(), text=0))
+view.get_accessible().set_name("Desktop")
+window.add(view)
+window.show_all()
+Gtk.main()
+"""
+
+
+def test_theFileManager(session, tmp_path):
+	"""The file the user is on in Caja, the file manager of Sona Linux, is the one VisionClaw takes, and it knows the folder;
+	not another file of that name, though it is newer."""
+	home, desktop = Path(os.environ["HOME"]), session.desktop
+	folder, other, shown = home / "Documents" / "letters", home / "Pictures", home / "Desktop"
+	for place in (folder, other, shown):
+		place.mkdir(parents=True, exist_ok=True)
+		for name in ("a letter.txt", "beach.png"):
+			(place / name).write_text("Dear reader, the oak is green.", encoding="utf-8")
+	(folder / "sub").mkdir(exist_ok=True)
+
+	def goTo(letter, *said):
+		time.sleep(1.5)  # the next letter begins a new search, in Linda as in Windows
+		mark = desktop.mark()
+		desktop.press(letter)
+		session.heard(*said, since=mark)
+		time.sleep(0.3)
+		found = session.run(WHERE)
+		print(found)
+		return found[1:]
+
+	desktop.startApp(["caja", "--no-desktop", str(folder)], title="letters", timeout=30)
+	desktopSession.activate("letters")
+	for view in ("control+1", "control+2"):
+		time.sleep(1)
+		desktop.press(view)
+		assert goTo("b", "beach.png") == [str(folder / "beach.png"), str(folder), str(folder / "beach.png")]
+		assert goTo("s", "sub") == [None, str(folder), None]
+		assert goTo("a", "a letter.txt") == [str(folder / "a letter.txt"), str(folder), None]
+	# The file is copied in Caja, and VisionClaw's chat would attach it with Control+V.
+	desktop.press("Control+c")
+	time.sleep(1)
+	assert session.run("from globalPlugins.visionClaw import chatfiles\nresult = onMain(chatfiles.clipboardFiles)") == [str(folder / "a letter.txt")]
+	# The chat, opened on a file, attaches it.
+	mark = desktop.mark()
+	desktop.press("Insert+alt+q")
+	print(session.heard("Attached a letter.txt", since=mark))
+	assert session.run("result = visionClaw()._chatFront[0]['folder']") == str(folder)
+	desktopSession.activate("letters")
+	desktop.press("alt+Home")
+	assert goTo("d", "D")[1] == str(home)
+
+	program = tmp_path / "sona-desktop"
+	program.write_text(SONA_DESKTOP, encoding="utf-8")
+	desktop.startApp([sys.executable, str(program), str(shown)], title="Desktop")
+	desktopSession.activate("Desktop")
+	assert goTo("b", "beach.png") == [str(shown / "beach.png"), None, str(shown / "beach.png")]
 
 
 def test_commandLine(session):

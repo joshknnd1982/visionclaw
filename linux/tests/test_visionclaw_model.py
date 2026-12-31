@@ -15,7 +15,9 @@ from visionclawRig import MODEL, Session, getModel, plain
 @pytest.fixture
 def session(desktop, tmp_path):
 	# Speech as status and the thinking of a model take long on a processor alone; what is asked stays asked.
-	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"})
+	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked",
+		# The chat answers from what the model knows. Its search in the browser is in test_visionclaw_web.py.
+		"chatSearch": "never"})
 
 
 # The models here are the smallest there are, and they often take a plain question for a task, as they do on Windows with the

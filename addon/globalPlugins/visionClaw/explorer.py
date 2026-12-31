@@ -14,16 +14,30 @@ from .vclog import log
 from . import viewers
 
 APP_NAME = "explorer"
-# On Linux. None of them says which file has the focus, so the file is looked for by its name (viewers.findImage).
 if host.LINUX:
-	from .onlinux.appnames import FILE_MANAGERS
+	from .onlinux import filemanager
+	from .onlinux.appnames import DESKTOP, FILE_MANAGERS
 _shell = None
 
 
 def isExplorer(appName):
 	if host.LINUX:
-		return (appName or "").lower() in FILE_MANAGERS
+		return (appName or "").lower() in (*FILE_MANAGERS, DESKTOP)
 	return (appName or "").lower() == APP_NAME
+
+
+def isItem(obj):
+	"""Whether an object in File Explorer or on the desktop is one of the files and folders shown there."""
+	import controlTypes
+	Role = controlTypes.Role
+	return obj.role == Role.LISTITEM or host.LINUX and obj.role in (Role.ICON, Role.TREEVIEWITEM, Role.TABLECELL, Role.TABLEROW)
+
+
+def isDesktop(window):
+	"""Whether the window in front is the desktop itself."""
+	if host.LINUX:
+		return window.appModule.appName == DESKTOP
+	return getattr(window, "windowClassName", "") in ("Progman", "WorkerW")
 
 
 def _windows():
@@ -44,7 +58,14 @@ def focusedFile(hwnd, itemName):
 	"""The path of the item with the focus in the Explorer window hwnd, or None. With several tabs in one window,
 	the tab whose focused item has this name is used."""
 	if host.LINUX:
-		return viewers.findImage(itemName)
+		import api
+		window = api.getForegroundObject()
+		path = filemanager.file(window.processID, window.name, itemName)
+		if not path:
+			# A folder the kernel says nothing of, such as one on another computer: a file by its name, from a folder of that title.
+			path = viewers.findImage((itemName or "").split("; ")[0])
+			path = path if path and filemanager.titled(os.path.dirname(path), window.name) else None
+		return path
 	found = []
 	try:
 		windows = _windows()
@@ -76,7 +97,9 @@ def folderOf(hwnd):
 	through Windows' own Shell objects, as Microsoft Learn names them (read on 2026-12-16): the window's Document is a
 	ShellFolderView, whose Folder property is a Folder object, whose Self is its FolderItem, whose Path is its full path."""
 	if host.LINUX:
-		return None
+		import api
+		window, focus = api.getForegroundObject(), api.getFocusObject()
+		return filemanager.folder(window.processID, window.name, focus.name if isItem(focus) else "")
 	try:
 		windows = _windows()
 		for i in range(windows.Count):
@@ -124,5 +147,7 @@ def desktopFile(itemName):
 
 def imageFile(hwnd, itemName, onDesktop):
 	"""The path of the focused item if it is an image file, else None."""
+	if host.LINUX and not viewers.IMAGE_FILE.search(itemName or ""):
+		return None  # it is asked at every file the user comes to: no search for one that is no picture
 	path = desktopFile(itemName) if onDesktop else focusedFile(hwnd, itemName)
 	return path if path and viewers.IMAGE_FILE.fullmatch(os.path.basename(path)) else None

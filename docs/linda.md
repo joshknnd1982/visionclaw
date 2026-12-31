@@ -34,6 +34,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
 - When you say Word, Excel, Notepad, File Explorer or the command prompt, VisionClaw takes LibreOffice and the text editor, the file
   manager and the terminal of this computer.
 - Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
+- The file you are on is taken from the file manager, Caja, and from Sona's Desktop, in the place of File Explorer: for a chat about
+  it, and for describing a picture.
 - "What is in the system tray", "what is on the taskbar" and "read my notifications" are answered from the desktop: the tray and the
   notification list are those of Sona Linux, and the taskbar is the list of open windows.
 - Windows of other programs can be listed, brought to the front, minimized and closed in an X11 session, which is what Sona starts. In a
@@ -76,7 +78,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
 **Looking**
 
 - Photos in Telegram are read from the files that Paper Plane keeps, or that you saved from Telegram Desktop, in the place of Unigram's.
-- The native helpers look through AT-SPI, the accessibility interface of Linux, in the place of UI Automation and MSAA.
+- The native helpers look through AT-SPI, the accessibility interface of Linux, in the place of UI Automation and MSAA. What a
+  control is and can do, and setting a slider to a number, goes through AT-SPI too.
 
 ## What is not there
 

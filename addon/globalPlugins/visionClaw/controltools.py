@@ -365,7 +365,7 @@ def setShare(obj, value, percent):
 	wanted = span["low"] + (span["high"] - span["low"]) * value / 100.0 if percent else float(value)
 	wanted = max(span["low"], min(span["high"], wanted))
 	try:
-		deepquery._rangePattern(obj).SetValue(wanted)
+		deepquery.setValue(obj, wanted)
 	except Exception:
 		return False
 	return True

@@ -35,8 +35,8 @@ import config
 import textInfos
 import wx
 
-from . import labels, ocr
-from .claw import accessnotes, audit, naming, prompts, working
+from . import fixruntime, labels, ocr
+from .claw import accessnotes, audit, host, naming, prompts, working
 from .claw import speed as speedWords
 from .claw.catalog import VISION
 from .claw.fixmatch import fileOf, hostOf
@@ -92,7 +92,7 @@ def facts(obj):
 			return default
 		return default if value is None else value
 
-	web = get("IA2Attributes", None)
+	web = get("IA2Attributes", None) or get("atspiAttributes", None)
 	if not hasattr(web, "get"):
 		web = {}
 	controlId = get("windowControlID", 0)
@@ -100,13 +100,28 @@ def facts(obj):
 		"role": roleOf(obj), "name": "", "text": "", "tag": str(web.get("tag") or "").lower(),
 		"cls": str(web.get("class") or "").split(), "ident": str(web.get("id") or ""), "src": fileOf(web.get("src")),
 		"states": statesOf(obj), "controlId": controlId if isinstance(controlId, int) else 0,
-		"autoId": str(get("UIAAutomationId")), "windowClass": str(get("windowClassName")),
+		"autoId": str(get("UIAAutomationId") or get("accessibleId")), "windowClass": str(get("windowClassName")),
 	}
+
+
+def _placeOf(node):
+	from virtualBuffers.atspi import identifiers
+	return identifiers.of(node)
+
+
+def codeOf(field):
+	"""A control of a page in browse mode as plain facts, with what the page's own code says of it."""
+	return fixruntime.pageCode([naming.fieldNode(field)])[0]
 
 
 def identity(obj):
 	"""What tells this object apart from the others while NVDA runs. A control of a web page is the same in browse mode
 	and outside it: NVDA's copy of a page knows it by the window and its IAccessible2 unique number, as the object does."""
+	if host.LINUX:
+		# As fieldIdent has it from Linda's copy of a page; every object of AT-SPI has a number.
+		place = _safe(lambda: _placeOf(obj.node))
+		if place:
+			return ("web", *place)
 	uid = _safe(lambda: obj.IA2UniqueID)
 	if uid is not None:
 		# As virtualBuffers/gecko_ia2.py getIdentifierFromNVDAObject: the window handle and the unique number.
@@ -160,8 +175,8 @@ def interfaceWords(obj, role):
 			words.append(name)
 		child = _safe(lambda c=child: c.next)
 	inside = " ".join(" ".join(words).split())[:200]
-	web = _safe(lambda: obj.IA2Attributes)
-	others = [str(_safe(lambda: obj.description, "") or ""), str(web.get("placeholder") or "") if hasattr(web, "get") else ""]
+	web = _safe(lambda: obj.IA2Attributes) or _safe(lambda: obj.atspiAttributes)
+	others = [str(_safe(lambda: obj.description, "") or ""), str(web.get("placeholder") or web.get("placeholder-text") or "") if hasattr(web, "get") else ""]
 	text = inside
 	if role in naming.WHEN_CLICKABLE:
 		value = _safe(lambda: obj.value, "")
@@ -802,7 +817,7 @@ class Namer:
 	def _fieldEntry(self, document, attrs):
 		found = self._sessionEntry(self.fieldIdent(attrs))
 		if found is None:
-			rule = naming.ruleFor(naming.fieldNode(attrs))
+			rule = naming.ruleFor(codeOf(attrs))
 			if rule is not None:
 				found = self.store.entry(self._scope(document), naming.ruleKey(rule))
 		return found
@@ -846,6 +861,7 @@ class Namer:
 		place = scope[5:] if scope.startswith("site:") else scope
 		queued = 0
 		targets = []
+		fixruntime.pageCode([node for _field, node, _before, _after in found])
 		for field, node, before, after in found:
 			if limit is not None and queued >= limit:
 				break
@@ -934,7 +950,7 @@ class Namer:
 			# Translators: Said when NVDA+Alt+N is pressed in browse mode where there is no control or picture.
 			return _("There is no control or picture here to name. Move to one first, then press NVDA+Alt+N.")
 		ident = self.fieldIdent(field)
-		node = naming.fieldNode(field)
+		node = codeOf(field)
 		scope = self._scope(document)
 		keys = []
 		rule = naming.ruleFor(node)
@@ -1030,7 +1046,7 @@ class Namer:
 		if ident is None:
 			# Translators: Said when NVDA+Shift+Alt+B is pressed in browse mode where there is no control or picture.
 			return _("There is no control or picture here to name. Move to one first, then press NVDA+Shift+Alt+B.")
-		node = naming.fieldNode(field)
+		node = codeOf(field)
 		obj = _safe(lambda: document.getNVDAObjectFromIdentifier(ident[1], ident[2]))
 		box = boxOf(_safe(lambda: obj.location)) if obj is not None else None
 		if box is None:

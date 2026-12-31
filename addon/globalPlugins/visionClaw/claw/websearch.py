@@ -801,6 +801,11 @@ def offText():
 		"settings and choose another option of Search the internet in the chat.")
 
 
+def notOpenedText(reason):
+	"""Said on Linux, where a computer may have no browser that is set to open web addresses."""
+	return f"The search page was not opened, so nothing was read. {reason}"
+
+
 def notReadyText(engine):
 	return f"{_engineName(engine)}'s page was not ready in your browser in time, so nothing was read. Try again."
 
@@ -939,7 +944,11 @@ def searchBrowser(browser, engine, query, task=None, say=None, pages=PAGES_READ,
 			say(searchingText(query, leftOut=leftOut))
 		url = webModule.searchUrl(engine, query)
 		before = browser.now()
-		browser.open(url)
+		try:
+			browser.open(url)
+		except OSError as e:
+			found.stopped = notOpenedText(e)
+			return found
 		now = waitForPage(browser, before, url, task, sleep=sleep, clock=clock)
 		if now is None:
 			found.stopped = notReadyText(engine)

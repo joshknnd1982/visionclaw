@@ -334,7 +334,7 @@ def fieldOthers(field):
 	the element) and the hint written in an empty field (placeholder; NVDA keeps it only while the field is empty, the
 	browser always)."""
 	field = field or {}
-	return [str(field.get(key) or "") for key in ("description", "placeholder", "IAccessible2::attribute_placeholder")]
+	return [str(field.get(key) or "") for key in ("description", "placeholder", "placeholder-text", "IAccessible2::attribute_placeholder")]
 
 
 def insideControl(entry):

@@ -32,7 +32,7 @@ package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, planner, tools  # noqa: E402
-from visionClaw.onlinux import appnames, child, commands, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+from visionClaw.onlinux import appnames, child, commands, facts, filemanager, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
 def folder():
@@ -218,6 +218,50 @@ class Programs(unittest.TestCase):
 			self.assertEqual(names(), [*before, "Attach a file", "Dictate"])
 			attach[1] = "Joindre un fichier"
 			self.assertEqual(names(), [*before, "Dictate"])
+
+
+class FileManager(unittest.TestCase):
+	"""Which folder a file manager shows, as the kernel knows it: a program that is told changes of folders stands for it."""
+
+	def setUp(self):
+		self.home = os.path.join(os.environ["HOME"], "Documents")
+		self.letters, self.other = os.path.join(self.home, "2026", "letters"), os.path.join(self.home, "2025", "letters")
+		for place in (self.letters, self.other):
+			write(os.path.join(place, "to Zoë.txt"))
+			os.makedirs(os.path.join(place, "old"), exist_ok=True)
+		write(os.path.join(self.letters, "a; b.txt"))
+
+	def watching(self, *folders):
+		watcher = subprocess.Popen([sys.executable, "-c", (
+			"import ctypes, os, sys\nc = ctypes.CDLL(None)\nn = c.inotify_init()\n"
+			"for f in sys.argv[1:]:\n assert c.inotify_add_watch(n, os.fsencode(f), 0x3c6) > 0\n"
+			"print('ready', flush=True)\nsys.stdin.read()"), *folders], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+		self.addCleanup(watcher.stdout.close)
+		self.addCleanup(watcher.wait)
+		self.addCleanup(watcher.stdin.close)
+		self.assertEqual(watcher.stdout.readline(), b"ready\n")
+		return watcher.pid
+
+	def test_theFile(self):
+		pid = self.watching(self.letters, os.environ["HOME"])
+		began = time.monotonic()
+		self.assertEqual(filemanager.file(pid, "letters", "to Zoë.txt"), os.path.join(self.letters, "to Zoë.txt"))
+		self.assertLess(time.monotonic() - began, 0.5)
+		self.assertEqual(filemanager.file(pid, "letters - File Browser", "to Zoë.txt; Size: 1 byte; Type: plain text"), os.path.join(self.letters, "to Zoë.txt"))
+		self.assertEqual(filemanager.file(pid, "letters", "a; b.txt; Size: 1 byte"), os.path.join(self.letters, "a; b.txt"))
+		for name in ("old", "nothing.txt", "", "../letters/to Zoë.txt", ".."):
+			self.assertIsNone(filemanager.file(pid, "letters", name), name)
+		self.assertEqual(filemanager.folder(pid, "letters", "old; Size: 0 items"), self.letters)
+		self.assertEqual(filemanager.folder(pid, "letters"), self.letters)
+		self.assertEqual(filemanager.folder(pid, "Home", "Documents"), os.environ["HOME"])
+		self.assertIsNone(filemanager.folder(pid, "Trash"))
+
+	def test_twoThatWouldDo(self):
+		"""Two folders of one name are shown, with a file of one name in both: neither is taken for the other."""
+		pid = self.watching(self.letters, self.other)
+		self.assertIsNone(filemanager.file(pid, "letters", "to Zoë.txt"))
+		self.assertEqual(filemanager.file(pid, "letters", "a; b.txt"), os.path.join(self.letters, "a; b.txt"))
+		self.assertIsNone(filemanager.file(os.getpid(), "letters", "a; b.txt"))
 
 
 class Words(unittest.TestCase):
