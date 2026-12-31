@@ -12,7 +12,7 @@
 import html
 import re
 
-from . import commands, match, mmr, ranking, reading
+from . import commands, host, match, mmr, ranking, reading
 from .llm import clip, uncut
 from .memory import _COMMON, _WORD, stem
 
@@ -33,6 +33,8 @@ RANK = ORDER + (TRAINING, LIBRARY, MINE, PAD)
 ORIGINS = {
 	NVDA: "NVDA", APP: "this program", WINDOW: "this window", SYSTEM: "Windows", LIBRARY: "your library",
 	MINE: "what you asked VisionClaw to remember", TRAINING: "the training material", PAD: "your scratchpads"}
+if host.LINUX:
+	ORIGINS[NVDA] = "Linda"
 TOOL = "look_up"
 # Questions about the interfaces through which programs tell screen readers what is on the screen. Notes on
 # them would answer everyday questions with how a program is made ("button" is an ARIA role), so they are

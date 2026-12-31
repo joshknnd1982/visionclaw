@@ -270,8 +270,12 @@ def launchEntry(path):
 	start(command, (entry.get("Path") or "").strip() or None)
 
 
+class NotOpened(OSError):
+	"""The desktop did not open something, as where it has no program for that kind of file: with a whole sentence for the user."""
+
+
 def openUri(address):
-	"""Open a file, a folder or an address with the program the user chose for it."""
+	"""Open a file, a folder or an address with the program the user chose for it. Raises NotOpened with what the desktop said."""
 	for name, arguments in (("gio", ["open"]), ("xdg-open", [])):
 		opener = host.program(name)
 		if opener:
@@ -279,10 +283,10 @@ def openUri(address):
 				_asked([opener] + arguments + [address])
 			except OSError as e:
 				if str(address).lower().startswith(("http://", "https://")):
-					raise OSError(f"This computer's desktop did not open the web address: is a browser installed, and set to open web addresses? It said: {e}") from None
-				raise
+					raise NotOpened(f"This computer's desktop did not open the web address: is a browser installed, and set to open web addresses? It said: {e}") from None
+				raise NotOpened(f"This computer's desktop did not open {address}: is a program set to open things of this kind? It said: {e}") from None
 			return
-	raise OSError("Neither gio nor xdg-open is on this computer, and one of them is needed to open things.")
+	raise NotOpened("Neither gio nor xdg-open is on this computer, and one of them is needed to open things.")
 
 
 def open_(target):

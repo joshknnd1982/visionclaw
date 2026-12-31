@@ -1271,7 +1271,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Translators: Reported when the log is asked for and there is none.
 			ui.message(_("VisionClaw's log is switched off or still empty."))
 			return
-		host.startfile(path)
+		try:
+			host.startfile(path)
+		except OSError as e:
+			if not host.LINUX:
+				raise
+			ui.message(str(e))
 
 	def terminate(self):
 		debuglog.log("start", host.words("VisionClaw is closing with NVDA."))

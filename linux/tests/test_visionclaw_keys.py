@@ -78,7 +78,8 @@ def test_theOverlay(session, tmp_path):  # noqa: F811
 def test_pointerMode(session, tmp_path):  # noqa: F811
 	notebook = _notebook(tmp_path)
 	_open(session)
-	where = "import api; result = [api.getFocusObject().role.name, api.getFocusObject().name, api.getFocusObject().value]"
+	# In Linda's own thread, where its focus object may be asked.
+	where = "import api\nresult = onMain(lambda: [api.getFocusObject().role.name, api.getFocusObject().name, api.getFocusObject().value])"
 	place = "result = [visionClaw().pointerMode.x, visionClaw().pointerMode.y]"
 	typed, focus = notebook(), session.run(where)
 	_key(session, "Insert+alt+k", "Pointer mode")
@@ -326,6 +327,7 @@ def test_everyOtherTool(session):  # noqa: F811
 			wrong.append((name, request, said))
 		if name not in _SAYS_NVDA and re.search(r"\bNVDA\b(?! (?:Developer|Add-on Development) Guide)", said):
 			wrong.append((name, "says NVDA", said))
-	print(session.log[-3000:])
-	assert not wrong, wrong
-	assert not re.search(r"Traceback|\bERROR\b", session.log), re.findall(r"(?s).{0,300}Traceback.{0,1500}", session.log)[:3]
+	faults = re.findall(r"(?s).{0,300}(?:Traceback|\bERROR\b).{0,1500}", session.log)
+	for one in [*wrong, *faults]:
+		print("WRONG:", one)
+	assert not wrong and not faults, (len(wrong), len(faults))

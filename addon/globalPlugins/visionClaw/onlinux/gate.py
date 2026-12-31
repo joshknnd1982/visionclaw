@@ -10,7 +10,7 @@ import functools
 
 from ..claw import host
 from ..claw.tools import ToolError
-from . import commands, picture, sound, x11
+from . import commands, picture, programs, sound, x11
 
 OF_SYSTEM = (
 	"The engine, llama.cpp's server, comes with the system's packages here, so VisionClaw does not download, update or remove it itself. "
@@ -31,7 +31,7 @@ def sentence(name):
 
 def gated(name, fn, plugin=None, tools=None, confirm=None, agree=None):
 	"""The tool's function, the one that does its work on Linux (commands.py), or one that says why it is not there. What the desktop does not give, such as the windows in a
-	Wayland session, a picture of the screen or sound, is told in the sentence it comes with."""
+	Wayland session, a picture of the screen, sound or a program that opens a file, is told in the sentence it comes with."""
 	fn = commands.forTool(name, plugin, tools, confirm, agree) or fn
 	said = sentence(name)
 	if not said:
@@ -39,7 +39,7 @@ def gated(name, fn, plugin=None, tools=None, confirm=None, agree=None):
 		def here(*arguments, **named):
 			try:
 				return fn(*arguments, **named)
-			except (picture.NoPicture, sound.NoSound, x11.Unavailable) as e:
+			except (picture.NoPicture, programs.NotOpened, sound.NoSound, x11.Unavailable) as e:
 				raise ToolError(str(e)) from e
 		return here
 

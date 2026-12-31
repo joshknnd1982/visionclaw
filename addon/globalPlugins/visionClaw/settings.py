@@ -470,6 +470,8 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			host.startfile(folder)
 		except OSError as e:
 			debuglog.error("settings", "The skills folder could not be opened", e)
+			if host.LINUX:
+				ui.message(str(e))
 
 	def _openFolder(self, which):
 		"""Opens the folder of memories or the library in File Explorer."""
@@ -488,6 +490,8 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 				memoriesui.show(self.plugin)
 		except OSError as e:
 			debuglog.error("settings", f"The folder {which} could not be opened", e)
+			if host.LINUX:
+				ui.message(str(e))
 
 	def _seeing(self):
 		"""The models on this computer that see pictures, for the one that looks at them while another runs in Janas-LLM."""

@@ -81,6 +81,9 @@ DIFFERENT = {
 	"test_goosewindow.py": (
 		"	spec.loader.exec_module(made)\n", "	here, sys.platform = sys.platform, 'win32'\n	spec.loader.exec_module(made)\n	sys.platform = here\n",
 		"The keys and the speech are tried with stand-ins for NVDA's objects. With Linda's own: test_visionclaw_goosewindow.py."),
+	"test_lookup.py": (
+		"from visionClaw.claw import lookup, orchestrator, planner, policy, ranking, tools\n", 'from visionClaw.claw import lookup, orchestrator, planner, policy, ranking, tools\nlookup.ORIGINS[lookup.NVDA] = "NVDA"\n',
+		"There such an answer begins with \"From Linda\"; test_visionclaw_keys.py checks in Linda that NVDA is not named."),
 	"test_portable_window.py": (
 		"# Into a portable NVDA: none there, and NVDA's own window is offered; an installed NVDA is refused.\n",
 		"from visionClaw.claw import host  # noqa: E402\nhost.LINUX = False\n",
