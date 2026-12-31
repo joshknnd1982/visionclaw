@@ -60,6 +60,12 @@ def _home():
 	return os.path.expanduser("~")
 
 
+# How a path begins that somebody writes out on Linux: /home/..., ~/..., $HOME/...; a slash alone, as in "yes / no", begins none.
+PLACE = r"(?:~|\$\{?[A-Za-z_]\w*\}?)?/(?=[^\s/])"
+# What never stands right before it: "and/or", "https://", "../up".
+NO_PLACE = r"(?<![\w\"'`\\/:.~$}<])"
+
+
 def dataDir():
 	"""VisionClaw's data on Linux: $XDG_DATA_HOME/visionclaw, by default ~/.local/share/visionclaw. Not in the add-on's
 	folder, as on Windows: that folder is replaced whole when the system is updated, and the models are many gigabytes."""
@@ -145,8 +151,9 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	(r"\bRecycle Bin\b", "trash"),
 	(r"\bWindows Settings\b", "the system's settings"),
 	(r"\bStart menu\b", "main menu"),
+	(r"\bWindows key\b", "Super key"),
 	(r"\bWindows &?OCR\b", "text recognition"),
-	(r"\b([Tt])he Windows\b(?! ?\d| PowerShell| Server)", r"\1he system's"),
+	(r"\b([Tt])he Windows\b(?! key| ?\d| PowerShell| Server)", r"\1he system's"),
 	(r"\bWindows security\b", "the system's security"),
 	(r"\bWindows Update\b", "the system's updates"),
 	(r"\bWindows' own\b", "the system's own"),

@@ -197,20 +197,21 @@ def opensPlace(part):
 	text = own(part)
 	if _ASKS_HOW.search(text) or _NOT_WINDOWS.search(text) or not _OPENS.match(text):
 		return False
-	return find(wanted(text), places())[1]
+	return find(wanted(text), places(here=False))[1]
 
 
-def _places():
+def _places(here):
 	if host.LINUX:
 		from ..onlinux import programs
-		return programs.placesHere()
+		return programs.placesHere() if here else programs.PLACES
 	return PLACES
 
 
-def places():
-	"""The things Windows itself has, as things that can be opened."""
+def places(here=True):
+	"""The things Windows itself has, as things that can be opened. here: on Linux only those an installed program opens; else
+	all that words can mean, so that "open the Bluetooth settings" is understood, and said not to be there."""
 	return [{"id": f"place-{ident}" if kind == PLACE else ident, "name": name, "kind": kind, "target": target,
-		"words": tuple(_plain(word) for word in words)} for ident, name, kind, target, words in _places()]
+		"words": tuple(_plain(word) for word in words)} for ident, name, kind, target, words in _places(here)]
 
 
 def slug(text):
@@ -360,7 +361,7 @@ WINDOWS_PARTS = (
 # From Sona's own manual (README.txt, "Keys", read on 2026-12-30); Alt+F1 and Alt+F2 are the same in MATE. A part without
 # keys is not there, and is said not to be (computertools.openWindowsPart).
 _LINUX_PARTS = {
-	"start": ("the main menu", "alt+f1", "Alt+F1, or the Super key, which is the Windows key, in Sona",
+	"start": ("the main menu", "alt+f1", "Alt+F1, or in Sona the Super key",
 		"The arrow keys move through it, a letter jumps to what begins with it, Enter or the right arrow opens a group, and Escape closes it."),
 	"tray": ("the system tray", "windows+b", "Super+B",
 		"In Sona it is a list, where the arrow keys move and Enter opens; it has to be installed first, in Sona Manager, All Software."),

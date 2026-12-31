@@ -21,7 +21,7 @@
 import os
 import re
 
-from . import chatdocs, chatsave, documents
+from . import chatdocs, chatsave, documents, host
 
 SUMMARY, MENTIONS, QUESTION = "summary", "mentions", "question"
 HERE, ATTACHED, OF, NAMED, OWN, PATH, LAST = "here", "attached", "of", "named", "own", "path", "last"
@@ -137,6 +137,8 @@ _MANY = re.compile(
 # Which files: a path written out; the folder an attached file is in; the folder in front; a folder by its name; the
 # user's own folders; the attached files; the folder read last.
 _PATH = re.compile(r"(?P<path>[A-Za-z]:\\[^\"<>|?*\n]*?)(?=\s+(?:for|and|that|which|to|in\s+detail|briefly)\b|[,?!\"]|\.?\s*$)")
+if host.LINUX:
+	_PATH = re.compile(rf"{host.NO_PLACE}(?P<path>{host.PLACE}[^\"<>|?*\n]*?)(?=\s+(?:for|and|that|which|to|in\s+detail|briefly)\b|[,?!\"]|\.?\s*$)")
 _OF = re.compile(
 	r"\b(?:the\s+)?(?:same\s+)?folder\s+(?:that\s+|which\s+)?(?P<file>(?:this|the|that|my|it)(?:\s+[\w.'’-]+)?)\s+(?:is|was)\s+in\b"
 	r"|\b(?:in\s+)?the\s+same\s+folder\s+as\s+(?P<file2>(?:the|this|that|my)\s+[\w.'’-]+(?:\s+[\w.'’-]+)?)"
@@ -147,6 +149,8 @@ _HERE = re.compile(
 	r"|\bthe\s+whole\s+folder\b(?!\s+(?:called|named))", re.IGNORECASE)
 _OWN_SUB = re.compile(rf"\b(?P<own>{_OWN_NAMES})\\(?P<sub>[^\\,?!\"]+?)(?=\s+(?:for|and|that|which)\b|[,?!\"\\]|\.?\s*$)",
 	re.IGNORECASE)
+if host.LINUX:
+	_OWN_SUB = re.compile(rf"\b(?P<own>{_OWN_NAMES})/(?P<sub>[^/,?!\"]+?)(?=\s+(?:for|and|that|which)\b|[,?!\"/]|\.?\s*$)", re.IGNORECASE)
 _CALLED = re.compile(
 	r"\b(?:the|a|my)?\s*(?:folder|directory)\s+(?:called|named)\s+(?P<name>\"[^\"]+\"|“[^”]+”|'[^']+'|[\w'’.&-]+(?:\s+[\w'’.&-]+){0,3}?)"
 	r"(?=\s+(?:and|for|that|which|in\s+detail|briefly|including|with)\b|[,?!.]|\s*$)", re.IGNORECASE)
@@ -210,6 +214,8 @@ def _scope(text, files, folder):
 	"""(where, fields) of the files a message means, or None where it names none."""
 	path = _PATH.search(text)
 	if path:
+		if host.LINUX:
+			return PATH, {"path": os.path.expandvars(os.path.expanduser(path.group("path").rstrip(" ./")))}
 		return PATH, {"path": path.group("path").rstrip(" .\\") or path.group("path")}
 	of = _OF.search(text)
 	if of and files:

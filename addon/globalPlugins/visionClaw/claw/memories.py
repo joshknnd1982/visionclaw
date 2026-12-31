@@ -17,7 +17,7 @@ import re
 import threading
 import time
 
-from . import concepts, debuglog, ranking
+from . import concepts, debuglog, host, ranking
 from .llm import clip, uncut
 from .memory import _COMMON, _WORD, stem
 from . import safewrite
@@ -104,6 +104,8 @@ HELP_LINES = 2
 # Where something is: a folder, a file or an address.
 _WHERE = re.compile(r"[a-z]:\\|\\\\|https?://|www\.|\b(folder|file|website|address|is at|are at|is in the|are in the)\b",
 	re.IGNORECASE)
+if host.LINUX:
+	_WHERE = re.compile(rf"{_WHERE.pattern}|{host.NO_PLACE}{host.PLACE}", re.IGNORECASE)
 # About the program the user is in, or a game.
 _THIS_PROGRAM = re.compile(
 	r"\b(in |for )?(this|the current) (program|app|application|game|window|site|web ?site)\b|\b(in|for) here\b",

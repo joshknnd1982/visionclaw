@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -22,21 +23,71 @@ sys.path.insert(0, TESTS)
 import owntemp  # noqa: E402
 import run_all  # noqa: E402
 
+_alone = threading.Lock()
+
 SECONDS = 900
+_POWERSHELL = "It is about Windows PowerShell and scripts for it."
+_WORDS = "It checks sentences and keys word for word as they are on Windows; on Linux they name Linda and its keys."
+_GOOSE = (
+	"It begins with downloading VisionClaw's own Goose for Windows. On Linux Goose comes as a package: test_visionclaw_goose.py works with "
+	"the real one.")
+_TOOLS = "It is about programs for Windows that VisionClaw downloads or finds there with winget."
+_JANAS = "It is about the Janas engine, which is made only for Windows."
+_OPEN = "A file that is open cannot be deleted on Windows; on Linux it can."
+_FONTS = "The pictures it looks at are drawn with Windows' own fonts."
+# Each was read before it was put here: what fails is what the test expects of Windows, not something VisionClaw should do on Linux.
 WINDOWS_ONLY = {
+	"test_psabilities.py": _POWERSHELL, "test_psdescribe.py": _POWERSHELL, "test_psforms.py": _POWERSHELL, "test_psloop.py": _POWERSHELL,
+	"test_psrun.py": _POWERSHELL, "test_usecases.py": _POWERSHELL, "test_toolpacks.py": _POWERSHELL, "test_pocket.py": _POWERSHELL,
+	"test_aboutself.py": _WORDS, "test_accessible.py": _WORDS, "test_computer.py": _WORDS, "test_everyday_skills.py": _WORDS, "test_gamepad.py": _WORDS,
+	"test_languages.py": _WORDS, "test_libraries.py": _WORDS, "test_nvdalog.py": _WORDS, "test_places.py": _WORDS, "test_planning.py": _WORDS,
+	"test_runtime.py": _WORDS, "test_skills_window.py": _WORDS,
+	"test_goose.py": "The commands and paths it judges are those of PowerShell and cmd. What is judged on Linux is in test_layer.py.",
+	"test_goose_attached.py": _GOOSE, "test_goose_change.py": _GOOSE, "test_goose_commands.py": _GOOSE, "test_goose_found.py": _GOOSE,
+	"test_goose_hints.py": _GOOSE, "test_goose_library.py": _GOOSE, "test_goose_newer.py": _GOOSE, "test_goose_place.py": _GOOSE,
+	"test_goose_purpose.py": _GOOSE, "test_goose_rounds.py": _GOOSE, "test_goose_talk.py": _GOOSE, "test_goose_tested.py": _GOOSE,
+	"test_goose_timer.py": _GOOSE, "test_goose_tools.py": _GOOSE,
+	"test_goosehints.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
+	"test_attached.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
+	"test_anytool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
+	"test_native.py": "It is about the helpers, which are small Windows programs, and Microsoft's compiler.",
+	"test_proving.py": "The programs it tries play sounds and open windows with Windows' own modules.",
+	"test_trystart.py": "The programs it tries play sounds and open windows with Windows' own modules.",
+	"test_diskspace.py": "What fills a drive on Windows and may be cleaned there. On Linux: test_layer.py, roomReport.",
+	"test_engine_update.py": "It is about the engine that comes with the add-on for Windows and its updates. On Linux: test_layer.py.",
+	"test_enginekinds.py": _JANAS, "test_janas_runtime.py": _JANAS,
+	"test_pace.py": "The paths of its models are those of Windows.",
+	"test_guides.py": _OPEN, "test_training.py": _OPEN,
+	"test_ten.py": _FONTS, "test_ten_tools.py": _FONTS,
+	"test_nvda_stdlib.py": "It is about the modules NVDA's own build for Windows brings. Linda has the whole library of Python.",
+	"test_nvda_stub.py": "It has VisionClaw work in stand-ins for NVDA and Windows. On Linux it works in Linda itself: test_visionclaw.py and the others.",
+	"test_ocr_alive.py": "It is about Windows' own text recognition. On Linux: test_visionclaw_actions.py, textInAPicture.",
+	"test_voice.py": "It is about recording through Windows' own interface. On Linux: test_visionclaw_actions.py, volume.",
 }
 
 
-def one(name):
+def attempt(name):
 	folder, started = tempfile.mkdtemp(prefix=owntemp.PREFIX), time.monotonic()
 	try:
 		done = subprocess.run([sys.executable, os.path.join(TESTS, name)], cwd=TESTS, capture_output=True, text=True, errors="replace",
-			env=owntemp.environment(folder), timeout=SECONDS)
+			env=dict(owntemp.environment(folder), PYTHONDONTWRITEBYTECODE="1"), timeout=SECONDS)  # Linda is started with -B too
 		return done.returncode == 0 and done.stdout.strip().endswith("OK"), done.stdout, done.stderr, time.monotonic() - started
 	except subprocess.TimeoutExpired as e:
 		return False, str(e.stdout or ""), f"It ran longer than {SECONDS} s.", SECONDS
 	finally:
 		owntemp.removeTree(folder)
+
+
+def one(name):
+	"""Passed at once, or alone: several programs with windows that start at the same moment on one small display can fail to."""
+	found = attempt(name)
+	if not found[0]:
+		with _alone:
+			again = attempt(name)
+		if again[0]:
+			print(f"{name} failed beside the others and passed when it was run again:\n{found[2][-1200:]}", flush=True)
+			return again
+	return found
 
 
 def main():

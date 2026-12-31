@@ -17,6 +17,7 @@ from pathlib import Path
 
 import ownGuiSession
 
+MODEL = "qwen3.5-2b"
 ADDON = Path(os.environ["VISIONCLAW_ADDON"])
 HERE = Path(__file__).resolve().parent
 
@@ -40,14 +41,20 @@ def visionClaw():
 	return None
 
 
-def tool(name, request="", **fields):
-	"""(whether it worked, what it said) of one of VisionClaw's tools, called as the orchestrator calls it for a request."""
+def tool(name, request="", first=(), **fields):
+	"""(whether it worked, what it said) of one of VisionClaw's tools, called as the orchestrator calls it for a request.
+	first: the tools that look before it in the same request, such as list_items before click_item."""
 	from globalPlugins.visionClaw.claw import host, task
 	registry = visionClaw().orchestrator.registry
 	request = host.asked(request)
+	job = task.Task(request or name)
+	for before in first:
+		worked, said = registry.call(job, before, registry.get(before).autoForm(request))
+		if not worked:
+			return worked, f"{before}: {said}"
 	words = registry.get(name).autoForm(request)
 	words.update(fields)
-	return registry.call(task.Task(request or name), name, words)
+	return registry.call(job, name, words)
 
 
 def onMain(fn, *args):
@@ -111,6 +118,25 @@ def plain(text):
 	return "".join(str(text).lower().split())
 
 
+def getModel(session):
+	"""Download the model of the tests in VisionClaw's own window, where Enter on its button begins it."""
+	mark = session.desktop.mark()
+	session.desktop.press("Insert+alt+m")
+	session.heard("VisionClaw models", since=mark)
+	time.sleep(2)
+	started = time.monotonic()
+	session.desktop.press("Return")
+	try:
+		session.heard("ready to use", since=mark, timeout=1200)
+	finally:
+		print(f"=== downloading ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark))[:4000], flush=True)
+	files = sorted(path.name for path in (session.data / "visionclaw" / "models").rglob("*") if path.is_file())
+	print(files)
+	assert "Qwen3.5-2B-Q4_K_M.gguf" in files
+	session.desktop.press("Escape")
+	time.sleep(1)
+
+
 class Session:
 	"""One Linda with VisionClaw in it, beside the GTK window of Linda's own tests."""
 
@@ -168,6 +194,33 @@ class Session:
 		"""(whether it worked, what it said) of one tool."""
 		worked, said = self.run(f"result = tool({name!r}, {request!r}, **{fields!r})", timeout)
 		print(f"--- {name} ({request or fields}): {'worked' if worked else 'did not work'}\n{said}")
+		return worked, said
+
+	def ask(self, name, request, *question, answer=("Return",), timeout=60, **fields):
+		"""A tool that asks before it changes something: the question is heard, answered by keys, and the tool goes on. Enter
+		says yes; Down and Enter say no."""
+		mark = self.desktop.mark()
+		number = self.begin(f"result = tool({name!r}, {request!r}, **{fields!r})")
+		heard = self.heard("VisionClaw asks", *question, since=mark)
+		time.sleep(0.5)
+		self.desktop.press(*answer)
+		worked, said = self.result(number, timeout)
+		print(f"--- {name} ({request}), asked:\n{heard}\n{'worked' if worked else 'did not work'}: {said}")
+		return worked, said
+
+	def does(self, name, request, timeout=60, **fields):
+		"""A tool that may ask before it does something: each question is answered with yes, as soon as it was heard."""
+		mark = self.desktop.mark()
+		number = self.begin(f"result = tool({name!r}, {request!r}, **{fields!r})")
+		deadline = time.monotonic() + timeout
+		while time.monotonic() < deadline and not (self.folder / f"{number:04d}.json").exists():
+			if plain("VisionClaw asks") in plain("".join(self.spoken(mark))):
+				time.sleep(0.5)
+				mark = self.desktop.mark()
+				self.desktop.press("Return")
+			time.sleep(0.05)
+		worked, said = self.result(number, 5)
+		print(f"--- {name} ({request}): {'worked' if worked else 'did not work'}\n{said}")
 		return worked, said
 
 	def spoken(self, mark=0):

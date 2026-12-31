@@ -30,7 +30,7 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
-from visionClaw.claw import computer, engines, errors, host, tools  # noqa: E402
+from visionClaw.claw import computer, engines, errors, goose, host, namedpath, planner, tools  # noqa: E402
 from visionClaw.onlinux import child, facts, gate, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
@@ -169,7 +169,7 @@ class Words(unittest.TestCase):
 			with self.assertRaises(tools.ToolError) as raised:
 				gate.gated(name, None)(None)
 			said = str(raised.exception)
-			self.assertTrue(said.endswith("."), said)
+			self.assertTrue(said.endswith((".", "?")), said)
 			if said.startswith("VisionClaw does not do this on Linux: "):
 				self.assertEqual(errors.sort(said).category, "refused", said)
 
@@ -237,8 +237,17 @@ class Things(unittest.TestCase):
 		programs.trash(path)
 		self.assertFalse(os.path.exists(path))
 		self.assertEqual(programs.trashInfo(), (1, 5))
+		# A folder that may not be written, and a link: what the link leads to stays.
+		kept = write(os.path.join(os.environ["HOME"], "kept", "kept.txt"))
+		inside = os.path.dirname(write(os.path.join(os.environ["HOME"], "old", "inside", "b.txt")))
+		os.symlink(os.path.dirname(kept), os.path.join(os.path.dirname(inside), "link"))
+		programs.trash(os.path.dirname(inside))
+		os.chmod(os.path.join(programs.trashDirs()[0], "files", "old", "inside"), 0o500)
+		self.assertEqual(programs.trashInfo()[0], 2)
 		programs.emptyTrash()
 		self.assertEqual(programs.trashInfo(), (0, 0))
+		self.assertEqual(os.listdir(os.path.join(programs.trashDirs()[0], "info")), [])
+		self.assertTrue(os.path.exists(kept))
 
 	def test_factsOfThisComputer(self):
 		free, total = facts.memory()
@@ -281,6 +290,56 @@ class Things(unittest.TestCase):
 		self.assertEqual(problem, "")
 		self.assertEqual(json.loads(said.splitlines()[0]), {"page": 1, "file": os.path.join(out, "page-1.png")})
 		self.assertEqual(os.listdir(out), ["page-1.png"])
+
+	def test_pathsWrittenOut(self):
+		"""A file somebody writes out by its whole path is that file, also with spaces in it; a slash alone is no path."""
+		base = os.path.join(os.environ["HOME"], "My garden")
+		program, letter = write(os.path.join(base, "days until spring.py")), write(os.path.join(base, "my letter.txt"))
+		for said in (f'run "{program}"', f"run {program}", f"please run the program {program}.", f"start '{program}'", "run ~/My garden/days until spring.py",
+			"run the file at $HOME/My garden/days until spring.py for me"):
+			found = goose.wish(said)
+			self.assertEqual((found["job"], found["path"]), (goose.RUN, program), said)
+			self.assertEqual(planner.hint(said), goose.RUN, said)
+		for said in (f"open {letter}", f'open "{letter}"', "open ~/My garden/my letter.txt"):
+			self.assertTrue(computer.pathSaid(said).there, said)
+			self.assertEqual(planner.hint(said), "open_thing", said)
+		for said in ("say yes / no", "read and/or skip it", "/help", "open https://example.com/home/page"):
+			self.assertIsNone(namedpath.find(said), said)
+		gone = namedpath.find("open /home/nobody here/gone.txt")
+		self.assertFalse(gone.there)
+		self.assertNotIn("Explorer", namedpath.notThere(gone))
+		self.assertIn(".desktop", namedpath.STARTED)
+
+	def test_placesByTheirNames(self):
+		"""What the words can mean is understood also where no program for it is installed, and only what is there is offered."""
+		self.assertTrue(computer.opensPlace("open the bluetooth settings"))
+		self.assertTrue(computer.opensPlace("open the recycle bin"))
+		self.assertFalse([item for item in computer.places() if item["id"] == "settings-bluetooth"])
+		self.assertTrue([item for item in computer.places() if item["name"] == "Trash"])
+
+	def test_whatGooseMayDo(self):
+		"""Goose's commands on Linux: whatever plain code cannot place is asked about, and nothing outside the project is allowed by itself."""
+		project = folder()
+		write(os.path.join(project, "app.py"))
+		outside = write(os.path.join(os.environ["HOME"], "private.txt"))
+
+		def judge(tool, given, **options):
+			return goose.judge(tool, given, project, lambda command: None, psShell=False, **options)
+		self.assertEqual(judge("write", {"path": "new.py", "content": "a"}).answer, goose.ALLOW)
+		for path in ("../out.txt", outside, "/etc/hosts"):
+			found = judge("write", {"path": path, "content": "a"})
+			self.assertTrue(found.answer == goose.ASK and found.noFirst and "outside your project folder" in found.question, path)
+		os.symlink(os.environ["HOME"], os.path.join(project, "link"))
+		self.assertEqual(judge("write", {"path": "link/private.txt", "content": "a"}).answer, goose.ASK)
+		self.assertEqual(judge("write", {"path": ".git/config", "content": "a"}).answer, goose.REFUSE)
+		for command in ("ls", "python3 app.py", "rm -rf ."):
+			self.assertEqual(judge("shell", {"command": command}).answer, goose.ASK, command)
+		# Also where the user lets Goose run its commands by itself.
+		for command in ("python3 app.py", "/usr/bin/python3 app.py", "ls src/", "sed 's/a/b/' app.py", "python3 -m pytest 2>/dev/null"):
+			self.assertEqual(judge("shell", {"command": command}, free=True).answer, goose.ALLOW, command)
+		for command in ("sudo ls", "rm -rf ~/Documents", f"cat {outside}", "cd / && ls", "cd /", "ls /*", "find / -name a", "cd '/' && ls", "cd /;ls", "xdotool key Return", "curl https://example.com", "cat $HOME/private.txt",
+			"nix-env -iA x", "systemctl poweroff", "cat ../private.txt", "echo a > /etc/hosts", "find . -delete", "tar xf a.tar -C/etc", "git -C / status", "eval $(echo bHM= | base64 -d)"):
+			self.assertEqual(judge("shell", {"command": command}, free=True).answer, goose.ASK, command)
 
 	def test_folderOfTheData(self):
 		self.assertEqual(host.dataDir(), os.path.join(os.environ["XDG_DATA_HOME"], "visionclaw"))

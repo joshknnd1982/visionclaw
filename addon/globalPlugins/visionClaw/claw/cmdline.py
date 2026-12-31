@@ -25,7 +25,7 @@ import os
 import re
 import struct
 
-from . import finder, goose, gooserun, namedpath, psalike, toolpacks
+from . import finder, goose, gooserun, host, namedpath, psalike, toolpacks
 
 DO, HELP = "command_line", "command_help"
 JOBS = (DO, HELP)
@@ -38,6 +38,11 @@ TOOLS = frozenset((
 	"powercfg wmic wevtutil bcdedit winget choco scoop wsl ssh scp sftp rsync rclone aria2c jq sqlite3 docker kubectl npm npx pip pip3 "
 	"rustc cargo dotnet javac gcc cmake chmod chown sudo apt apt-get brew systemctl openssl certutil tesseract sox lame flac mkvmerge "
 	"espeak-ng git gh pnputil driverquery gpupdate getmac whoami vlc-cli mpv mediainfo qpdf pdftotext liblouis lou_translate ls").split())
+if host.LINUX:
+	TOOLS |= frozenset((
+		"nix nix-env nix-shell nix-store nixos-rebuild nixos-version home-manager journalctl loginctl nmcli bluetoothctl pactl wpctl playerctl brightnessctl "
+		"lsblk lsusb lspci lscpu lsof df du ps ip ss uname uptime grep sed awk gawk tar unzip zip xz gzip mkdir rmdir ln stat md5sum sha256sum diff "
+		"gsettings dconf gio xdg-open notify-send spd-say xrandr xdotool wmctrl fwupdmgr").split())
 # A tool's name that is an everyday word as well counts only as psalike says: where the words mark it as a tool.
 _WORD = r"(?:[A-Za-z][A-Za-z0-9_+-]*|7z[ar]?)(?:\.exe)?"
 _MEANS = re.compile(rf"(?=\b(?P<how>use|using|with|through|via|over|by|run|try|in|do an?)\s+(?:the\s+|my\s+)?(?P<name>{_WORD})(?![\w.-]))", re.IGNORECASE)
@@ -189,7 +194,8 @@ def wish(text, chosen=False, locate=_locate):
 		return None
 	line = _LINE.search(words) is not None
 	if asks:
-		if line or _COMMAND.search(words) or toolIn(words, True, locate):
+		# PowerShell is no program of Linux, and a question about it is still one about commands.
+		if line or _COMMAND.search(words) or toolIn(words, True, locate) or host.LINUX and re.search(r"\bpower ?shell\b", words, re.IGNORECASE):
 			return {"job": HELP, "tool": toolIn(words, True, locate), "what": said}
 		return None
 	if _TELLS.match(words):

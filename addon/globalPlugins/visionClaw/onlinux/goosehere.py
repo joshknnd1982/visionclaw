@@ -46,7 +46,7 @@ def configFolder(environ=None):
 # good, installs, changes the system, its services or its settings, stops another program, goes online or presses keys is
 # asked about, also where the user lets Goose run its commands by itself.
 LASTING = re.compile(
-	r"(?<![\w.-])(?:sudo|doas|pkexec|su(?=\s+(?:-|\w))|systemctl|loginctl|service(?=\s+\w)|systemd-run|journalctl(?=[^\n]*--(?:vacuum|rotate|flush))|hostnamectl|timedatectl|localectl|"
+	r"(?<![\w.-])(?:sudo|doas|pkexec|eval|base64\s+(?:-[a-z]*d[a-z]*|--decode)|xxd\s+-r\S*|su(?=\s+(?:-|\w))|systemctl|loginctl|service(?=\s+\w)|systemd-run|journalctl(?=[^\n]*--(?:vacuum|rotate|flush))|hostnamectl|timedatectl|localectl|"
 	r"nix(?:-[a-z]+(?:-[a-z]+)*)?|nixos-[a-z-]+|home-manager|sona|flatpak|snap|apt(?:-get|-key)?|aptitude|dpkg|dnf|yum|rpm|pacman|yay|paru|zypper|emerge|apk|pipx|"
 	r"kill|pkill|killall5?|xkill|fuser(?=[^\n]*\s-[a-z]*k)|chmod|chown|chgrp|chattr|setfacl|crontab|at(?=\s+(?:now|\d|-))|gsettings|dconf|xfconf-query|kwriteconfig\d*|"
 	r"gio\s+(?:trash|remove|move|copy|mount|set|open|launch)|trash(?:-[a-z]+)?|truncate|ln|mkfs\S*|fdisk|sfdisk|cfdisk|gdisk|sgdisk|parted|wipefs|blkdiscard|losetup|cryptsetup|"
@@ -57,7 +57,8 @@ LASTING = re.compile(
 HANDS = re.compile(r"(?<![\w.-])(?:xdotool|ydotool|dotool|wtype|xte|xvkbd|wmctrl|evemu-[a-z]+|uinput|python-xlib|Xlib)(?![\w-])", re.IGNORECASE)
 HOMES = re.compile(
 	r"(?<![\w/])~(?=[\w/\s\"';&|)]|$)|\$\{?(?:HOME|OLDPWD|TMPDIR|USER|LOGNAME|XDG_[A-Z_]+)\b|(?<![\w.-])cd\s*(?=$|[;&|\n])|(?<![\w.-])cd\s+-(?=\s|$|[;&|])")
-_START = r"(?:(?<![\w/.:~$}*?<-])/(?=[\w.@+~-])|(?<![\w.])\.\.(?![\w.]))"
+# A slash alone is the whole computer, as in "cd / && ls"; also in a division, which is then asked about too.
+_START = r"(?:(?<![\w/.:~$}*?<-])/(?=[\w.@+~*?\s;&|)\"'\[{-]|$)|(?<=\s-[A-Za-z])/(?=[\w.@+~-])|(?<![\w.])\.\.(?![\w.]))"
 PLACE = re.compile(rf"\"(?P<double>{_START}[^\"]*)\"|'(?P<single>{_START}[^']*)'|(?P<bare>{_START}[^\s\"'|;<>&),]*)")
 # Where only programs are, which a command may name by their whole path to run them; and the place that keeps nothing.
 _PROGRAMS = re.compile(r"^(?:/nix/store/[^/]+/(?:s?bin|libexec)/|/run/current-system/sw/bin/|/usr/(?:local/)?bin/|/bin/|/etc/profiles/per-user/[^/]+/bin/)[\w.+-]+$|^/dev/(?:null|stdin|stdout|stderr)$")

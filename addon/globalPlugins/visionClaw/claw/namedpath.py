@@ -12,16 +12,23 @@ searched for by its words: it is that file, or it is said not to be there. Used 
 import os
 import re
 
+from . import host
+
 # A path on another computer (\\server\share) is not looked for: only asking whether it is there would reach that computer.
 _START = r"(?:[A-Za-z]:[\\/]|~[\\/]|%[A-Za-z][\w()]*%[\\/]|\$env:[A-Za-z]\w*[\\/])"
 _QUOTED = re.compile(rf"[\"\u201c\u201d'`](?P<path>{_START}[^\"\u201c\u201d`\r\n]*?)[\"\u201c\u201d'`](?=[\s,.;:!?)]|$)")
 _BARE = re.compile(rf"(?<![\w\"'`\\/]){_START}\S[^\r\n]*")
+if host.LINUX:
+	_QUOTED = re.compile(rf"[\"\u201c\u201d'`](?P<path>{host.PLACE}[^\"\u201c\u201d`\r\n]*?)[\"\u201c\u201d'`](?=[\s,.;:!?)]|$)")
+	_BARE = re.compile(rf"{host.NO_PLACE}{host.PLACE}[^\r\n]*")
 _ENDS = re.compile(r"\.[A-Za-z0-9]{1,6}(?=[\s,;:!?)]|\.?$)")
 
 
 # Files that hold a program written as text, which VisionClaw runs itself after a question (claw/gooserun.py), and files Windows starts.
 WRITTEN = (".py", ".pyw", ".ps1", ".js", ".html", ".htm")
 STARTED = (".exe", ".com", ".bat", ".cmd", ".msi", ".vbs", ".vbe", ".wsf", ".scr", ".jar", ".reg", ".lnk") + WRITTEN[:4]
+if host.LINUX:
+	STARTED += (".desktop", ".appimage", ".run", ".sh")
 
 
 class Named:
@@ -48,11 +55,22 @@ def _full(text):
 	return os.path.expandvars(os.path.expanduser(text))
 
 
+def _begins(path):
+	"""Whether a path written out begins at a folder of this computer. On Linux a slash alone begins one, so "/help" and the like
+	are no paths; a drive's letter says it by itself."""
+	if not host.LINUX:
+		return True
+	top = next((part for part in _full(path).split("/") if part), "")
+	return any(os.path.isdir("/" + one.rstrip(".,;:!?)\"'")) for one in (top, top.split(" ")[0]) if one)
+
+
 def find(text):
 	"""The first path written out in a request, as a Named, or None. In quotes it is all of what stands there; without quotes
 	a path may hold spaces, so the longest beginning that is on this computer counts, else what ends like a file."""
 	text = str(text or "")
 	quoted, bare = _QUOTED.search(text), _BARE.search(text)
+	quoted = quoted if quoted and _begins(quoted.group("path")) else None
+	bare = bare if bare and _begins(bare.group(0)) else None
 	if quoted and (bare is None or quoted.start() <= bare.start()):
 		return Named(_full(quoted.group("path")), text[:quoted.start()], text[quoted.end():])
 	if bare is None:
@@ -70,4 +88,6 @@ def find(text):
 
 
 def notThere(named):
+	if host.LINUX:
+		return f"There is no file or folder {named.path} on this computer. Nothing was opened or run."
 	return f"There is no file or folder {named.path} on this computer. Nothing was opened or run. In File Explorer, Control+Shift+C copies the path of the file you are on."

@@ -1,0 +1,169 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""What VisionClaw does for its user in a real Linda, without a model: opening a program, typing, clicking, keys, windows,
+settings, files and the volume. Each question before a change is heard and answered with the keyboard, and what came of it
+is read from the program, the settings or the disk, not from what VisionClaw says."""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import desktopSession
+import pytest
+from pulseFixture import PulseFixture
+from visionclawRig import HERE, Session
+
+NOTEBOOK = "Quarterly notebook"
+YES, NO, CLOSED = ("Return",), ("Down", "Return"), ("Escape",)
+
+
+@pytest.fixture
+def session(desktop, tmp_path):
+	programs = tmp_path / "data" / "applications"
+	programs.mkdir(parents=True)
+	(programs / "notebook.desktop").write_text(
+		f"[Desktop Entry]\nType=Application\nName={NOTEBOOK}\nExec={sys.executable} {HERE / 'notebook.py'} {tmp_path / 'notebook.json'}\n", encoding="utf-8")
+	return Session(desktop, tmp_path)
+
+
+def _until(check, what, session, seconds=15):
+	end = time.monotonic() + seconds
+	while True:
+		try:
+			if check():
+				return
+		except (OSError, ValueError):
+			pass
+		assert time.monotonic() < end, f"{what}\n{session.log[-6000:]}"
+		time.sleep(0.1)
+
+
+def _setting(session, section, name):
+	return session.run(f"import config\nresult = config.conf[{section!r}][{name!r}]")
+
+
+def _open(session):
+	worked, said = session.does("open_thing", "open the quarterly notebook", first=("find_thing",), thing="")
+	assert worked and NOTEBOOK in said, said
+	_until(lambda: NOTEBOOK in desktopSession.activeTopLevelNames(), "The program is not in front", session)
+
+
+def test_aProgram(session, tmp_path):
+	def notebook():
+		return json.loads((tmp_path / "notebook.json").read_text(encoding="utf-8"))
+	mark = session.desktop.mark()
+	_open(session)
+	session.heard(NOTEBOOK, "Heading of the note", since=mark)
+
+	# No types nothing; yes types all of it, with letters and signs that are on no key of the layout.
+	text = "Zoë: 3 < 4 & 5 日"
+	session.ask("type_text", f"type {text}", "type", answer=NO, text=text)
+	assert notebook()["text"] == ""
+	worked, said = session.ask("type_text", f"type {text}", "type", answer=YES, text=text)
+	assert worked, said
+	_until(lambda: notebook()["text"] == text, f"In the field: {notebook()['text']!r}", session)
+
+	worked, said = session.does("press_keys", "press control+a, control+c", keys="control+a, control+c")
+	assert worked, said
+	_until(lambda: session.run("import api\nresult = onMain(api.getClipData)") == text, "The clipboard does not have the text", session)
+
+	for name, check in (("Save the note", lambda: notebook()["saved"] == 1), ("Remind me", lambda: notebook()["loud"])):
+		worked, said = session.does("click_item", f"click {name}", first=("list_items",), item=name)
+		assert worked, said
+		_until(check, f"{name} was not clicked: {notebook()}", session)
+
+
+def test_windows(session):
+	def front(name):
+		return lambda: name in desktopSession.activeTopLevelNames()
+	_open(session)
+	for request, action, check in (
+		("switch to the Fixture window", "switch to", front("Fixture window")),
+		("switch to the quarterly notebook window", "switch to", front(NOTEBOOK)),
+		("maximize the quarterly notebook window", "maximize", front(NOTEBOOK)),
+		("restore the quarterly notebook window", "restore", front(NOTEBOOK)),
+		("minimize the quarterly notebook window", "minimize", lambda: not front(NOTEBOOK)()),
+		("close the quarterly notebook window", "close", lambda: NOTEBOOK not in desktopSession.topLevelNames()),
+	):
+		worked, said = session.does("window_action", request, first=("list_windows",), window="", action=action)
+		assert worked, said
+		_until(check, f"{request}: not so", session)
+
+
+def test_settings(session):
+	assert _setting(session, "keyboard", "speakCommandKeys") is False
+	fields = {"setting": "keyboard.speakCommandKeys", "value": "on"}
+	session.ask("set_setting", "turn on speak command keys", "command keys", answer=NO, **fields)
+	assert _setting(session, "keyboard", "speakCommandKeys") is False
+	session.ask("set_setting", "turn on speak command keys", "command keys", answer=YES, **fields)
+	assert _setting(session, "keyboard", "speakCommandKeys") is True
+	session.ask("undo_change", "undo that", "command keys", answer=YES, what="")
+	assert _setting(session, "keyboard", "speakCommandKeys") is False
+
+
+def test_files(session):
+	home = Path(os.environ["HOME"])
+	documents = home / "Documents"
+	documents.mkdir(exist_ok=True)
+	(documents / "budget 2026.txt").write_text("12", encoding="utf-8")
+	worked, said = session.tool("find_files", "find my file budget")
+	assert worked and "budget 2026.txt" in said, said
+	session.ask("change_file", "rename my file budget 2026 to plan 2027", "plan 2027", answer=NO)
+	assert (documents / "budget 2026.txt").exists()
+	session.ask("change_file", "rename my file budget 2026 to plan 2027", "plan 2027", answer=YES)
+	assert (documents / "plan 2027.txt").read_text(encoding="utf-8") == "12"
+	# A no, and a question closed with Escape, leave the file; a yes puts it into the trash, from where it can be restored.
+	session.ask("change_file", "delete my file plan 2027", "plan 2027", answer=NO)
+	session.ask("change_file", "delete my file plan 2027", "plan 2027", answer=CLOSED)
+	assert (documents / "plan 2027.txt").exists()
+	worked, said = session.ask("change_file", "delete my file plan 2027", "plan 2027", answer=YES)
+	assert worked and "trash" in said, said
+	assert not (documents / "plan 2027.txt").exists()
+	trash = session.data / "Trash"
+	assert (trash / "files" / "plan 2027.txt").read_text(encoding="utf-8") == "12"
+	assert "plan%202027.txt" in (trash / "info" / "plan 2027.txt.trashinfo").read_text(encoding="utf-8")
+	worked, said = session.ask("empty_recycle_bin", "empty the trash", "1", answer=NO)
+	assert (trash / "files" / "plan 2027.txt").exists()
+	worked, said = session.ask("empty_recycle_bin", "empty the trash", "1", answer=YES)
+	assert worked and not (trash / "files" / "plan 2027.txt").exists(), said
+
+
+def test_commandLine(session):
+	"""A command the user wrote themselves runs in bash after its question; a no leaves everything as it is."""
+	folder = Path(os.environ["HOME"], "command line")
+	folder.mkdir(exist_ok=True)
+	(folder / "kept.txt").write_text("kept", encoding="utf-8")
+	worked, said = session.does("command_line", "run the command git --version")
+	assert worked and "git version" in said, said
+	worked, said = session.ask("command_line", f"run the command rm -r '{folder}'", "rm -r", answer=NO)
+	assert (folder / "kept.txt").exists(), said
+	worked, said = session.ask("command_line", f"run the command rm -r '{folder}'", "rm -r", answer=YES)
+	assert not folder.exists(), said
+
+
+def test_volume(desktop, tmp_path):
+	with PulseFixture(tmp_path / "pulse") as pulse:
+		session = Session(desktop, tmp_path, env=pulse.childEnv())
+		said = [session.tool("system_volume", request) for request in (
+			"set the volume of the computer to 40 percent", "what is the volume of the computer", "turn the volume of the computer up", "mute the computer", "unmute the computer")]
+		assert all(worked for worked, _text in said), said
+		assert "40 percent" in said[1][1], said
+		# Asking by voice records with the system's sound: here from what the one sink plays, which is silence.
+		sizes = session.run("""
+			import threading
+			from globalPlugins.visionClaw import voiceinput
+			result = [len(chunk) for chunk in voiceinput.chunks(threading.Event(), 1.5)]
+		""")
+		assert len(sizes) >= 5 and set(sizes) == {session.run("from globalPlugins.visionClaw.claw import voice\nresult = voice.CHUNK_BYTES")}, sizes
+
+
+def test_textInAPicture(session, desktop):
+	"""Linda's own text recognition, through VisionClaw, on a picture of the screen."""
+	desktop.startApp(desktop.fixture("ocrWindow"), title="Recognition window")
+	desktopSession.activate("Recognition window")
+	time.sleep(1)
+	worked, said = session.tool("read_text", "", target="screen", timeout=120)
+	assert worked and "quarterly report" in said.lower(), said

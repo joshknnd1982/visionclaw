@@ -44,7 +44,7 @@ PLACES = (
 	("command-prompt", "Terminal", computer.TOOL, "any:mate-terminal org.gnome.Terminal org.gnome.Console org.kde.konsole xfce4-terminal "
 		"kitty Alacritty xterm", ("terminal", "command line", "command prompt", "console", "shell")),
 	("settings", "System settings", computer.SETTING, "any:" + _CONTROL.replace("mate-control-center", "matecc mate-control-center"),
-		("settings", "the settings", "control panel", "control center", "computer settings", "preferences")),
+		("settings", "the settings", "windows settings", "system settings", "control panel", "control center", "computer settings", "preferences")),
 	("settings-sound", "Sound settings", computer.SETTING, "any:mate-volume-control gnome-sound-panel kcm_pulseaudio org.pulseaudio.pavucontrol "
 		"pavucontrol", ("sound", "audio settings", "volume settings", "volume mixer")),
 	("settings-bluetooth", "Bluetooth settings", computer.SETTING, "any:blueman-manager gnome-bluetooth-panel kcm_bluetooth", ("bluetooth",
@@ -305,7 +305,7 @@ def trashDirs():
 			# A trash folder that is a link is not used ("the implementation MUST NOT follow it").
 			if os.path.isdir(os.path.join(path, "files")) and not os.path.islink(path) and not os.path.islink(os.path.dirname(path)):
 				found.append(path)
-	return [path for path in dict.fromkeys(found) if os.path.isdir(os.path.join(path, "files"))]
+	return [path for path in dict.fromkeys(found) if os.path.isdir(os.path.join(path, "files")) and not os.path.islink(os.path.join(path, "files"))]
 
 
 def _size(path, until):
@@ -349,15 +349,36 @@ def trash(path):
 		raise OSError(f"It was not moved to the trash. {said}".strip())
 
 
+def _delete(path):
+	"""Delete one thing for good; what a link leads to is never touched. A folder that may not be written is made writable first."""
+	if os.path.islink(path) or not os.path.isdir(path):
+		os.unlink(path)
+		return
+	for folder, _folders, _names in os.walk(path):
+		os.chmod(folder, 0o700)
+	shutil.rmtree(path)
+
+
 def emptyTrash():
-	"""Empty the trash, for good. The user was asked by VisionClaw."""
-	mover = host.program("gio")
-	if not mover:
-		raise OSError("The program gio is needed to empty the trash, and it is not installed.")
-	done = subprocess.run([mover, "trash", "--empty"], stdin=subprocess.DEVNULL, capture_output=True, timeout=600)
-	if done.returncode != 0:
-		said = " ".join(done.stderr.decode("utf-8", "replace").split())
-		raise OSError(f"The trash was not emptied. {said}".strip())
+	"""Empty the trash, for good: exactly the folders trashInfo counted. The user was asked by VisionClaw. Not by gio: it can
+	do that only where the desktop's own service for trash:/// (gvfs) runs, which it does not in every session."""
+	failed = []
+	for trash in trashDirs():
+		for item in list(os.scandir(os.path.join(trash, "files"))):
+			try:
+				_delete(item.path)
+				os.unlink(os.path.join(trash, "info", item.name + ".trashinfo"))
+			except FileNotFoundError:
+				pass  # something without a note of where it was
+			except OSError as e:
+				debuglog.log("computer", f"One thing in the trash could not be deleted: {e}")
+				failed.append(item.name)
+		try:
+			os.unlink(os.path.join(trash, "directorysizes"))  # only what the desktop remembers of the sizes of folders that are gone
+		except OSError:
+			pass
+	if failed:
+		raise OSError(f"{computer.many(len(failed), 'thing')} in the trash could not be deleted, the first is {failed[0]}. The rest of the trash is empty.")
 
 
 def recent(name):

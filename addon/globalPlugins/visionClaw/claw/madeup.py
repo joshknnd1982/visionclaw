@@ -20,7 +20,7 @@ import json
 import os
 import re
 
-from . import attached, debuglog
+from . import attached, debuglog, host
 from .goose import EDIT, SHELL, TREE, WRITE, placed
 
 # The user's own folders by the words people have for them: "put it on my desktop" is the user's to say.
@@ -28,6 +28,8 @@ _OWN = {"desktop": r"\bdesktop\b", "documents": r"\bdocuments?\b", "downloads": 
 # What a program's own folders are mostly called: such a one is not the program's folder itself.
 _INNER = frozenset("src source data lib libs test tests assets sounds resources docs app include scripts modules".split())
 _WRITTEN = re.compile(r"[A-Za-z]:[\\/][^\"'<>|*?\r\n]*")
+if host.LINUX:
+	_WRITTEN = re.compile(rf"(?<![\w\\/:.~$}}]){host.PLACE}[^\"'<>|*?\r\n]*")
 
 
 class Places:
@@ -43,7 +45,7 @@ class Places:
 		low = os.path.normcase(full)
 		for path in _WRITTEN.findall(self.said):
 			# A path in running text goes on with the sentence, so each shorter beginning of it counts too.
-			path = os.path.normcase(os.path.normpath(path.strip()))
+			path = os.path.normcase(os.path.normpath(os.path.expandvars(os.path.expanduser(path.strip())) if host.LINUX else path.strip()))
 			if low.startswith(path) or path.startswith(os.path.dirname(low)):
 				return True
 		parts = {part.lower() for part in re.split(r"[\\/]", full)}

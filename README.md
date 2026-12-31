@@ -150,6 +150,8 @@ How to use each of these is explained in its own part of this README, further do
 - 8 GB of RAM or more. 16 GB is comfortable with both models loaded.
 - A graphics chip that supports Vulkan is recommended. Without one, VisionClaw uses the processor.
 
+VisionClaw also works in Linda, the screen reader of Sona Linux. The page [VisionClaw in Linda](https://github.com/joshknnd1982/visionclaw/blob/main/docs/linda.md) says how to install it there and what is different.
+
 ### What to expect
 
 A graphics chip with Vulkan makes the models much faster. On the processor alone, VisionClaw is several times slower.

@@ -1,0 +1,65 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""A small GTK window for the tests of what VisionClaw does in a program: a field, a button and a check box. What is in
+them is written to the file named on the command line after each change, so that a test reads what really arrived."""
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+state = {"text": "", "saved": 0, "loud": False}
+
+
+def write():
+	with open(sys.argv[1] + ".part", "w", encoding="utf-8") as f:
+		json.dump(state, f)
+	os.replace(sys.argv[1] + ".part", sys.argv[1])
+
+
+def typed(field):
+	state["text"] = field.get_text()
+	write()
+
+
+def saved(_button):
+	state["saved"] += 1
+	status.set_text(f"Saved {state['saved']}")
+	write()
+
+
+def loud(box):
+	state["loud"] = box.get_active()
+	write()
+
+
+window = Gtk.Window(title="Quarterly notebook")
+window.set_default_size(420, 240)
+window.connect("destroy", Gtk.main_quit)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+window.add(box)
+label = Gtk.Label(label="Heading of the note")
+box.add(label)
+field = Gtk.Entry()
+label.set_mnemonic_widget(field)
+field.get_accessible().set_name("Heading of the note")
+field.connect("changed", typed)
+box.add(field)
+button = Gtk.Button(label="Save the note")
+button.connect("clicked", saved)
+box.add(button)
+check = Gtk.CheckButton(label="Remind me")
+check.connect("toggled", loud)
+box.add(check)
+status = Gtk.Label(label="Not saved")
+box.add(status)
+write()
+window.show_all()
+field.grab_focus()
+window.present()
+Gtk.main()

@@ -16,7 +16,7 @@ import os
 import re
 
 from . import chat as chatModule
-from . import documents
+from . import documents, host
 from .documents import model, write
 
 # --- What the user is told ---
@@ -151,6 +151,8 @@ _MADE_OF = re.compile(
 	rf"(?P<kind>(?:{_KINDS_ALL}))\s+(?:of|from|out\s+of|with|containing)\s+{_OBJECT}\b(?P<rest>.*)$", re.IGNORECASE)
 _END = re.compile(r"[\s,]*(?:(?:too|as\s+well|also|please|now|for\s+me|thanks|thank\s+you)[\s,]*)*[.!?]*\s*$", re.IGNORECASE)
 _PATH = r"\"?[A-Za-z]:\\[^\"<>|?*]*?\"?"
+if host.LINUX:
+	_PATH = rf"\"?{host.PLACE}[^\"<>|?*]*?\"?"
 
 
 class Save:
@@ -252,7 +254,7 @@ def _rest(text, found):
 	match = _PATH_PART.match(text)
 	if match and not found.folder and not found.path:
 		written = _unquoted(match.group("path")).rstrip()
-		path = written if re.fullmatch(r"[A-Za-z]:\\", written) else written.rstrip("\\")
+		path = written if re.fullmatch(r"[A-Za-z]:\\", written) else written.rstrip("/" if host.LINUX else "\\")
 		if tried(text[match.end():], path=path):
 			return True
 	match = _QUOTED_AS.match(text)
@@ -548,7 +550,7 @@ def folderFor(found, folders, choose=None):
 	there is none. choose(question, choices) gives the index the user chose among several folders, or None."""
 	notes = []
 	if found.path:
-		path = os.path.abspath(os.path.expandvars(found.path))
+		path = os.path.abspath(os.path.expandvars(os.path.expanduser(found.path) if host.LINUX else found.path))
 		if not os.path.isdir(path):
 			raise Refused(NO_PATH.format(path=found.path))
 		if not insideOwn(os.path.join(path, "x"), folders):

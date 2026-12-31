@@ -9,9 +9,7 @@ import re
 import time
 
 import pytest
-from visionclawRig import Session
-
-MODEL = "qwen3.5-2b"
+from visionclawRig import MODEL, Session, getModel
 
 
 @pytest.fixture
@@ -39,21 +37,7 @@ def _ask(session, words, *parts, timeout=900):
 
 def test_withAModel(session):
 	desktop = session.desktop
-	mark = desktop.mark()
-	desktop.press("Insert+alt+m")
-	session.heard("VisionClaw models", since=mark)
-	time.sleep(2)
-	started = time.monotonic()
-	desktop.press("Return")
-	try:
-		session.heard("ready to use", since=mark, timeout=1200)
-	finally:
-		print(f"=== downloading ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark))[:4000], flush=True)
-	files = sorted(path.name for path in (session.data / "visionclaw" / "models").rglob("*") if path.is_file())
-	print(files)
-	assert "Qwen3.5-2B-Q4_K_M.gguf" in files
-	desktop.press("Escape")
-	time.sleep(1)
+	getModel(session)
 	print(session.tool("engine_info", "which engine is VisionClaw using"))
 	try:
 		# A look at the window in front, by its picture.

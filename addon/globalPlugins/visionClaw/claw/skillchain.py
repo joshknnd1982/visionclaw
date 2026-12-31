@@ -35,7 +35,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog, errors, policy, reading, scope as scopeModule, scrub
+from . import debuglog, errors, host, policy, reading, scope as scopeModule, scrub
 from . import skills as skillsModule
 from . import task as taskModule
 from .llm import uncut
@@ -671,6 +671,8 @@ def windowOf(part):
 
 _FILE_NAME = re.compile(r"(?<![\w.-])([\w()+#@&=~!^-][\w ()+#@&=~!^-]{0,60}?\.[A-Za-z][A-Za-z0-9]{0,7})(?![\w.-])")
 _PATH = re.compile(r"(?<![\w])([A-Za-z]:\\[^\r\n\"<>|?*]{1,240}?)(?=[\s,;]*$|[\s,;]+(?:and|is|was|has|in|on|at)\b|\"|\n)", re.MULTILINE)
+if host.LINUX:
+	_PATH = re.compile(rf"{host.NO_PLACE}({host.PLACE}[^\r\n\"<>|?*]{{1,240}}?)(?=[\s,;]*$|[\s,;]+(?:and|is|was|has|in|on|at)\b|\"|\n)", re.MULTILINE)
 _LISTED = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+(.+?)\s*$", re.MULTILINE)
 _YES = re.compile(r"^\W*(yes|true|it is|there is|there are|on\b|open\b)", re.IGNORECASE)
 _NO = re.compile(r"^\W*(no\b|not\b|false|it is not|there is no|there are no|off\b|none\b|nothing\b)", re.IGNORECASE)

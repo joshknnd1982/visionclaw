@@ -183,7 +183,10 @@ def logKinds(text):
 def hereWords(skill):
 	"""What a skill or chain that comes with VisionClaw says, as it is true on this system. The words that call it (when) stay:
 	a request is read the same way everywhere (host.asked)."""
-	skill.name, skill.description, skill.instructions = (host.words(text) for text in (skill.name, skill.description, skill.instructions))
+	skill.name, skill.description = host.words(skill.name), host.words(skill.description)
+	said = host.words(skill.instructions)
+	if len(said) <= GUIDE_CHARS or len(skill.instructions) > GUIDE_CHARS:
+		skill.instructions = said  # else it would be too long for a step; those are about PowerShell and the like, which Linux has not
 
 
 class Skill:
