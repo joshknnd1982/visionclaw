@@ -5,6 +5,7 @@
 """VisionClaw, as its Nix package has it, in a real Linda on a desktop of its own (X11 with marco, as Sona's MATE)."""
 import re
 import signal
+import time
 
 import pytest
 from visionclawRig import Session
@@ -46,6 +47,46 @@ def test_keysAndWindows(session):
 	mark = desktop.mark()
 	desktop.press("Insert+alt+u")
 	print(session.heard("package", since=mark))
+	_ended(session)
+
+
+WINDOWS = (
+	("showDataDialog()", "VisionClaw models"),
+	("showManageModels()", ""),
+	("showSkills()", ""),
+	("showTools()", ""),
+	("showPortable()", ""),
+	("showNames()", ""),
+	("script_clawMemories(None)", ""),
+	("script_askVisionClaw(None)", "Ask VisionClaw"),
+	("showChat()", ""),
+)
+
+
+def test_windowsHaveNames(session):
+	"""In every window of VisionClaw, Linda has a name for each list and box; and a question is heard, not only its answers."""
+	nameless = []
+	for opened, title in WINDOWS:
+		mark = session.desktop.mark()
+		session.run(f"import wx\nwx.CallAfter(lambda: visionClaw().{opened})")
+		session.heard(title or "dialog", since=mark)
+		time.sleep(2)
+		name, parts = session.run("result = onMain(windowParts)")
+		print(f"=== {opened}: {name}\n" + "\n".join(session.spoken(mark)) + "\n" + "\n".join(str(part) for part in parts), flush=True)
+		assert parts, opened
+		nameless += [(opened, part) for part in parts if not part[1].strip() and not part[2]]
+		session.desktop.press("Escape")
+		time.sleep(1)
+	assert not nameless, nameless
+	mark = session.desktop.mark()
+	number = session.begin("""
+		from globalPlugins.visionClaw import clawui
+		result = clawui.choose("The first line of it.\\nShall it be done now?", ["Yes, do it", "No, leave it"])
+	""")
+	heard = session.heard("first line of it", "Shall it be done now", "Yes, do it", since=mark)
+	print(heard)
+	session.desktop.press("Down", "Return")
+	assert session.result(number) == 1
 	_ended(session)
 
 
@@ -136,5 +177,5 @@ def test_toolsThatLook(session):
 	for name, _request, _worked, text in said:
 		# Linda's own user guide, and the names of its files, say NVDA.
 		if name not in ("search_help", "addon_info", "nvda_log", "audit_nvda"):
-			assert not re.search(r"\bNVDA\b", text), (name, text)
+			assert not re.search(r"\bNVDA\b(?! (?:Developer|Add-on Development) Guide)", text), (name, text)
 	_ended(session)

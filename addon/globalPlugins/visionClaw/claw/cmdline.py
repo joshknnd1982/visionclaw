@@ -194,8 +194,8 @@ def wish(text, chosen=False, locate=_locate):
 		return None
 	line = _LINE.search(words) is not None
 	if asks:
-		# PowerShell is no program of Linux, and a question about it is still one about commands.
-		if line or _COMMAND.search(words) or toolIn(words, True, locate) or host.LINUX and re.search(r"\bpower ?shell\b", words, re.IGNORECASE):
+		# PowerShell is no program of Linux, and a question how something is done with it is still one about commands.
+		if line or _COMMAND.search(words) or toolIn(words, True, locate) or host.LINUX and re.search(r"\b(?:with|using) power ?shell\b", words, re.IGNORECASE):
 			return {"job": HELP, "tool": toolIn(words, True, locate), "what": said}
 		return None
 	if _TELLS.match(words):

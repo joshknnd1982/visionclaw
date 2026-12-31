@@ -16,7 +16,7 @@ import wx
 
 from . import speedui
 from .claw import attached as attachedFiles
-from .claw import chatfrom, policy
+from .claw import chatfrom, host, policy
 from .claw import voice as voiceWords
 from .claw import task as taskModule
 
@@ -121,6 +121,9 @@ def choose(question, choices, cancel=None):
 		# Translators: Title of the window in which VisionClaw asks the user to choose.
 		dialog = wx.SingleChoiceDialog(gui.mainFrame, question, _("VisionClaw asks"), list(choices))
 		dialog.SetSelection(0)
+		if host.LINUX:
+			from .onlinux import labels
+			labels.watch(dialog, question)
 		try:
 			return dialog.GetSelection() if _popup(dialog) == wx.ID_OK else None
 		finally:

@@ -16,7 +16,7 @@ import wx
 from .vclog import log
 
 from . import checklist, net, sounds, speedui
-from .claw import advice, catalog, chatfrom, fitcheck, hardcase, janas
+from .claw import advice, catalog, chatfrom, fitcheck, hardcase, host, janas
 
 addonHandler.initTranslation()
 
@@ -853,10 +853,14 @@ class ModelsDialog(wx.Dialog):
 		self._setText(text + "\n\n" + moeResult(moe, moeError))
 
 	def _setText(self, text, focus=True):
+		already = host.LINUX and self.text.HasFocus()
 		self.text.SetValue(text)
 		if focus:
 			self.text.SetFocus()
 			self.text.SetInsertionPoint(0)
+			if already:
+				# Linda speaks a box the focus comes to, not new words in the one that has it: a finished download would be silent.
+				ui.message(text.split("\n\n")[0])
 
 	def _start(self):
 		if self._working:

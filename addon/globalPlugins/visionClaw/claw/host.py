@@ -162,8 +162,9 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	# Not "Windows 11" or "Windows PowerShell", which are names, and not the windows on the screen.
 	(r"\b([Aa]) Windows (?=setting|part|feature|page|window)", r"\1 system "),
 	(r"(?<!\b[Aa] )(?<![Pp]rogram for )(?<!Git for )\bWindows(?! ?\d| PowerShell| Server| Defender| Forms)\b", "the system"),
+	# Not the titles of NV Access's own guides.
 	(r"(?<![A-Za-z0-9_])[Aa]n NVDA(?![A-Za-z0-9_])", "a Linda"),
-	(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_])", "Linda"),
+	(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_]| (?:Developer|User|Add-on Development) Guide)", "Linda"),
 	# What the models are told first: they know NVDA, and nobody told them of Linda.
 	(r"\bthe Linda screen reader\b", "the screen reader Linda, NVDA for Linux"),
 ))

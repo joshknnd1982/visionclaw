@@ -628,6 +628,9 @@ class EditSkillDialog(wx.Dialog):
 		# Translators: Asked when a step is added to a skill: what the step does.
 		with wx.SingleChoiceDialog(self, _("What should this step do?"), _("Add a step"),
 				[planner.label(name) for name in self._recipes]) as chooser:
+			if host.LINUX:
+				from .onlinux import labels
+				labels.watch(chooser, _("What should this step do?"))
 			if chooser.ShowModal() != wx.ID_OK:
 				return
 			recipe = self._recipes[chooser.GetSelection()]

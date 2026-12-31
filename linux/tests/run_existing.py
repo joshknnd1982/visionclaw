@@ -13,7 +13,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -22,8 +21,6 @@ TESTS = os.path.join(ROOT, "tests")
 sys.path.insert(0, TESTS)
 import owntemp  # noqa: E402
 import run_all  # noqa: E402
-
-_alone = threading.Lock()
 
 SECONDS = 900
 _POWERSHELL = "It is about Windows PowerShell and scripts for it."
@@ -66,7 +63,7 @@ WINDOWS_ONLY = {
 }
 
 
-def attempt(name):
+def one(name):
 	folder, started = tempfile.mkdtemp(prefix=owntemp.PREFIX), time.monotonic()
 	try:
 		done = subprocess.run([sys.executable, os.path.join(TESTS, name)], cwd=TESTS, capture_output=True, text=True, errors="replace",
@@ -76,18 +73,6 @@ def attempt(name):
 		return False, str(e.stdout or ""), f"It ran longer than {SECONDS} s.", SECONDS
 	finally:
 		owntemp.removeTree(folder)
-
-
-def one(name):
-	"""Passed at once, or alone: several programs with windows that start at the same moment on one small display can fail to."""
-	found = attempt(name)
-	if not found[0]:
-		with _alone:
-			again = attempt(name)
-		if again[0]:
-			print(f"{name} failed beside the others and passed when it was run again:\n{found[2][-1200:]}", flush=True)
-			return again
-	return found
 
 
 def main():

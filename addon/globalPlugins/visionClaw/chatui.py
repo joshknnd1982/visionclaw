@@ -23,7 +23,7 @@ import wx
 
 from . import chattools, chatweb, projectsui, speedui
 from .claw import chat as chatModule
-from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, mdpage, meaning, policy, websearch
+from .claw import chatdocs, chatexport, chatprivate, debuglog, documents, host, mdpage, meaning, policy, websearch
 from .claw import speed as speedWords
 
 addonHandler.initTranslation()
@@ -128,6 +128,9 @@ def _chooseOne(parent, question, labels):
 	"""The number of the choice the user takes in a list, or None."""
 	# Translators: Title of the window that asks which of several found files to attach to the VisionClaw chat.
 	dialog = wx.SingleChoiceDialog(parent, question, _("VisionClaw chat"), labels)
+	if host.LINUX:
+		from .onlinux import labels as named
+		named.watch(dialog, question)
 	try:
 		return dialog.GetSelection() if dialog.ShowModal() == wx.ID_OK else None
 	finally:
@@ -1239,6 +1242,9 @@ def _projectText(parent, question, value, lines):
 	style = wx.OK | wx.CANCEL | (wx.TE_MULTILINE if lines else 0)
 	# Translators: Title of the windows that ask for a project's name or its instructions.
 	dialog = wx.TextEntryDialog(parent, question, _("VisionClaw project"), value, style=style)
+	if host.LINUX and lines:
+		from .onlinux import labels
+		labels.watch(dialog, question)
 	try:
 		return dialog.GetValue().strip() if dialog.ShowModal() == wx.ID_OK else None
 	finally:

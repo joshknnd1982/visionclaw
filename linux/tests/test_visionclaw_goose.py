@@ -16,7 +16,7 @@ GOOSE = os.environ.get("VISIONCLAW_TEST_GOOSE", "")
 
 @pytest.fixture
 def session(desktop, tmp_path):
-	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu"}, env={"VISIONCLAW_GOOSE": GOOSE})
+	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"}, env={"VISIONCLAW_GOOSE": GOOSE})
 
 
 def _settings():

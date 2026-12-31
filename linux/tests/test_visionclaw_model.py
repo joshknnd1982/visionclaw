@@ -15,7 +15,7 @@ from visionclawRig import MODEL, Session, getModel
 @pytest.fixture
 def session(desktop, tmp_path):
 	# Speech as status and the thinking of a model take long on a processor alone; what is asked stays asked.
-	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu"})
+	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"})
 
 
 def _ask(session, words, *parts, timeout=900):

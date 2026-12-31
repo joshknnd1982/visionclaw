@@ -9,10 +9,12 @@
 # where the user says they are new to this, where to find it themselves next time. Nothing is changed and no model
 # is asked. Every function that touches NVDA runs on NVDA's main thread.
 
+import re
+
 import addonHandler
 import api
 
-from .claw import match, versions
+from .claw import host, match, versions
 from .claw.fixmatch import plainText
 from .claw.tools import VERBATIM, ToolError
 from .nvdatools import _safe
@@ -97,7 +99,7 @@ def register(plugin, add, text, onMain):
 		# is more than the version said. The owner, 2026-11-19: "no assuming I want more unless I say I am a beginner".
 		remembered = _safe(lambda: [entry.text() for entry in plugin.memories.all()], []) or []
 		isBeginner = wish["beginner"] or versions.beginner(task.request, *remembered)
-		return versions.answer(onMain(facts, wish), isBeginner)
+		return re.sub(r"\bNVDA (?=is version|does not say)", host.words("NVDA") + " ", versions.answer(onMain(facts, wish), isBeginner))
 
 	add("version_info",
 		"say which version of VisionClaw, of NVDA, of one add-on installed in NVDA or of the program in front is "

@@ -77,6 +77,20 @@ def onMain(fn, *args):
 	return kept.get("result")
 
 
+def windowParts():
+	"""(the window in front, [what Linda calls each list and box in it: its role, its name, whether it is read-only])."""
+	import api
+	import controlTypes
+	from controlTypes import Role, State
+	window = api.getForegroundObject()
+	found = []
+	for part in window.recursiveDescendants:
+		if part.role in (Role.LIST, Role.EDITABLETEXT, Role.COMBOBOX, Role.TREEVIEW, Role.SLIDER, Role.SPINBUTTON, Role.CHECKBOX, Role.BUTTON) and (
+				State.INVISIBLE not in part.states and State.FOCUSABLE in part.states):
+			found.append((controlTypes.Role(part.role).displayString, part.name or "", State.READONLY in part.states))
+	return window.name, found
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def __init__(self):
 		super().__init__()
@@ -92,7 +106,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			time.sleep(0.05)
 
 	def run(self, path, code):
-		names = {"visionClaw": visionClaw, "tool": tool, "onMain": onMain}
+		names = {"visionClaw": visionClaw, "tool": tool, "onMain": onMain, "windowParts": windowParts}
 		try:
 			exec(compile(code, path, "exec"), names)
 			answer = {"result": names.get("result")}
@@ -161,6 +175,11 @@ class Session:
 		(driver / "globalPlugins" / "visionClawDriver.py").write_text(DRIVER, encoding="utf-8")
 		self.nvda = ownGuiSession.startAtFixture(desktop, config, {
 			"VISIONCLAW_DRIVER": str(self.folder), "XDG_DATA_HOME": str(self.data), "XDG_CACHE_HOME": str(tmp_path / "cache"), **(env or {})})
+		# Without a model VisionClaw opens the window that offers them, three seconds after it started.
+		self.heard("VisionClaw models", since=0, timeout=40)
+		time.sleep(1)
+		self.desktop.press("Escape")
+		time.sleep(0.5)
 
 	@property
 	def log(self):

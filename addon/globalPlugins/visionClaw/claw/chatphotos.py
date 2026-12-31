@@ -89,7 +89,7 @@ _FIND = (
 )
 _IN_IT = re.compile(r"\s+(?:in|on)\s+(?:it|them|there)\s*$", re.IGNORECASE)
 _SCOPE_TAIL = re.compile(r"\s+(?:in|from|among|of)\s+(?:this|the|my|our|these|those|that)\b.*$|\s+(?:in|from)\s+"
-	+ (host.PLACE if host.LINUX else r"[A-Za-z]:\\") + r".*$", re.IGNORECASE)
+	+ (rf"(?:[A-Za-z]:\\|{host.PLACE})" if host.LINUX else r"[A-Za-z]:\\") + r".*$", re.IGNORECASE)
 _WHAT_LEAD = re.compile(r"^(?:the|a|an|some|any|my|our|his|her|their|your)\s+", re.IGNORECASE)
 _SAVE = re.compile(
 	r"^(?:save|keep|put|store|export|write|copy|make\s+a\s+(?:list|file|document)\s+of)\s+(?:the|my|these|all\s+the)\s+"

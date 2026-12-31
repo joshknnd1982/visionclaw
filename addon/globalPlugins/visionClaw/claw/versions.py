@@ -17,8 +17,6 @@
 
 import re
 
-from . import host
-
 VISIONCLAW, NVDA, NAMED, PROGRAM = "visionclaw", "nvda", "named", "program"
 # What the add-on's state is called when it is not on (claw/addons.py: ON, OFF, WAITING).
 _OFF, _WAITING = "turned off", "installed but not running"
@@ -151,7 +149,6 @@ def wish(part):
 
 
 def _versionSaid(name, version, state=""):
-	name = host.words(name) if name == "NVDA" else name
 	if not version:
 		return f"{name} does not say which version it is."
 	said = f"{name} is version {version}."

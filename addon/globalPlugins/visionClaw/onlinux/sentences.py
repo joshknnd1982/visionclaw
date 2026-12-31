@@ -76,6 +76,12 @@ class Loader(importlib.machinery.SourceFileLoader):
 
 	mark = b""
 
+	def exec_module(self, module):
+		super().exec_module(module)
+		if hasattr(module, "wx"):
+			from . import labels
+			labels.adopt(module)
+
 	def get_code(self, fullname):
 		path = self.get_filename(fullname)
 		data = self.get_data(path)
