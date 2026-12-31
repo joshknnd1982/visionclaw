@@ -85,10 +85,10 @@ def test_withAModel(session):
 			print(f"{words}: {'answered' if _ask(session, words, part) else 'not answered'}")
 			desktop.press("Escape")
 			time.sleep(1)
-		# The setting has three numbers. The request names none of them, so VisionClaw asks before it takes the model's.
+		# The setting has three numbers, 0 to 2. Which one "turn on" means a model this small gets wrong at times, so it is named.
 		value = "import config\nresult = config.conf['keyboard']['speakTypedWords']"
 		before = session.run(value)
-		assert _ask(session, "turn on speak typed words", "Change keyboard speak typed words from 0 to", "Yes, do it"), "the setting was not found"
+		assert _ask(session, "set speak typed words to 1", "Change keyboard speak typed words from 0 to", "Yes, do it"), "the setting was not found"
 		time.sleep(1)
 		assert session.run(value) == before == 0, "changed before the answer"
 		mark = desktop.mark()

@@ -43,10 +43,15 @@ def _moveTo(session, name):  # noqa: F811
 def test_theOverlay(session, tmp_path):  # noqa: F811
 	notebook = _notebook(tmp_path)
 	_open(session)
-	_key(session, "Insert+alt+o", "Overlay", "items", timeout=60, rest=2)
+	typed = notebook()
+	_key(session, "Insert+alt+o", "Overlay", "overlay document", timeout=60, rest=2)
+	# Its first line is the window's title and how many items it has.
+	_key(session, "Insert+Up", "Quarterly notebook", "items")
 	for key in ("b", "x", "e", "h", "k", "d", "shift+b"):
 		_key(session, key, "")
-	_key(session, "control+Home", "")
+	_key(session, "control+Home", "items")
+	# No key of the overlay reaches the program: not the letters, and not Tab, which would move its focus.
+	assert notebook() == typed, (typed, notebook())
 	for _line in range(40):
 		if plain("Save the note") in plain(_key(session, "Tab", "", rest=0.4)):
 			break
@@ -63,13 +68,25 @@ def test_theOverlay(session, tmp_path):  # noqa: F811
 def test_pointerMode(session, tmp_path):  # noqa: F811
 	notebook = _notebook(tmp_path)
 	_open(session)
+	where = "import api; result = [api.getFocusObject().role.name, api.getFocusObject().name, api.getFocusObject().value]"
+	place = "result = [visionClaw().pointerMode.x, visionClaw().pointerMode.y]"
+	typed, focus = notebook(), session.run(where)
 	_key(session, "Insert+alt+k", "Pointer mode")
 	_key(session, "h", "arrow")
 	_key(session, "b", "")
 	_key(session, "p", "")
-	_key(session, "Right", "")
+	mark = session.desktop.mark()
+	steps = []
+	for key in ("Right", "shift+Left", "shift+Up", "Down", "control+Right"):
+		before = session.run(place)
+		session.desktop.press(key)
+		time.sleep(0.5)
+		steps.append([key, before, session.run(place)])
+	print(steps, session.spoken(mark))
+	assert all(before != after for _press, before, after in steps), steps
+	# These keys are the pointer's alone: none is typed into the program or moves its focus.
+	assert notebook() == typed and session.run(where) == focus, (typed, notebook(), focus, session.run(where))
 	_moveTo(session, "Save the note")
-	_key(session, "shift+Left", "")
 	session.desktop.press("Return")
 	_until(lambda: notebook()["saved"] == 1, "Enter did not click", session)
 	# The slider is dragged by hand: G holds the button, the arrows move, G lets go.
@@ -85,11 +102,21 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 	_until(lambda: notebook()["loudness"] != before, f"The wheel did not turn: {notebook()}", session)
 	_key(session, "r", "", rest=3)
 	_key(session, "Escape", "off")
+	# Now the keys are the program's again.
+	session.run("""
+		import api
+		def field():
+			next(one for one in api.getForegroundObject().recursiveDescendants if one.role.name == "EDITABLETEXT").setFocus()
+		result = onMain(field)
+	""")
+	time.sleep(1)
+	session.desktop.press("h")
+	_until(lambda: "h" in notebook()["text"], f"The key does not reach the program after pointer mode: {notebook()}", session)
 	# The same by words: a drag, a shape, and clicks in a rhythm.
 	saved = notebook()["saved"]
 	worked, said = session.does("timed_click", "click Save the note three times, once a second", first=("list_items",))
 	assert worked and notebook()["saved"] == saved + 3, (said, notebook())
-	worked, said = session.does("drag_item", "drag the Loudness slider right a little", first=("list_items",), item="Loudness", to="right a little")
+	worked, said = session.does("drag_item", "drag Save the note right a little", first=("list_items",), item="Save the note", to="right a little")
 	assert worked, said
 	worked, said = session.does("draw_gesture", "draw a circle with the mouse in the middle of this window")
 	assert worked, said
@@ -98,10 +125,33 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 	# The arrow keys hold the slider.
 	worked, said = session.does("work_control", "let me work the Loudness slider with the arrow keys", item="Loudness")
 	assert worked, said
-	before = notebook()["loudness"]
+	before, focus = notebook(), session.run(where)
 	_key(session, "Up", "")
-	_until(lambda: notebook()["loudness"] > before, f"The held slider did not turn: {notebook()}", session)
+	_until(lambda: notebook()["loudness"] > before["loudness"], f"The held slider did not turn: {notebook()}", session)
+	_key(session, "h", "")
 	_key(session, "Escape", "")
+	assert notebook()["text"] == before["text"] and session.run(where)[:2] == focus[:2], (before, notebook(), focus, session.run(where))
+	_ended(session)
+
+
+def test_aHelpersHotkey(session, tmp_path):  # noqa: F811
+	"""A program's own hotkey, which is kept from the program while the helper is there, and is the program's again after it."""
+	notebook = _notebook(tmp_path)
+	_open(session)
+	session.desktop.typeText("Hello")
+	_until(lambda: notebook()["text"] == "Hello", f"Typing did not arrive: {notebook()}", session)
+	assert "selected" in _key(session, "control+a", "selected")
+	worked, said = session.does("create_helper", "make Control+A click Save the note in this program", first=("list_items",),
+		key="control+a", action="click", item="Save the note")
+	assert worked and "control+a" in said.lower(), said
+	_key(session, "End", "")
+	assert "selected" not in _key(session, "control+a", "", rest=3)
+	_until(lambda: notebook()["saved"] == 1, f"The hotkey did not click: {notebook()}", session)
+	worked, said = session.does("remove_helper", "remove the helper Control+A", first=("list_helpers",), name="control+a")
+	assert worked, said
+	_key(session, "End", "")
+	assert "selected" in _key(session, "control+a", "selected")
+	assert notebook()["saved"] == 1, notebook()
 	_ended(session)
 
 
@@ -140,13 +190,13 @@ SWEEP = (
 	("my_words", "forget the word lights out", {}, True),
 	("library", "what is in your library", {}, False),
 	("scratchpad", "start a scratchpad for my tax return", {}, True),
-	("scratchpad", "add call the bank to my to-do list", {}, True),
+	("scratchpad", "add call the bank to the scratchpad", {}, True),
 	("scratchpad", "what is next on my scratchpad", {}, True),
 	("scratchpad_search", "what did I write about the bank", {}, True),
-	("save_chain", "make a chain called morning: open the quarterly notebook, then tell me the volume", {}, True),
+	("save_chain", "make a chain called morning start: open the quarterly notebook, then tell me the volume of the computer", {}, True),
 	("chain_info", "which chains do you have", {}, False),
-	("manage_chain", "turn off the chain morning", {}, True),
-	("manage_chain", "delete the chain morning", {}, True),
+	("manage_chain", "turn off the chain morning start", {}, True),
+	("manage_chain", "delete the chain morning start", {}, True),
 	("add_skill", "make a skill called tea time: when I say tea time, tell me that tea steeps for three minutes", {"name": "tea time", "when": "tea time"}, True),
 	("show_skill", "what does the skill tea time do", {"skill": "tea time"}, False),
 	("manage_skill", "turn off the skill tea time", {"skill": "tea time"}, True),

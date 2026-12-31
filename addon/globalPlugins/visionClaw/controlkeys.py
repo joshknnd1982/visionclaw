@@ -24,7 +24,7 @@ import wx
 from .vclog import log
 
 from . import deepquery, fixruntime, mousetools, ocr
-from .claw import audit, debuglog, dragcontrol, fixes, match, pointer, scrolling, working
+from .claw import audit, debuglog, dragcontrol, fixes, host, match, pointer, scrolling, working
 from .claw.fixmatch import hostOf, matches
 from .claw.tools import STATE, VERBATIM, WORDS, ToolError
 from .engine import prepareImage
@@ -84,6 +84,12 @@ class ControlKeys:
 	def _say(text):
 		wx.CallAfter(ui.message, text)
 
+	def _keysChanged(self):
+		"""The keys of a held control came or went: Linda has to be told (onlinux/heldkeys.py)."""
+		if host.LINUX:
+			from .onlinux import heldkeys
+			heldkeys.changed(self._plugin)
+
 	# --- Taking hold and letting go ---
 
 	def take(self, control, say=True, old=None):
@@ -99,6 +105,7 @@ class ControlKeys:
 		if control.get("method") != dragcontrol.VALUE:
 			mousetools.moveTo(*point)
 		self.active = True
+		self._keysChanged()
 		text = dragcontrol.helpText(control.get("name"), control.get("kind"), control.get("method"))
 		if say:
 			ui.message(text)
@@ -109,6 +116,7 @@ class ControlKeys:
 
 	def stop(self, say=True):
 		wasOn, self.active = self.active, False
+		self._keysChanged()
 		self._halt.set()
 		old, self._old = self._old, None
 		if wasOn:
@@ -138,6 +146,9 @@ class ControlKeys:
 			return None
 		for identifier in gesture.normalizedIdentifiers:
 			command = dragcontrol.KEYS.get(identifier)
+			if command is None and host.LINUX:
+				from .onlinux import heldkeys
+				command = heldkeys.commandOf(dragcontrol.KEYS, identifier)
 			if command is not None:
 				def script_controlKeys(gesture, command=command):
 					self._run(command)

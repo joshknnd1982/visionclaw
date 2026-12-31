@@ -559,6 +559,12 @@ class PointerMode:
 		# Called with a short word when the pointer comes to the window's edge; controller mode buzzes then.
 		self.onEdge = None
 
+	def _keysChanged(self):
+		"""The keys that are pointer mode's own changed: Linda has to be told (onlinux/heldkeys.py)."""
+		if host.LINUX:
+			from .onlinux import heldkeys
+			heldkeys.changed(self._plugin)
+
 	# --- A button a hotkey keeps down ---
 
 	def keepDown(self, point, name):
@@ -572,6 +578,7 @@ class PointerMode:
 		time.sleep(_SETTLE)
 		press()
 		self.kept = name or ""
+		self._keysChanged()
 		# It lets go by itself in the end: a button that stays down makes every later click a drag.
 		self._keptTimer = wx.CallLater(int(pointer.HOLD_LIMIT * 1000), self.letGo, True, True)
 		# Translators: Spoken when a hotkey presses the mouse button on something and keeps it down. {name} is the thing.
@@ -584,6 +591,7 @@ class PointerMode:
 			return False
 		release()
 		name, self.kept = self.kept, None
+		self._keysChanged()
 		timer, self._keptTimer = self._keptTimer, None
 		if timer is not None and not late:
 			timer.Stop()
@@ -661,6 +669,7 @@ class PointerMode:
 		"""Turn pointer mode on. Returns what was said, so a tool can pass it on. Main thread."""
 		self.place()
 		self.active, self.holding = True, False
+		self._keysChanged()
 		return self.help()
 
 	def place(self):
@@ -717,6 +726,7 @@ class PointerMode:
 		self._stopWatching()
 		self.leaveWay()
 		wasOn, self.active, self.holding = self.active, False, False
+		self._keysChanged()
 		if say and wasOn:
 			# Translators: Spoken when pointer mode is turned off.
 			ui.message(_("Pointer mode is off."))
@@ -735,6 +745,9 @@ class PointerMode:
 			return None
 		for identifier in gesture.normalizedIdentifiers:
 			command = pointer.KEYS.get(identifier)
+			if command is None and host.LINUX:
+				from .onlinux import heldkeys
+				command = heldkeys.commandOf(pointer.KEYS, identifier)
 			if command is not None:
 				def script_pointerMode(gesture, command=command):
 					self._run(command)

@@ -43,7 +43,7 @@ def visionClaw():
 	return None
 
 
-def tool(name, request="", first=(), **fields):
+def tool(name, request="", /, first=(), **fields):
 	"""(whether it worked, what it said) of one of VisionClaw's tools, called as the orchestrator calls it for a request.
 	first: the tools that look before it in the same request, such as list_items before click_item."""
 	from globalPlugins.visionClaw.claw import host, task
@@ -218,13 +218,13 @@ class Session:
 	def run(self, code, timeout=60):
 		return self.result(self.begin(code), timeout)
 
-	def tool(self, name, request="", timeout=60, **fields):
+	def tool(self, name, request="", /, timeout=60, **fields):
 		"""(whether it worked, what it said) of one tool."""
 		worked, said = self.run(f"result = tool({name!r}, {request!r}, **{fields!r})", timeout)
 		print(f"--- {name} ({request or fields}): {'worked' if worked else 'did not work'}\n{said}")
 		return worked, said
 
-	def ask(self, name, request, *question, answer=("Return",), timeout=60, **fields):
+	def ask(self, name, request, /, *question, answer=("Return",), timeout=60, **fields):
 		"""A tool that asks before it changes something: the question is heard, answered by keys, and the tool goes on. Enter
 		says yes; Down and Enter say no."""
 		mark = self.desktop.mark()
@@ -236,7 +236,7 @@ class Session:
 		print(f"--- {name} ({request}), asked:\n{heard}\n{'worked' if worked else 'did not work'}: {said}")
 		return worked, said
 
-	def does(self, name, request, timeout=60, answer=("Return",), **fields):
+	def does(self, name, request, /, timeout=60, answer=("Return",), **fields):
 		"""A tool that may ask before it does something: each question is answered with yes, or by other keys, as soon as it
 		was heard."""
 		mark = self.desktop.mark()

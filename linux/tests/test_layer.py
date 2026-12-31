@@ -264,6 +264,50 @@ class FileManager(unittest.TestCase):
 		self.assertIsNone(filemanager.file(os.getpid(), "letters", "a; b.txt"))
 
 
+class HeldKeys(unittest.TestCase):
+	"""Keys that are VisionClaw's for a while stand in its plugin's table of keys, where Linda finds which ones to keep from the program."""
+
+	def test_themAndNoOthers(self):
+		def order(identifier):
+			source, keys = identifier.lower().split(":", 1)
+			return source + ":" + "+".join(sorted(keys.split("+")))
+		front = types.SimpleNamespace(appModule=types.SimpleNamespace(appName="gedit"))
+		for name, module in (("api", types.SimpleNamespace(getForegroundObject=lambda: front)), ("inputCore", types.SimpleNamespace(normalizeGestureIdentifier=order))):
+			sys.modules[name] = module
+			self.addCleanup(sys.modules.pop, name)
+		from visionClaw.claw import dragcontrol, pointer
+		from visionClaw.onlinux import heldkeys
+		bindings = {"gedit": {"kb:a+control": {}, "pad:x": {}}, "caja": {"kb:f8": {}}}
+		def ask(plugin, gesture):
+			"""A key VisionClaw always has."""
+		plugin = types.SimpleNamespace(
+			pointerMode=types.SimpleNamespace(active=False, kept=None), controlKeys=types.SimpleNamespace(active=False),
+			helpers=types.SimpleNamespace(hasKeys=lambda: True, keysOf=lambda app: list(bindings.get(app, ()))), _gestureMap={"kb:alt+c+nvda": ask})
+		def taken():
+			heldkeys.changed(plugin)
+			self.assertIs(plugin._gestureMap["kb:alt+c+nvda"], ask)
+			self.assertFalse(heldkeys.isMark(ask))
+			return {key for key, script in plugin._gestureMap.items() if heldkeys.isMark(script)}
+		self.assertEqual(taken(), {"kb:a+control"})
+		front.appModule.appName = "caja"
+		self.assertEqual(taken(), {"kb:f8"})
+		front.appModule.appName = "firefox"
+		self.assertEqual(taken(), set())
+		plugin.pointerMode.active = True
+		self.assertEqual(taken(), {order(key) for key in pointer.KEYS})
+		same = plugin._gestureMap
+		taken()
+		self.assertIs(plugin._gestureMap, same)
+		plugin.pointerMode.active, plugin.controlKeys.active = False, True
+		self.assertEqual(taken(), {order(key) for key in dragcontrol.KEYS})
+		plugin.controlKeys.active, plugin.pointerMode.kept = False, ""
+		self.assertEqual(taken(), {"kb:escape"})
+		plugin.pointerMode.kept = None
+		self.assertEqual(taken(), set())
+		self.assertEqual(heldkeys.commandOf(pointer.KEYS, "kb:leftarrow+shift"), pointer.KEYS["kb:shift+leftarrow"])
+		self.assertIsNone(heldkeys.commandOf(pointer.KEYS, "kb:z"))
+
+
 class LindasLog(unittest.TestCase):
 	"""What VisionClaw answers from Linda's log, in the words Linda writes (core.py, linda.py, linuxPlatform/sessionClient.py)."""
 	START = """INFO - __main__ (10:00:01.000) - MainThread (12):

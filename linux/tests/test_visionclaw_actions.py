@@ -98,14 +98,10 @@ def test_aProgram(session, tmp_path):
 	worked, said = session.does("set_control", "set the ink colour to purple")
 	assert notebook()["colour"] == "Green" and "purple" in said, said
 	worked, said = session.does("go_to_control", "go to the ink colour box")
-	where = session.run("""
-		import api
-		one, result = api.getFocusObject(), []
-		while one is not None and len(result) < 4:
-			result.append([one.role.name, one.name])
-			one = one.parent
-	""")
-	assert worked and ["COMBOBOX", "Ink colour"] in where, (said, where)
+	assert worked and "It shows Green" in said, said
+	# The keyboard is really there: the arrow keys choose, as VisionClaw said.
+	session.desktop.press("Down")
+	_until(lambda: notebook()["colour"] == "Blue", f"The box does not have the keyboard: {notebook()}", session)
 	worked, said = session.does("set_control", "turn on wide margins")
 	assert worked and "on the page Layout" in said and notebook()["margins"], said
 

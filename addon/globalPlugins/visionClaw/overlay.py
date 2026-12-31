@@ -472,6 +472,8 @@ class OverlayDocument(recogUi.RefreshableRecogResultNVDAObject):
 
 	# Translators: Name of the overlay document.
 	name = _("VisionClaw overlay")
+	# For Linda: the overlay's keys are kept from the program, as NVDA keeps every key that has a script (onlinux/heldkeys.py).
+	keepsGesturesFromApplication = True
 
 	def __init__(self, plugin=None, restoreText=None, **kwargs):
 		self._plugin = plugin

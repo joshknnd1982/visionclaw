@@ -23,7 +23,7 @@ from .vclog import log
 
 import addonHandler
 
-from .claw import dragcontrol, gamepad, match, microaddons, pointer
+from .claw import dragcontrol, gamepad, host, match, microaddons, pointer
 from .claw import safewrite
 from .addoninstall import Installer
 
@@ -100,6 +100,7 @@ class Helpers:
 		with self._lock:
 			self._bindings.setdefault(app, {})[keyId] = {"key": key, "action": action, "item": item}
 			self._save()
+		self._keysChanged()
 
 	def _onDisk(self):
 		"""The helpers as the file holds them, read again from the disk; None where it cannot be read."""
@@ -133,9 +134,22 @@ class Helpers:
 		with self._lock:
 			self._bindings.setdefault(app, {})[keyId] = dict(binding)
 			self._save()
+		self._keysChanged()
 
 	def binding(self, app, keyId):
 		return self._bindings.get(app, {}).get(keyId) or {}
+
+	def hasKeys(self):
+		return bool(self._bindings)
+
+	def keysOf(self, app):
+		"""The keys of a program's helpers, as NVDA spells them."""
+		return list(self._bindings.get(app) or ())
+
+	def _keysChanged(self):
+		if host.LINUX:
+			from .onlinux import heldkeys
+			wx.CallAfter(heldkeys.changed, self._plugin)
 
 	def patch(self, app, keyId, values):
 		"""Change what is kept of a helper, if it is still there."""
@@ -533,6 +547,7 @@ class Helpers:
 						if not bindings:
 							del self._bindings[app]
 						self._save()
+						self._keysChanged()
 						return True
 		return False
 

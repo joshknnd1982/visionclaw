@@ -1643,7 +1643,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# An app helper's hotkey works only in its own program, and only if nothing else uses the key.
 		# In pointer mode the arrow keys and a few others work the mouse pointer.
 		# While a dial or slider is held, the arrow keys work it.
-		return (super().getScript(gesture) or self.controlKeys.scriptFor(gesture) or self.pointerMode.scriptFor(gesture)
+		script = super().getScript(gesture)
+		if script is not None and host.LINUX:
+			from .onlinux import heldkeys
+			script = None if heldkeys.isMark(script) else script
+		return (script or self.controlKeys.scriptFor(gesture) or self.pointerMode.scriptFor(gesture)
 			or self.helpers.scriptFor(gesture))
 
 	def clawAsk(self, question, choices):
@@ -3185,6 +3189,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		nextHandler()
 		self._focusGeneration += 1
+		self._helperKeys()
 		# Accessibility trouble is looked for where the user stays a moment, and help offered (helpoffer.py).
 		helpOffers = getattr(self, "helpOffers", None)
 		if helpOffers is not None:
@@ -3209,10 +3214,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._isQuiet(obj):
 			return
 		nextHandler()
+		self._helperKeys()
 		follower = getattr(self, "programFollower", None)
 		if follower is not None and self._hasData:
 			# Never lets an error reach NVDA (Follower.foreground).
 			follower.foreground(obj)
+
+	def _helperKeys(self):
+		"""Another program may be in front, with hotkeys of its own helpers: Linda has to be told of them (onlinux/heldkeys.py)."""
+		if host.LINUX:
+			from .onlinux import heldkeys
+			heldkeys.changed(self)
 
 	def _isQuiet(self, obj):
 		"""True for focus changes caused by fetching a WinZapp photo: the viewer it opens, which is hidden at once, and
