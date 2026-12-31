@@ -49,7 +49,7 @@ let
       owner = "prabanta-dev";
       repo = "janas";
       tag = "v${finalAttrs.version}";
-      hash = lib.fakeHash;
+      hash = "sha256-wNWVv/x1nyZBb6JTYkWwJ+PTGTulSDd04rJmcqQ3cr4=";
     };
     nativeBuildInputs = [
       glslang

@@ -9,6 +9,7 @@
 
 import array
 import glob
+import importlib
 import os
 import struct
 import threading
@@ -37,12 +38,15 @@ _USUAL_AXES = (_LX, _LY, _Z, _RX, _RY, _RZ, _HAT_X, _HAT_Y)
 _BY_PLACE = ("sony", "playstation", "dualsense", "dualshock", "nintendo", "pro controller", "joy-con")
 
 
+def _ioctl(fd, request, data):
+	return importlib.import_module("fcntl").ioctl(fd, request, data, True)  # a module that only Linux has
+
+
 def _ask(fd, number, size):
 	"""One question to the kernel about a controller: the bytes it answers, or None where it has none."""
-	import fcntl
 	answer = array.array("B", bytes(size))
 	try:
-		fcntl.ioctl(fd, 0x80000000 | size << 16 | ord("j") << 8 | number, answer, True)
+		_ioctl(fd, 0x80000000 | size << 16 | ord("j") << 8 | number, answer)
 	except OSError:
 		return None
 	return answer.tobytes()
@@ -184,7 +188,6 @@ def _motors(path):
 def vibrate(path, left, right):
 	"""Turn the two motors on, from 0 to 1 each, or off. Nothing depends on them, and a controller without any is left alone."""
 	global _effect
-	import fcntl
 	with _lock:
 		if _effect is None or _effect[0] != path:
 			if not (left or right):
@@ -197,7 +200,7 @@ def vibrate(path, left, right):
 		try:
 			if on:
 				data = bytearray(struct.pack("=HhHHHHH2xHH28x", _RUMBLE, number, 0, 0, 0, 500, 0, int(left * 65535), int(right * 65535)))
-				fcntl.ioctl(fd, _SEND_EFFECT, data, True)
+				_ioctl(fd, _SEND_EFFECT, data)
 				number = struct.unpack_from("=h", data, 2)[0]
 				_effect = (path, fd, number)
 			if number >= 0:
