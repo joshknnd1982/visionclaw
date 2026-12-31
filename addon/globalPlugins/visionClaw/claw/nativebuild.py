@@ -32,7 +32,10 @@ import os
 import re
 import shutil
 
-from . import debuglog, lastresort, native, prompts
+from . import debuglog, host, lastresort, native, prompts
+
+if host.LINUX:
+	from ..onlinux import deeplook
 
 # The ten links: (its short name, what it does, as the user is told when it begins).
 LINKS = (
@@ -99,7 +102,7 @@ def nameOf(what, taken=()):
 
 
 def looksText(what):
-	return f"it looks at one window through UI Automation and reports the elements that fit what you asked for: {what}"
+	return f"it looks at one window through {'AT-SPI' if host.LINUX else 'UI Automation'} and reports the elements that fit what you asked for: {what}"
 
 
 def pieceQuestion(what, feedback=""):
@@ -222,7 +225,7 @@ def build(request, env):
 			"Say what the helper should report, as in: write a native helper that lists the buttons without a name. "
 			"Nothing was written.")
 		return outcome
-	if not env.helpers.folder or not env.source or not os.path.isfile(os.path.join(env.source, native.FRAME)):
+	if not env.helpers.folder or not env.source or not os.path.isfile(os.path.join(env.source, deeplook.FRAME if host.LINUX else native.FRAME)):
 		outcome.text = "The frame a new helper is built from is not in this copy of VisionClaw, so none can be built. Nothing was written."
 		return outcome
 
@@ -253,11 +256,11 @@ def build(request, env):
 
 	_begin(env, outcome, 3)
 	looks = looksText(what)
-	with open(os.path.join(env.source, native.FRAME), encoding="utf-8") as f:
+	with open(os.path.join(env.source, deeplook.FRAME if host.LINUX else native.FRAME), encoding="utf-8") as f:
 		frame = f.read()
 
 	body, source, feedback, log, asked = "", "", "", "", False
-	exe = os.path.join(work, "frame", name + ".exe")
+	exe = os.path.join(work, "frame", name + native.EXE)
 	try:
 		for round_ in range(1, ROUNDS + 1):
 			outcome.rounds = round_
@@ -287,20 +290,22 @@ def build(request, env):
 				asked = True
 			# A clean folder for every round: the shared headers and the frame with the model's lines.
 			shutil.rmtree(work, ignore_errors=True)
-			shutil.copytree(os.path.join(env.source, "common"), os.path.join(work, "common"))
+			if not host.LINUX:
+				shutil.copytree(os.path.join(env.source, "common"), os.path.join(work, "common"))
 			os.makedirs(os.path.join(work, "frame"))
 			os.makedirs(os.path.join(work, "obj"))
 			main = os.path.join(work, "frame", "main.cpp")
 			with open(main, "w", encoding="utf-8", newline="\n") as f:
 				f.write(source)
-			done = env.run(chain.cl, native.compileArguments(chain, main, exe, os.path.join(work, "obj")), cwd=work, timeout=COMPILE_SECONDS)
+			arguments = deeplook.compileArguments(main, exe) if host.LINUX else native.compileArguments(chain, main, exe, os.path.join(work, "obj"))
+			done = env.run(chain.cl, arguments, cwd=work, timeout=COMPILE_SECONDS)
 			env.check()
 			said = str(getattr(done, "out", "") or "") + "\n" + str(getattr(done, "err", "") or "")
 			log += f"Round {round_}: the compiler said:\n{said}\n"
 			if getattr(done, "ended", ""):
 				outcome.text = "The compiler did not finish and was ended. Nothing was built."
 				break
-			errors = native.diagnostics(said)
+			errors = (deeplook if host.LINUX else native).diagnostics(said)
 			if getattr(done, "exit", None) == 0 and not errors and os.path.isfile(exe):
 				break
 			category, sentence, hint, following = native.compilerCategory(errors)
@@ -321,9 +326,13 @@ def build(request, env):
 			return outcome
 
 		_begin(env, outcome, 8)
-		dumped = env.run(chain.dumpbin, ["/nologo", "/imports", exe], cwd=work, timeout=60)
-		imports = native.importsOf(getattr(dumped, "out", ""))
-		problems = native.checkImports(imports)
+		if host.LINUX:
+			imports = deeplook.imports(exe)
+			problems = deeplook.checkImports(imports)
+		else:
+			dumped = env.run(chain.dumpbin, ["/nologo", "/imports", exe], cwd=work, timeout=60)
+			imports = native.importsOf(getattr(dumped, "out", ""))
+			problems = native.checkImports(imports)
 		if problems:
 			outcome.text = (
 				"The program was built, but it uses more of Windows than a helper that only looks may: " + " ".join(problems[:3])
@@ -338,11 +347,11 @@ def build(request, env):
 			return outcome
 		# Kept: the program, its source, what it is, and its own manifest with the SHA-256 that is checked before every run.
 		os.makedirs(kept, exist_ok=True)
-		shutil.copy2(exe, os.path.join(kept, name + ".exe"))
+		shutil.copy2(exe, os.path.join(kept, name + native.EXE))
 		shutil.copy2(os.path.join(work, "frame", "main.cpp"), os.path.join(kept, "main.cpp"))
 		when = env.clock().isoformat()
 		manifest = {"version": 1, "built": when, "toolchain": chain.said(), "helpers": {name: {
-			"file": name + ".exe", "sha256": digest, "size": size, "version": "1.0.0", "looks": looks, "imports": imports}}}
+			"file": name + native.EXE, "sha256": digest, "size": size, "version": "1.0.0", "looks": looks, "imports": imports}}}
 		with open(os.path.join(kept, native.MANIFEST), "w", encoding="utf-8", newline="\n") as f:
 			json.dump(manifest, f, indent=1, ensure_ascii=False, sort_keys=True)
 		with open(os.path.join(kept, "ABOUT.md"), "w", encoding="utf-8", newline="\n") as f:

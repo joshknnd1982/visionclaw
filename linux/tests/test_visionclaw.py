@@ -16,12 +16,12 @@ def session(desktop, tmp_path):
 	return Session(desktop, tmp_path)
 
 
-def _ended(session):
-	"""Linda ends by itself, and nothing in its log or VisionClaw's is an error."""
+def _ended(session, offline=False):
+	"""Linda ends by itself, and nothing in its log or VisionClaw's is an error. offline: VisionClaw was asked to go online, and there is no network here."""
 	session.nvda.process.send_signal(signal.SIGTERM)
 	assert session.nvda.waitForExit(20) == 0, session.nvda.describe()
 	session.nvda.assertClean(logNames=("nvda.log",))
-	assert not re.search(r"Traceback|\bERROR\b", session.log), session.log[-8000:]
+	assert offline or not re.search(r"Traceback|\bERROR\b", session.log), session.log[-8000:]
 
 
 def test_loadsAndEnds(session):
@@ -46,8 +46,9 @@ def test_keysAndWindows(session):
 	desktop.press("Escape")
 	mark = desktop.mark()
 	desktop.press("Insert+alt+u")
-	print(session.heard("package", since=mark))
-	_ended(session)
+	print(session.heard("could not look for a newer version", "Nothing was changed", since=mark))
+	desktop.press("Escape")
+	_ended(session, offline=True)
 
 
 WINDOWS = (
@@ -159,6 +160,9 @@ LOOKS = (
 	("recycle_bin", "", {}),
 	("windows_part", "open the start menu", {}),
 	("ps_run", "run this PowerShell: Get-Process", {}),
+	("ps_abilities", "what can you do with commands", {}),
+	("ps_history", "which commands did you run", {}),
+	("native_info", "which native helpers do you have", {}),
 	("get_ffmpeg", "download ffmpeg", {}),
 	("check_update", "", {}),
 	("tools_info", "which tools did you download", {}),
@@ -172,7 +176,8 @@ LOOKS = (
 
 
 def test_toolsThatLook(session):
-	said = [(name, request or fields, *session.tool(name, request, timeout=150, **fields)) for name, request, fields in LOOKS]
+	# Looking for a newer version goes online, so it asks before.
+	said = [(name, request or fields, *(session.does if name == "check_update" else session.tool)(name, request, timeout=150, **fields)) for name, request, fields in LOOKS]
 	print(session.log[-6000:])
 	for name, _request, _worked, text in said:
 		# Linda's own user guide, and the names of its files, say NVDA.

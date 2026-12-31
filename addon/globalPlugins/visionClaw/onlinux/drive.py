@@ -118,12 +118,22 @@ class Window:
 		return things
 
 	def _name(self, one):
+		"""Its name, or what the label says that is there for it. A toolkit may give either to the field around the one that is typed into."""
+		name = self._named(one)
+		if not name and one.get_role_name() in FIELDS:
+			around = one.get_parent()
+			if around is not None and KINDS.get(around.get_role_name()) not in ("Window", "Pane", "Group") and around.get_child_count() < 4:
+				name = self._named(around)
+		return name
+
+	def _named(self, one):
 		name = one.get_name() or ""
 		if not name:
 			for relation in one.get_relation_set() or ():
 				if relation.get_relation_type() == self.atspi.RelationType.LABELLED_BY and relation.get_n_targets():
-					name = relation.get_target(0).get_name() or ""
-		return name
+					label = relation.get_target(0)
+					name = label.get_name() or self._text(label)
+		return name.strip()
 
 	def _walk(self, one, things, deep, until):
 		if len(things) >= MOST or deep > 25 or time.monotonic() > until:

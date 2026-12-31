@@ -110,8 +110,11 @@ let
     };
   });
   # The Python that runs the programs Goose writes for the user: with GTK, whose
-  # windows a screen reader reads.
-  windowPython = python3.withPackages (packages: [ packages.pygobject3 ]);
+  # windows a screen reader reads. It also runs VisionClaw's own helpers.
+  windowPython = python3.withPackages (packages: [
+    packages.pygobject3
+    packages.xlib
+  ]);
   windowEnvironment = {
     GI_TYPELIB_PATH = lib.makeSearchPathOutput "out" "lib/girepository-1.0" [
       at-spi2-core
@@ -271,9 +274,16 @@ stdenvNoCC.mkDerivation {
     runHook postInstallCheck
   '';
 
-  # What the tests of the programs Goose writes need of it (linux/tests/test_programs.py), without the engines.
+  # What the tests of the programs Goose writes and of the native helpers need of
+  # it (linux/tests/test_programs.py, test_helpers.py), without the engines.
   passthru.paths = writeText "linux-paths.json" (
     builtins.toJSON {
+      looker = {
+        sha256 = builtins.hashFile "sha256" ./addon/globalPlugins/visionClaw/onlinux/looker.py;
+        size = builtins.stringLength (
+          builtins.readFile ./addon/globalPlugins/visionClaw/onlinux/looker.py
+        );
+      };
       package = "Nix";
       inherit programs;
       programPython = pythonFacts;

@@ -345,7 +345,7 @@ class Stage:
 			cancel=cancel, timeout=PAGE_SECONDS, cwd=self.folder, env=self.prover._env(home=False), maxOutput=MAX_REPORT)
 		found = re.search(r"id=\"visionclaw-report\">([A-Za-z0-9+/=]+)<", str(done.out or ""))
 		if not found:
-			debuglog.log("build", f"The page gave no report: the browser ended with {done.exit} {done.ended or ''}.")
+			debuglog.log("build", f"The page gave no report: the browser ended with {done.exit} {done.ended or ''}. {str(done.err or '')[-600:]}")
 			return {"problem": "no report"}
 		return json.loads(base64.b64decode(found.group(1)).decode("utf-8", "replace"))
 

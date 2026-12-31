@@ -1833,7 +1833,7 @@ def build(plugin):
 		if name in guide.OFF_LIMITS:
 			fn = notOwn(fn)
 		if host.LINUX:
-			fn = gate.gated(name, fn)
+			fn = gate.gated(name, fn, plugin, registry, confirm, mustAgree)
 		registry.add(Tool(name, description, guarded(fn, name in mousetools.DIRECT_TOOLS), fields, **options))
 
 	def text(description, **extra):

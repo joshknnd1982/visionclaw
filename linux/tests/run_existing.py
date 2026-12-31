@@ -73,6 +73,10 @@ DIFFERENT = {
 		"You have 0.7.0. It is a download of 31 MB. What is new", "You have 0.7.0. What is new",
 		'"0.7.0").endswith("It is a download of 31 MB.")', '"0.7.0").endswith("You have 0.7.0.")',
 		"On Linux the package brings the new version, so no size of a download is said."),
+	"test_engines.py": (
+		'check("update the engine" in offers.overview({}) and "get FFmpeg for video" in offers.overview({"ffmpeg": False}), "the overview names both")',
+		'check("update the engine" not in offers.overview({}) and "get FFmpeg" not in offers.overview({"ffmpeg": False}), "the overview names neither")',
+		"The engine and FFmpeg come with the package on Linux, so neither is offered as a download."),
 	"test_bestfit.py": (
 		"from visionClaw.claw import bestfit, catalog, janas\n",
 		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n", _ON_WINDOWS),

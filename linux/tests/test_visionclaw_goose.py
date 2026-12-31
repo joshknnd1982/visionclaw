@@ -34,7 +34,7 @@ def test_goose(session):
 		assert worked and "1." in said, said
 		worked, said = session.does("goose_setup", "set up Goose", timeout=2400)
 		assert worked and "Goose is ready" in said, said
-		assert "GOOSE_PROVIDER" in "".join(_settings().values()), _settings()
+		assert "visionclaw-local" in "".join(_settings().values()), _settings()
 		worked, said = session.does("goose_project", "start a coding project called spoken greeting", timeout=120)
 		assert worked, said
 		# Whether two billion numbers write the program well is the model's matter; it is said, and nothing in VisionClaw fails.
@@ -44,6 +44,6 @@ def test_goose(session):
 		assert "fault inside VisionClaw" not in said, said
 		worked, said = session.does("goose_remove", "remove Goose", timeout=120)
 		assert worked and "still here" in said, said
-		assert "GOOSE_PROVIDER" not in "".join(_settings().values()), _settings()
+		assert "visionclaw-local" not in "".join(_settings().values()), _settings()
 	finally:
 		print(session.log[-25000:])

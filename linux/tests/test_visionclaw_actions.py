@@ -155,7 +155,7 @@ def test_commandLine(session):
 def test_volume(desktop, tmp_path):
 	with PulseFixture(tmp_path / "pulse") as pulse:
 		session = Session(desktop, tmp_path, env=pulse.childEnv())
-		said = [session.tool("system_volume", request) for request in (
+		said = [session.does("system_volume", request) for request in (
 			"set the volume of the computer to 40 percent", "what is the volume of the computer", "turn the volume of the computer up", "mute the computer", "unmute the computer")]
 		assert all(worked for worked, _text in said), said
 		assert "40 percent" in said[1][1], said

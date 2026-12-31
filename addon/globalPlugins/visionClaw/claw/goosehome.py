@@ -437,6 +437,11 @@ class Home:
 		self.data()["commands"] = [{"what": what, "ran": list(commands), "day": day}, *kept][:MOST_COMMANDS]
 		self.save()
 
+	def forgetCommands(self, whats=None):
+		"""Take kept commands out by the words they were asked for with, or all of them."""
+		self.data()["commands"] = [] if whats is None else [item for item in self.data().get("commands") or () if isinstance(item, dict) and item.get("what") not in whats]
+		self.save()
+
 	def commands(self):
 		return [item for item in self.data().get("commands") or () if isinstance(item, dict) and item.get("what")]
 

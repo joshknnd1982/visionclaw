@@ -30,9 +30,11 @@ package.__path__ = [os.path.join(ADDON, "globalPlugins", "visionClaw")]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw import builder, prover, psrun  # noqa: E402
-from visionClaw.claw import building, gooserun, host, languages, proving, toolpacks  # noqa: E402
+from visionClaw.claw import building, debuglog, gooserun, host, languages, proving, toolpacks  # noqa: E402
 from visionClaw.onlinux import finished, pyenv  # noqa: E402
 
+LOG = []  # what VisionClaw's log would say, for a test that fails
+debuglog.log = debuglog.detail = lambda area, text, *_more: LOG.append(text)
 WINDOW = '''import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
@@ -206,7 +208,7 @@ class Unseen(unittest.TestCase):
 			fault = stage.comes()
 			self.assertEqual(fault, "")
 			fields = {field.label: field for field in stage.there.fields}
-			self.assertEqual({label: field.kind for label, field in fields.items()}, {"Number": "Edit", "Times": "Spinner", "Loud": "CheckBox"})
+			self.assertEqual({label: field.kind for label, field in fields.items()}, {"Number": "Edit", "Times": "Spinner", "Loud": "CheckBox"}, LOG[-3:])
 			self.assertEqual([button.label for button in stage.there.buttons], ["Double"], "Quit is not pressed")
 			number, times, loud, double = fields["Number"], fields["Times"], fields["Loud"], stage.there.buttons[0]
 			good, bad, more, up = stage.run([
@@ -227,7 +229,7 @@ class Unseen(unittest.TestCase):
 
 	def test_stopping(self):
 		folder, cancel = project("long", long_dot_py=WINDOW), threading.Event()
-		threading.Timer(3, cancel.set).start()
+		threading.Timer(0.5, cancel.set).start()
 		with self.prover as made, self.assertRaises(prover.NotTried):
 			made.stage(folder, languages.PYTHON, "long").comes(cancel)
 		self.nothingLeft()
@@ -243,7 +245,10 @@ class Unseen(unittest.TestCase):
 			"<!DOCTYPE html><html lang='en'><head><title>Twice</title></head><body><label for='n'>Number</label><input id='n'><button onclick=\"document.getElementById('t').textContent = 'Twice is ' + 2 * document.getElementById('n').value\">Double</button><p id='t'></p></body></html>"))
 		with self.prover as made:
 			stage = made.stage(folder, languages.WEB, "page")
-			self.assertEqual(stage.comes(), "")
+			try:
+				self.assertEqual(stage.comes(), "")
+			except prover.NotTried as e:
+				self.fail(f"{e}: {LOG[-3:]}")
 			number, double = stage.there.fields[0], stage.there.buttons[0]
 			good = stage.run([{"steps": [number.step("21"), double.step()], "shows": "42", "by": proving.MODEL}])[0]
 			self.assertTrue(good.right, (good.came, good.fault, good.held))

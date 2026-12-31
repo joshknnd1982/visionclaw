@@ -44,10 +44,11 @@ import json
 import os
 import re
 
-from . import debuglog, hardcase, lastresort
+from . import debuglog, hardcase, host, lastresort
 
 FOLDER = "native"                 # in VisionClaw's data: helpers built on this computer
 MANIFEST = "MANIFEST.json"
+EXE = "" if host.LINUX else ".exe"
 KIND = "native-helper"
 SHIPPED, BUILT = "came with VisionClaw", "built on this computer"
 ON, OFF, REMOVED = "on", "off", "removed"
@@ -538,8 +539,8 @@ def checkManifest(data):
 		if not isinstance(entry, dict):
 			problems.append(f"{name} has no facts.")
 			continue
-		if entry.get("file") != f"{name}.exe":
-			problems.append(f"{name} must be the file {name}.exe.")
+		if entry.get("file") != name + EXE:
+			problems.append(f"{name} must be the file {name}{EXE}.")
 		if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256", ""))):
 			problems.append(f"{name} has no SHA-256.")
 		if not isinstance(entry.get("size"), int) or entry["size"] <= 0:
@@ -735,6 +736,13 @@ class Helpers:
 	def arguments(self, window, nodes=MAX_NODES, depth=MAX_DEPTH, seconds=SECONDS):
 		return ["--hwnd", str(int(window)), "--max-nodes", str(int(nodes)), "--max-depth", str(int(depth)), "--timeout", str(int(seconds))]
 
+	def start(self, name, path, window, nodes, depth, seconds, **options):
+		"""Run a helper on a window. On Linux: onlinux/deeplook.py."""
+		return self.run(path, self.arguments(window, nodes, depth, seconds), **options)
+
+	def check(self, name, path, **options):
+		return self.run(path, ["--selftest"], **options)
+
 	def look(self, name, window, cancel=None, request="", nodes=MAX_NODES, depth=MAX_DEPTH, seconds=SECONDS):
 		"""Run a helper on one window and read what it wrote. Returns a Look; a Look with a problem where it did not
 		work. Raises NativeError where it may not be run at all. The window is a number; nothing else of the request
@@ -742,7 +750,7 @@ class Helpers:
 		if self.run is None:
 			raise NativeError("Nothing can be run here, so the helper was not started.")
 		path = self.locate(name)
-		done = self.run(path, self.arguments(window, nodes, depth, seconds), cancel=cancel, timeout=seconds + GRACE, maxOutput=MAX_OUTPUT)
+		done = self.start(name, path, window, nodes, depth, seconds, cancel=cancel, timeout=seconds + GRACE, maxOutput=MAX_OUTPUT)
 		records = parseLines(getattr(done, "out", ""))
 		look = Look(name, records, exit=getattr(done, "exit", None), seconds=float(getattr(done, "seconds", 0.0) or 0.0))
 		ended = str(getattr(done, "ended", "") or "")
@@ -772,7 +780,7 @@ class Helpers:
 		if self.run is None:
 			return False, "Nothing can be run here."
 		path = self.locate(name)
-		done = self.run(path, ["--selftest"], cancel=cancel, timeout=SECONDS, maxOutput=MAX_OUTPUT)
+		done = self.check(name, path, cancel=cancel, timeout=SECONDS, maxOutput=MAX_OUTPUT)
 		found = [record for record in parseLines(getattr(done, "out", "")) if record.get("kind") == "selftest"]
 		if getattr(done, "exit", None) == 0 and found and found[0].get("ok") is True:
 			return True, "; ".join(str(check) for check in found[0].get("checks") or ())

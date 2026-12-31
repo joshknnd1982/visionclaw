@@ -11,6 +11,7 @@ Linda and writes down what came of them, so that a test can use VisionClaw's too
 import json
 import os
 import shutil
+import tempfile
 import textwrap
 import time
 from pathlib import Path
@@ -159,7 +160,8 @@ class Session:
 		self.count = 0
 		self.folder = tmp_path / "driver"
 		self.folder.mkdir()
-		self.data = Path(data) if data else tmp_path / "data"
+		# In the home folder, as it is for a user: the trash takes files only of the drive it is on itself.
+		self.data = Path(data) if data else Path(tempfile.mkdtemp(prefix=".data-", dir=os.environ["HOME"]))
 		self.data.mkdir(exist_ok=True)
 		config = tmp_path / "config"
 		ownGuiSession.sessionConfig(config)

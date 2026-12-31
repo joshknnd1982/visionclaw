@@ -82,6 +82,9 @@ LOOSE = (
 def isConsole(path):
 	"""Whether a program's file is one for the command line, from its own first bytes: the subsystem of a Windows program (3, the
 	console; Microsoft Learn, "PE Format", read on 2026-12-22)."""
+	if host.LINUX:
+		from ..onlinux import programs
+		return programs.isConsole(path)
 	try:
 		with open(path, "rb") as f:
 			head = f.read(64)

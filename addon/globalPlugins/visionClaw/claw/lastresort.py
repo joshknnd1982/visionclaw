@@ -22,7 +22,7 @@
 import datetime
 import re
 
-from . import errors
+from . import errors, host
 
 # The ladder: what VisionClaw tries when something is hard to use, the simplest first. Each rung: its number, what
 # it is in plain words, and the kinds of request (planner.RECIPES) that count as having tried it.
@@ -64,6 +64,11 @@ HELPERS = (
 	("a11y-probe", "the helper that asks which accessibility interfaces a window answers", (
 		"a11y probe", "a11y-probe", "accessibility probe", "accessibility interfaces", "probe this", "probe the")),
 )
+if host.LINUX:
+	# There is one accessibility interface on Linux, AT-SPI (onlinux/deeplook.py). The words that name each stay understood.
+	HELPERS = tuple((name, {
+		"uia-tree": "the AT-SPI tree helper", "msaa-tree": "the helper that reads states and actions through AT-SPI", "win-controls": "the helper that lists the windows inside a window",
+		"a11y-probe": "the helper that asks whether a window answers AT-SPI"}.get(name, said), words + {"uia-tree": ("at-spi", "atspi")}.get(name, ())) for name, said, words in HELPERS)
 DEFAULT_HELPER = "compare-views"
 
 _NATIVE = r"(?:native|c\s?\+\+|cpp|c plus plus)"

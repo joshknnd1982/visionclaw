@@ -40,7 +40,10 @@ from .claw.catalog import CODER
 from .claw.llm import LLM, MEDIUM
 from .claw.tools import FILE, VERBATIM, ToolError
 
-if not host.LINUX:
+if host.LINUX:
+	from .onlinux import deeplook
+	native.said, native.noteText = deeplook.said, deeplook.noteText
+else:
 	import winreg
 
 addonHandler.initTranslation()
@@ -63,7 +66,7 @@ def helpersFor(plugin):
 	found = getattr(plugin, "native", None)
 	if found is None:
 		from . import tooltools
-		found = plugin.native = native.Helpers(
+		found = plugin.native = (deeplook if host.LINUX else native).Helpers(
 			os.path.join(ADDON_DIR, native.FOLDER), os.path.join(plugin.dataDir, native.FOLDER),
 			store=tooltools.toolsFor(plugin),
 			run=lambda path, arguments, **options: psrun.native(path, arguments, **options))
@@ -83,6 +86,8 @@ def _front():
 	hwnd = int(_safe(lambda: window.windowHandle) or 0)
 	program, title = guidetools.inFront()
 	said = f"the window {title}" + (f" of {program}" if program else "") if title else (f"the window of {program}" if program else "the window in front")
+	if host.LINUX:
+		hwnd = deeplook.front(window)
 	return hwnd, said, program, bool(_safe(guidetools.ownWindow, False)) or ofNvda(program)
 
 
@@ -152,6 +157,8 @@ def offerFor(plugin, task, program):
 
 def _toolchain():
 	"""Where the C++ build tools are, by looking only: vswhere's answer and the registry. (Toolchain or None, why)."""
+	if host.LINUX:
+		return deeplook.toolchain(psrun.native)
 	base = os.environ.get("ProgramFiles(x86)") or r"C:\Program Files (x86)"
 	vswhere = os.path.join(base, native.VSWHERE)
 	installation = ""
@@ -247,8 +254,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			entry, missing = _hardEntry(plugin)
 			lines.append(
 				"VisionClaw can also write a new helper for something these do not cover, as a last resort: say, write a "
-				"native helper that lists what you need. It asks you three times, and it needs Microsoft's C++ build tools "
-				"on this computer and the model for hard cases. "
+				"native helper that lists what you need. It asks you three times, and it needs " + ("a" if host.LINUX else "Microsoft's") + " C++ "
+				+ ("compiler " if host.LINUX else "build tools ") + "on this computer and the model for hard cases. "
 				+ (f"The model for hard cases, {hardcase.name(entry)}, is on this computer." if entry is not None else missing))
 		else:
 			lines.append("Writing new native helpers on this computer is turned off in VisionClaw's settings.")
@@ -304,7 +311,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			run=lambda path, arguments, **options: psrun.native(path, arguments, cancel=getattr(task, "cancel", None), **options),
 			agree=lambda question: plugin.clawAsk(question, [_("Yes, do it"), _("No, leave it")]) == 0,
 			say=lambda said: task.emit("talk", said), check=task.check, helpers=helpers,
-			source=os.path.join(ADDON_DIR, native.FOLDER, native.SOURCE_FOLDER), window=(hwnd, windowSaid))
+			source=deeplook.HERE if host.LINUX else os.path.join(ADDON_DIR, native.FOLDER, native.SOURCE_FOLDER), window=(hwnd, windowSaid))
 		outcome = _job(
 			plugin, task, "writing and building a native helper",
 			"Waiting for the model for hard cases or for the compiler; NVDA+Alt+X stops it",

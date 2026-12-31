@@ -98,6 +98,15 @@ jobs:
           cp "$(readlink -f paths)" /tmp/addon/linux-paths.json
           python=$(python3 -c 'import json; print(json.load(open("/tmp/addon/linux-paths.json"))["programs"]["python3"])')
           "$python" -B linux/tests/test_programs.py /tmp/addon
+      # The small programs that look at a window from outside, and one that is
+      # written and built here, with the compiler of Nix and with another one.
+      - name: Try the native helpers
+        if: always()
+        run: |
+          compiler=$(nix build --impure --no-link --print-out-paths --expr '
+            (import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") { }).gcc.out')
+          python=$(python3 -c 'import json; print(json.load(open("/tmp/addon/linux-paths.json"))["programs"]["python3"])')
+          "$python" -B linux/tests/test_helpers.py /tmp/addon "$compiler/bin/g++" "$(command -v g++)"
 
   # The platform layer and the package's own programs and setup command, on a
   # computer that has never seen the package.

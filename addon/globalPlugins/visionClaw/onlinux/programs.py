@@ -22,6 +22,7 @@ from ..claw import computer, debuglog, host
 OPEN_SECONDS = 15
 MOST_PROGRAMS = 3000
 _CODES = re.compile(r"%(.)")
+_menu = {}
 _VARIABLE = re.compile(r'^\s*XDG_([A-Z]+)_DIR="(.*)"\s*$', re.MULTILINE)
 
 # Places and settings of the desktop: (id, name, kind, what is opened, other words). What is opened is a target of open_():
@@ -161,6 +162,23 @@ def programs(folders=None):
 		words = [_localized(entry, "GenericName"), (entry.get("Name") or "").strip()]
 		found.append((name, path, tuple(dict.fromkeys(word for word in words if word and word != name))))
 	return sorted(found, key=lambda program: program[0].lower())
+
+
+def opensWindow(command):
+	"""Whether a command is that of a program of the applications menu which has a window of its own."""
+	if _menu.get("until", 0) < time.monotonic():
+		_menu["names"] = {next(iter(os.path.basename(part) for part in commandOf(path, entry) if "=" not in part and part != "env"), "") for path, entry in entries().values() if not _yes(entry, "Terminal")}
+		_menu["until"] = time.monotonic() + 60
+	return command in _menu["names"]
+
+
+def isConsole(path):
+	"""Whether a program is one for the command line: it can be run, and the applications menu has no window of its name."""
+	try:
+		with open(path, "rb") as f:
+			return f.read(4)[:2] in (b"\x7fE", b"#!") and os.access(path, os.X_OK) and not opensWindow(os.path.basename(path))
+	except OSError:
+		return False
 
 
 def userFolders():

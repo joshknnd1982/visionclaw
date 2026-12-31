@@ -32,7 +32,7 @@ package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw.claw import computer, engines, errors, gamepad, goose, host, janas, namedpath, planner, tools  # noqa: E402
-from visionClaw.onlinux import child, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+from visionClaw.onlinux import child, commands, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
 def folder():
@@ -297,6 +297,35 @@ class Things(unittest.TestCase):
 			self.assertNotIn(path, listed)
 		for path in listed:
 			self.assertTrue(any(path.startswith(place.path + os.sep) for place in room.places()), path)
+
+	def test_whatPowerShellDoesOnWindows(self):
+		"""Its jobs go to the command line with the user's own words, and the history is that of the commands that worked."""
+		given, asked = [], []
+		tools_ = types.SimpleNamespace(get=lambda name: types.SimpleNamespace(fn=lambda task, asked: given.append((name, asked)) or "done"))
+		task = types.SimpleNamespace(request="how many files are in Downloads")
+		for name in ("ps_look", "ps_do", "ps_write"):
+			self.assertEqual(gate.gated(name, None, None, tools_)(task, asked=""), "done")
+		self.assertEqual(given, [("command_line", task.request)] * 3)
+		with self.assertRaisesRegex(tools.ToolError, "Nothing was run"):
+			gate.gated("ps_run", None)(task, asked="run this PowerShell: Get-Process")
+
+		class Home:
+			kept = [{"what": "how full is the disk", "ran": ["df -h"], "day": "2026-12-31"}, {"what": "my address", "ran": ["ip addr"], "day": "2026-12-30"}]
+
+			def commands(self):
+				return self.kept
+
+			def forgetCommands(self, whats=None):
+				self.kept = [] if whats is None else [item for item in self.kept if item["what"] not in whats]
+		home = Home()
+		self.assertIn("The command was: df -h", commands.historyText(home))
+		self.assertIn("2. On 2026-12-30, for: my address. The command was: ip addr", commands.historyText(home, "list the commands"))
+		commands.forget(home, "forget the last one", asked.append, self.fail)
+		self.assertEqual([item["what"] for item in home.kept], ["my address"])
+		home.kept = home.kept * 2
+		commands.forget(home, "delete all of it", self.fail, asked.append)
+		self.assertFalse(home.kept)
+		self.assertEqual(len(asked), 2)
 
 	def test_controller(self):
 		"""A controller's events as the kernel gives them, through a pipe in its place."""

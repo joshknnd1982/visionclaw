@@ -13,6 +13,7 @@ where the package's own programs are (claw/host.py). The engine, llama.cpp's ser
 and its options; where it lacks an option VisionClaw gives it, nothing is made.
 """
 import argparse
+import hashlib
 import importlib
 import json
 import os
@@ -104,7 +105,10 @@ def make(out, programs, engine="", package="", janas="", python=""):
 		text = f.read()
 	with open(path, "w", encoding="utf-8", newline="\n") as f:
 		f.write(manifest(text))
-	paths = {"programs": dict(sorted(programs.items()))}
+	# Each of the native helpers is run only where it is the one that was packed (onlinux/deeplook.py).
+	with open(os.path.join(out, "globalPlugins", "visionClaw", "onlinux", "looker.py"), "rb") as f:
+		looker = f.read()
+	paths = {"programs": dict(sorted(programs.items())), "looker": {"sha256": hashlib.sha256(looker).hexdigest(), "size": len(looker), "version": "1.0.0"}}
 	if package:
 		paths["package"] = package
 	if engine:
