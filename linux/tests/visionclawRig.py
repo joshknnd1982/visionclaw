@@ -42,8 +42,9 @@ def visionClaw():
 
 def tool(name, request="", **fields):
 	"""(whether it worked, what it said) of one of VisionClaw's tools, called as the orchestrator calls it for a request."""
-	from globalPlugins.visionClaw.claw import task
+	from globalPlugins.visionClaw.claw import host, task
 	registry = visionClaw().orchestrator.registry
+	request = host.asked(request)
 	words = registry.get(name).autoForm(request)
 	words.update(fields)
 	return registry.call(task.Task(request or name), name, words)
@@ -103,6 +104,11 @@ minimumNVDAVersion = 2024.1
 lastTestedNVDAVersion = 2026.3
 platforms = linux
 '''
+
+
+def plain(text):
+	"""Speech as it is compared: Linda's own dictionary parts words such as VisionClaw before they are spoken."""
+	return "".join(str(text).lower().split())
 
 
 class Session:
@@ -172,7 +178,7 @@ class Session:
 		deadline = time.monotonic() + timeout
 		while True:
 			spoken = "\n".join(self.spoken(since))
-			if all(part.lower() in spoken.lower() for part in parts):
+			if all(plain(part) in plain(spoken) for part in parts):
 				return spoken
 			assert self.nvda.process.poll() is None, self.nvda.describe()
 			assert time.monotonic() < deadline, f"not heard within {timeout} s: {parts}\nheard: {spoken}\n{self.log[-5000:]}"

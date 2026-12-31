@@ -15,7 +15,7 @@ import shutil
 import time
 import zipfile
 
-from . import accessible, guides, prompts, reading
+from . import accessible, guides, host, prompts, reading
 from .llm import LLMError, clip, uncut
 from .tools import ToolError
 
@@ -1153,6 +1153,8 @@ class Store:
 			"Written by the VisionClaw add-on with a local AI model. Check it before sharing it.\"\"\"\n"
 			f"author = \"VisionClaw\"\nversion = {version}\nminimumNVDAVersion = {meta.get('minimum') or '2024.1'}\n"
 			f"lastTestedNVDAVersion = {lastTested}\n"
+			# Linda loads only an add-on that says it is for Linux too.
+			+ ("platforms = windows, linux\n" if host.LINUX else "")
 		)
 		os.makedirs(outFolder, exist_ok=True)
 		out = os.path.join(outFolder, ident + ".nvda-addon")

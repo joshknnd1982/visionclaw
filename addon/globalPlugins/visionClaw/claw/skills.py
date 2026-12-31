@@ -57,7 +57,7 @@ import re
 import shutil
 import threading
 
-from . import debuglog, reading, scope as scopeModule
+from . import debuglog, host, reading, scope as scopeModule
 from .llm import CUT, clip
 from .memory import wordList
 
@@ -178,6 +178,12 @@ def logKinds(text):
 	"""The kinds of a skill's log: line, in order, each once, lower case. Unknown kinds are kept, so check() names them."""
 	parts = text if isinstance(text, (list, tuple)) else str(text or "").split(",")
 	return tuple(dict.fromkeys(" ".join(str(part).split()).lower() for part in parts if str(part).strip()))
+
+
+def hereWords(skill):
+	"""What a skill or chain that comes with VisionClaw says, as it is true on this system. The words that call it (when) stay:
+	a request is read the same way everywhere (host.asked)."""
+	skill.name, skill.description, skill.instructions = (host.words(text) for text in (skill.name, skill.description, skill.instructions))
 
 
 class Skill:
@@ -737,6 +743,8 @@ class Skills:
 			try:
 				with open(path, encoding="utf-8") as f:
 					skill = parse(f.read(), name, source, path)
+				if source == OURS:
+					hereWords(skill)
 			except (OSError, UnicodeDecodeError, SkillError) as e:
 				debuglog.error("skills", f"The skill in {path} could not be read", e)
 				continue

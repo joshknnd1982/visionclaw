@@ -7,10 +7,10 @@
 Used by package.nix, and by the tests:
   python linux/make_addon.py OUT --program NAME=PATH ... [--engine PATH]
 
-OUT becomes the add-on's folder: the add-on as it is on Windows, without the programs that are made for Windows (addon/engine
-and addon/native), with "platforms = windows, linux" in its manifest, which Linda needs to load it, and with linux-paths.json,
-which tells VisionClaw where the package's own programs are (claw/host.py). The engine, llama.cpp's server, is started once
-and asked for its version and its options; where it lacks an option VisionClaw gives it, nothing is made.
+OUT becomes the add-on's folder: the add-on as it is on Windows, without what is made for Windows alone (LEFT_OUT), with
+"platforms = windows, linux" in its manifest, which Linda needs to load it, and with linux-paths.json, which tells VisionClaw
+where the package's own programs are (claw/host.py). The engine, llama.cpp's server, is started once and asked for its version
+and its options; where it lacks an option VisionClaw gives it, nothing is made.
 """
 import argparse
 import importlib
@@ -25,7 +25,9 @@ import types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "addon")
 PLUGIN = os.path.join(SOURCE, "globalPlugins", "visionClaw")
-LEFT_OUT = ("engine", "native", "data", "__pycache__")
+# The engine and the helpers are Windows programs, and what appModules/goose.py does for Goose's window is written on NVDA's
+# objects for MSAA and IAccessible2, which Linda has not: Linda reads that window in its own way for Chromium's programs.
+LEFT_OUT = ("engine", "native", "appModules", "data", "__pycache__")
 PLATFORMS = "platforms = windows, linux"
 
 

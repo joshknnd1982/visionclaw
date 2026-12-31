@@ -153,9 +153,12 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	(r"\bWindows'", "the system's"),
 	(r"\bWindows\+", "Super+"),
 	# Not "Windows 11" or "Windows PowerShell", which are names, and not the windows on the screen.
-	(r"\bWindows(?! ?\d| PowerShell| Server| Defender)\b", "the system"),
+	(r"\b([Aa]) Windows (?=setting|part|feature|page|window)", r"\1 system "),
+	(r"(?<!\b[Aa] )(?<![Pp]rogram for )(?<!Git for )\bWindows(?! ?\d| PowerShell| Server| Defender| Forms)\b", "the system"),
 	(r"(?<![A-Za-z0-9_])[Aa]n NVDA(?![A-Za-z0-9_])", "a Linda"),
 	(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_])", "Linda"),
+	# What the models are told first: they know NVDA, and nobody told them of Linda.
+	(r"\bthe Linda screen reader\b", "the screen reader Linda, NVDA for Linux"),
 ))
 _START = re.compile(r"(?:^|(?<=[.!?:] ))the (?=system|trash|file manager|clipboard)")
 
@@ -174,7 +177,7 @@ def named(text):
 # also what people are called, and "write a letter to Linda" stays as it is.
 _READER_WORDS = (r"voice|speech|rate|speed|pitch|volume|settings?|preferences|configuration|config|menu|key|keys|keyboard|commands?|"
 	r"add-?ons?|log|version|user guide|guide|help|manual|documentation|synthesi[sz]er|braille|profiles?|input gestures|gestures|sounds?|"
-	r"punctuation|symbols?|verbosity|focus|browse mode|focus mode|object navigation|review cursor|python console|screen reader|cursor|store")
+	r"audit|punctuation|symbols?|verbosity|focus|browse mode|focus mode|object navigation|review cursor|python console|screen reader|cursor|store")
 _ASKED = re.compile(rf"\bLinda(?=\+|'s?\s+(?:own\s+)?(?:{_READER_WORDS})\b|\s+(?:{_READER_WORDS})\b|\s+(?:say|says|speak|speaks|read|reads|announce|"
 	r"announces|talk|talks|stop|stops)\b)", re.IGNORECASE)
 _OF_READER = re.compile(rf"\b((?:restart|quit|exit|close|update|start|stop|silence|mute)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))|\b((?:{_READER_WORDS})\s+(?:of|in)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))",

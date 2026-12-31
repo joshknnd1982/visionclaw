@@ -6,10 +6,15 @@
 # understood as before; asked for, it says in one or two sentences that this is not there on Linux and what there is in its
 # place, and nothing is tried (nvdatools.build puts gated() around every tool). Never a silent failure.
 
+import functools
+
 from ..claw import host
 from ..claw.tools import ToolError
-from .enginekeeper import OF_SYSTEM
+from . import picture, sound, x11
 
+OF_SYSTEM = (
+	"The engine, llama.cpp's server, comes with the system's packages here, so VisionClaw does not download, update or remove it itself. "
+	"A newer one comes with a newer VisionClaw package or with the system's updates.")
 _PACKAGES = "Programs come from the system's own packages here: in Sona Manager, All Software."
 _POWERSHELL = (
 	"Windows PowerShell, which these jobs are written for, is not on this system. To have something done on the command line, say: on the command "
@@ -53,10 +58,17 @@ def sentence(name):
 
 
 def gated(name, fn):
-	"""The tool's function, or one that says why it is not there."""
+	"""The tool's function, or one that says why it is not there. What the desktop does not give, such as the windows in a
+	Wayland session, a picture of the screen or sound, is told in the sentence it comes with."""
 	said = sentence(name)
 	if not said:
-		return fn
+		@functools.wraps(fn)
+		def here(*arguments, **named):
+			try:
+				return fn(*arguments, **named)
+			except (picture.NoPicture, sound.NoSound, x11.Unavailable) as e:
+				raise ToolError(str(e)) from e
+		return here
 
 	def notThere(*_arguments, **_named):
 		raise ToolError(said)

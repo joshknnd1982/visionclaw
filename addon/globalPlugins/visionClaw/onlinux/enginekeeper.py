@@ -17,10 +17,7 @@ import subprocess
 from ..claw import debuglog, engines, host
 from ..engineupdate import Keeper as _Keeper
 from ..engineupdate import _run
-
-OF_SYSTEM = (
-	"The engine, llama.cpp's server, comes with the system's packages here, so VisionClaw does not download, update or remove it itself. "
-	"A newer one comes with a newer VisionClaw package or with the system's updates.")
+from .gate import OF_SYSTEM
 
 
 def _library(folder):

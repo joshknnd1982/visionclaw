@@ -1874,6 +1874,8 @@ class Chains:
 			try:
 				with open(path, encoding="utf-8") as f:
 					found[name] = parse(f.read(), name, source, path)
+				if source == OURS:
+					skillsModule.hereWords(found[name])
 			except (OSError, UnicodeDecodeError, ChainError) as e:
 				debuglog.error("chain", f"The chain in {path} could not be read", e)
 		return found

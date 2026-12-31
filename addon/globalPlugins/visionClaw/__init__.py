@@ -1125,7 +1125,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			c = conf()
 			settings = {key: c[key] for key in confspec}
 			debuglog.log("start", (
-				f"VisionClaw {_addonVersion()} started in NVDA {_safeText(lambda: buildVersion.version)} on "
+				f"VisionClaw {_addonVersion()} started in {host.words("NVDA")} {_safeText(lambda: buildVersion.version)} on "
 				f"{asktools.systemName()}, Python {sys.version.split()[0]}.\n"
 				f"Settings: {settings}\n"
 				f"Data folder: {DATA_DIR}\n"
@@ -1266,7 +1266,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		host.startfile(path)
 
 	def terminate(self):
-		debuglog.log("start", "VisionClaw is closing with NVDA.")
+		debuglog.log("start", host.words("VisionClaw is closing with NVDA."))
 		self.board.close()
 		self._stopped.set()
 		if getattr(self, "programFollower", None) is not None:

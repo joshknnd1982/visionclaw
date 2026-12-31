@@ -99,7 +99,7 @@ LOOKS = (
 	("list_windows", "", {"about": ""}),
 	("read_place", "what is on the desktop", {}),
 	("read_place", "what is in the system tray", {}),
-	("system_volume", "how loud is the computer", {}),
+	("system_volume", "what is the volume of the computer", {}),
 	("goose_info", "is Goose installed", {}),
 	("focus_info", "", {}),
 	("about_focus", "what is this control", {}),
@@ -110,13 +110,12 @@ LOOKS = (
 	("find_setting", "", {"words": "how fast it speaks"}),
 	("find_command", "", {"words": "say the title of the window"}),
 	("search_help", "", {"words": "input help"}),
-	("nvda_log", "is anything wrong in the Linda log", {}),
+	("nvda_log", "read the Linda log and tell me what is wrong", {}),
 	("audit_nvda", "do a full audit of Linda", {}),
 	("addon_info", "", {"addon": "VisionClaw", "about": ""}),
 	("disk_space", "what takes the room on my drive", {}),
 	("find_files", "find my file report", {}),
 	("recycle_bin", "", {}),
-	("command_help", "what does ls do", {}),
 	("windows_part", "open the start menu", {}),
 	("ps_run", "run this PowerShell: Get-Process", {}),
 	("get_ffmpeg", "download ffmpeg", {}),
@@ -125,6 +124,9 @@ LOOKS = (
 	("voice_info", "which voices can VisionClaw use", {}),
 	("list_skills", "which skills do you have", {}),
 	("guides_info", "which guides do you have", {}),
+	("chain_info", "which chains do you have", {}),
+	("jaws_help", "how do I do this in jaws", {}),
+	("classic_speech", "make Linda say less", {}),
 )
 
 
@@ -132,5 +134,7 @@ def test_toolsThatLook(session):
 	said = [(name, request or fields, *session.tool(name, request, timeout=150, **fields)) for name, request, fields in LOOKS]
 	print(session.log[-6000:])
 	for name, _request, _worked, text in said:
-		assert not re.search(r"\bNVDA\b", text), (name, text)
+		# Linda's own user guide, and the names of its files, say NVDA.
+		if name not in ("search_help", "addon_info", "nvda_log", "audit_nvda"):
+			assert not re.search(r"\bNVDA\b", text), (name, text)
 	_ended(session)

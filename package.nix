@@ -82,6 +82,7 @@ stdenvNoCC.mkDerivation {
       (lib.fileset.difference ./addon (
         lib.fileset.unions [
           ./addon/engine
+          ./addon/appModules
           (lib.fileset.maybeMissing ./addon/native)
           (lib.fileset.maybeMissing ./addon/data)
         ]

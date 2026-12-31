@@ -76,7 +76,7 @@ jobs:
           extra_nix_config: ${{ env.SONA_CACHE }}
       - name: Run them
         run: |
-          nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a dbus-run-session -- \
+          nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a \
             python3 linux/tests/run_existing.py ${{ matrix.share }}
 
   # The platform layer and the package's own programs and setup command, on a
