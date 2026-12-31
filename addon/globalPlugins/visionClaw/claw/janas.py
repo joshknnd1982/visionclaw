@@ -22,7 +22,7 @@ import json
 import os
 import re
 
-from . import engines, enginekinds
+from . import engines, enginekinds, host
 
 NAME = "Janas-LLM"
 REPO = "prabanta-dev/janas"
@@ -40,7 +40,7 @@ CACHE = "cache"
 INFO = engines.INFO
 TESTS = "tests.json"
 OPENS = "opens.json"
-EXE, CHIPS_EXE, FILE_EXE = "janas-server.exe", "vkcheck.exe", "jns_check.exe"
+EXE, CHIPS_EXE, FILE_EXE = ("janas-server", "vkcheck", "jns_check") if host.LINUX else ("janas-server.exe", "vkcheck.exe", "jns_check.exe")
 LICENCE_FILE = "LICENSE"
 # What of the zip is kept, all from its one folder "janas": the server, the program that says whether a graphics chip
 # computes what the processor does, the one that says whether it can open a model file, and the licence. Everything else is
@@ -228,6 +228,18 @@ def record(found, files, flags, tested, today):
 		"engine": NAME, "version": found["version"], "arch": found.get("arch", ""), "source": found.get("url", ""),
 		"zip": found.get("name", ""), "sha256": found.get("sha256", ""), "size": int(found.get("size") or 0),
 		"published": found.get("published", ""), "day": today, "files": files, "flags": sorted(flags), "tested": tested}
+
+
+def packaged(folder, run):
+	"""What package.nix writes of the Janas it built, for linux-paths.json. run(program, option) gives what it prints. Raises ValueError where VisionClaw cannot use it."""
+	exe = os.path.join(folder, EXE)
+	version, helpText = parseVersion(run(exe, "--version")), run(exe, "--help")
+	missing = missingFlags(helpText)
+	if not version:
+		raise ValueError(f"{exe} did not say its version")
+	if missing:
+		raise ValueError(f"{exe} does not know the options VisionClaw starts it with: {', '.join(missing)}")
+	return {"engine": NAME, "version": version, "dir": folder, "flags": sorted(engines.flagsIn(helpText) & set(FLAGS))}
 
 
 def installed(engineRoot):
@@ -504,7 +516,7 @@ def switchedText(engine, model):
 	return f"{model} runs in {named(engine)} from now on. It starts with your next request. Say \"use llama.cpp again\" to go back."
 
 
-NOT_HERE = f"{NAME} is not on this computer. Say \"get the Janas engine\" to download it, after a question. Nothing was changed."
+NOT_HERE = f"{NAME} did not come with this package of VisionClaw, so your models run in llama.cpp. Nothing was changed." if host.LINUX else f"{NAME} is not on this computer. Say \"get the Janas engine\" to download it, after a question. Nothing was changed."
 LEFT = "Your models run in llama.cpp again from the next request on."
 ALREADY_LLAMA = "Your models run in llama.cpp already. Nothing was changed."
 

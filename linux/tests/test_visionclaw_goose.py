@@ -9,14 +9,16 @@ import os
 from pathlib import Path
 
 import pytest
-from visionclawRig import MODEL, Session, getModel
+from visionclawRig import Session, getModel
 
+# One file for both jobs. The smaller models do not get Goose's first small job done: they answer in words and write no file.
+MODEL, CODER, FILE = "qwen3.5-4b", "qwen3.5-4b-coder", "Qwen3.5-4B-Q4_K_M.gguf"
 GOOSE = os.environ.get("VISIONCLAW_TEST_GOOSE", "")
 
 
 @pytest.fixture
 def session(desktop, tmp_path):
-	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"}, env={"VISIONCLAW_GOOSE": GOOSE})
+	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": CODER, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked"}, env={"VISIONCLAW_GOOSE": GOOSE})
 
 
 def _settings():
@@ -26,7 +28,7 @@ def _settings():
 
 def test_goose(session):
 	assert os.access(GOOSE, os.X_OK), f"No Goose at {GOOSE!r}"
-	getModel(session)
+	getModel(session, FILE)
 	try:
 		worked, said = session.tool("goose_info", "is Goose installed")
 		assert worked and "1." in said, said

@@ -85,8 +85,8 @@ def windowParts():
 	window = api.getForegroundObject()
 	found = []
 	for part in window.recursiveDescendants:
-		if part.role in (Role.LIST, Role.EDITABLETEXT, Role.COMBOBOX, Role.TREEVIEW, Role.SLIDER, Role.SPINBUTTON, Role.CHECKBOX, Role.BUTTON) and (
-				State.INVISIBLE not in part.states and State.FOCUSABLE in part.states):
+		if State.INVISIBLE not in part.states and (part.role == Role.COMBOBOX or State.FOCUSABLE in part.states and part.role in (
+				Role.LIST, Role.EDITABLETEXT, Role.TREEVIEW, Role.SLIDER, Role.SPINBUTTON, Role.CHECKBOX, Role.BUTTON)):
 			found.append((controlTypes.Role(part.role).displayString, part.name or "", State.READONLY in part.states))
 	return window.name, found
 
@@ -132,7 +132,7 @@ def plain(text):
 	return "".join(str(text).lower().split())
 
 
-def getModel(session):
+def getModel(session, wanted="Qwen3.5-2B-Q4_K_M.gguf"):
 	"""Download the model of the tests in VisionClaw's own window, where Enter on its button begins it."""
 	mark = session.desktop.mark()
 	session.desktop.press("Insert+alt+m")
@@ -146,7 +146,7 @@ def getModel(session):
 		print(f"=== downloading ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark))[:4000], flush=True)
 	files = sorted(path.name for path in (session.data / "visionclaw" / "models").rglob("*") if path.is_file())
 	print(files)
-	assert "Qwen3.5-2B-Q4_K_M.gguf" in files
+	assert wanted in files
 	session.desktop.press("Escape")
 	time.sleep(1)
 

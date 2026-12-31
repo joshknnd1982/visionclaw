@@ -33,6 +33,9 @@ from .claw import anytool, busy, debuglog, gittool, host, libraries, llm, policy
 from .claw.task import Cancelled, TALK
 from .claw.tools import STATE, VERBATIM, ToolError
 
+if host.LINUX:
+	from .onlinux import archives, nixtools
+
 BUDGETS = (250, 500, 1000)
 
 
@@ -51,7 +54,7 @@ def startUp(plugin):
 	plugin.tools = toolpacks.Tools(
 		os.path.join(plugin.dataDir, toolpacks.FOLDER),
 		run=lambda path, arguments, **options: psrun.native(path, arguments, **options), budget=budget)
-	anytool.Shelf(plugin.tools).tell()
+	anytool.shelf(plugin.tools).tell()
 	# What VisionClaw installed and did not remove, for every request that wants some of it gone (claw/uninstall.py).
 	uninstall.setSource(lambda: uninstall.read(plugin.tools.data()["tools"], libraries.PREFIX, lambda name: (libraries.importOf(name),)))
 	# What a download from GitHub that was cut short left in VisionClaw's own tools folder.
@@ -65,7 +68,7 @@ def gitShelfFor(plugin):
 
 	def fetch(url, limit):
 		return net.fetchText(url, limit=limit, hosts=gittool.HOSTS)
-	return gittool.Shelf(toolsFor(plugin), fetch=fetch, download=net.download, unpack=revtools._unpack)
+	return gittool.Shelf(toolsFor(plugin), fetch=fetch, download=net.download, unpack=archives.unpack if host.LINUX else revtools._unpack)
 
 
 def getGit(plugin, task, wish, request=""):
@@ -113,7 +116,7 @@ def getGit(plugin, task, wish, request=""):
 	worked, told = _job(
 		plugin, task, busy.INSTALL.format(what=facts["name"]), "Downloading it from GitHub",
 		lambda: shelf.install(facts, scrub.request(request), task.cancel))
-	anytool.Shelf(shelf.tools).tell()
+	anytool.shelf(shelf.tools).tell()
 	if not worked:
 		raise ToolError(told)
 	return told
@@ -191,13 +194,16 @@ def getTool(plugin, task, tool, request, closest):
 # --- Any tool the user names, through winget (claw/anytool.py) ---
 
 def shelfFor(plugin):
-	return anytool.Shelf(toolsFor(plugin))
+	return anytool.shelf(toolsFor(plugin))
 
 
 def getAny(plugin, task, name, request="", why="", update=False, guess=False):
 	"""One command-line tool by its name: looked for here, then asked about with what winget says of it, and installed or updated after a yes. why: said first, where a
 	job needs it. guess: only the word install pointed at a tool. Returns (its program's path or None, what is said)."""
 	shelf, tool = shelfFor(plugin), anytool.known(name)
+	if host.LINUX:
+		return nixtools.get(plugin, task, shelf, name, request, why, update, guess, lambda what, work: _job(
+			plugin, task, busy.INSTALL.format(what=what), "Waiting for Nix to download and install it; that can take a few minutes", work))
 	said = tool.name if tool is not None else name
 	path = shelf.find(name, tool)
 	entry = shelf.oursOf(name)
@@ -205,8 +211,6 @@ def getAny(plugin, task, name, request="", why="", update=False, guess=False):
 		return path, anytool.here(said, path)
 	if path and entry is None:
 		return path, anytool.notOurs(said, path)
-	if host.LINUX:
-		raise ToolError(f"{said} is not on this computer. Programs come from the system's own packages here: in Sona Manager, All Software, look for it. Nothing was downloaded.")
 	if not shelf.tools.winget():
 		raise ToolError(anytool.NO_WINGET)
 	task.emit(TALK, anytool.asking(said))
@@ -274,7 +278,7 @@ def removeAny(plugin, task, name, mustAgree):
 		# One that came from a GitHub releases page: its folder in VisionClaw's own tools folder is deleted (claw/gittool.py).
 		mustAgree(fromGit.removeQuestion(own))
 		told = _job(plugin, task, f"removing {own['name']}", "Deleting its folder", lambda: fromGit.remove(own, task.cancel))[1]
-		anytool.Shelf(shelf.tools).tell()
+		anytool.shelf(shelf.tools).tell()
 		return told
 	if entry is None:
 		path, tool = shelf.find(name), anytool.known(name)
@@ -283,7 +287,7 @@ def removeAny(plugin, task, name, mustAgree):
 	if "adb" in (entry.get("commands") or ()) and entry.get("path"):
 		# Its own server would keep the files in use.
 		psrun.native(entry["path"], ["kill-server"], cancel=task.cancel, timeout=15)
-	return _job(plugin, task, f"removing {entry['name']}", "Waiting for winget to uninstall it", lambda: shelf.remove(entry, task.cancel))[1]
+	return _job(plugin, task, f"removing {entry['name']}", "Waiting for Nix to remove it" if host.LINUX else "Waiting for winget to uninstall it", lambda: shelf.remove(entry, task.cancel))[1]
 
 
 def _theirTools(plugin):
@@ -392,6 +396,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				path = shelf.find(name)
 				said.append(f"Yes, {name} is on this computer, at {path}." if path else "No, " + anytool.notHere(name))
 			return " ".join(said)
+		if host.LINUX:
+			return "\n".join((shelf.infoText(), tools.infoText(), gitShelfFor(plugin).infoText(), libraries.Shelf(tools).infoText(), taketools.kitFor(plugin).infoText()))
 		return "\n".join((
 			tools.infoText(asked or getattr(task, "request", "")), shelf.infoText(), gitShelfFor(plugin).infoText(), libraries.Shelf(tools).infoText(), taketools.kitFor(plugin).infoText()))
 
@@ -476,7 +482,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			apart = [name] if name in revtools.CATALOG else [ident for ident in revtools.CATALOG if kit.ours(ident)]
 			for number, ident in enumerate(apart):
 				if kit.ours(ident):
-					mustAgree(f"Remove {revtools.CATALOG[ident]['name']}? VisionClaw downloaded it. Its folder, {revtools.megabytes(revtools.CATALOG[ident]['unpacked'])}, is deleted. You can have it downloaded again any time.")
+					mustAgree(f"Remove {revtools.CATALOG[ident]['name']}? VisionClaw downloaded it. " + ("Nix takes it out of your profile" if host.LINUX else f"Its folder, {revtools.megabytes(revtools.CATALOG[ident]['unpacked'])}, is deleted") + ". You can have it downloaded again any time.")
 				apart[number] = kit.remove(ident)[1]
 			if name in revtools.CATALOG:
 				return " ".join(apart)

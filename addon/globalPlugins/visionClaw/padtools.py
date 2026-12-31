@@ -32,6 +32,9 @@ from .claw import direct, dragcontrol, gamepad, host, pointer, scrolling
 from .claw.tools import VERBATIM
 from .vclog import log
 
+if host.LINUX:
+	from .onlinux import joystick
+
 addonHandler.initTranslation()
 
 ANNOUNCE, QUIET, OFF = "announce", "quiet", "off"
@@ -134,6 +137,8 @@ def _readJoystick(index):
 
 def _read(device):
 	kind, index = device[0], device[1]
+	if kind == gamepad.LINUX:
+		return joystick.read(index)
 	return _readXInput(index) if kind == gamepad.XBOX else _readJoystick(index)
 
 
@@ -141,7 +146,7 @@ def _find(joysticks=True):
 	"""The first connected controller as (kind, index, name), or None. XInput's four places first.
 	joysticks: also ask Windows' older joystick interface, which takes longer to say that nothing is there."""
 	if host.LINUX:
-		return None
+		return joystick.find()
 	for index in range(4):
 		if _readXInput(index) is not None:
 			return (gamepad.XBOX, index, "")
@@ -160,6 +165,9 @@ def _find(joysticks=True):
 def _vibrate(device, left, right):
 	"""Turn a controller's two motors on, from 0 to 1 each, or off. Windows may leave them off for a program
 	that is not in front; nothing depends on them."""
+	if device is not None and device[0] == gamepad.LINUX:
+		joystick.vibrate(device[1], left, right)
+		return
 	if device is None or device[0] != gamepad.XBOX or _xinput() is None:
 		return
 	try:
@@ -199,8 +207,6 @@ class Controller:
 	# --- Noticing a controller ---
 
 	def start(self):
-		if host.LINUX:
-			return  # controller mode reads controllers through Windows (onlinux/gate.py says so)
 		self._thread = threading.Thread(target=self._loop, name="visionClaw-controller", daemon=True)
 		self._thread.start()
 
@@ -209,6 +215,8 @@ class Controller:
 		self._stopped.set()
 		self._release()
 		_vibrate(self.device, 0, 0)
+		if host.LINUX:
+			joystick.close()
 
 	def _loop(self):
 		while not self._stopped.is_set():

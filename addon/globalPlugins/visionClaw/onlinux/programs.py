@@ -13,6 +13,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.parse
 
@@ -222,13 +223,16 @@ def start(command, folder=None):
 
 def _asked(command):
 	"""Run one of the desktop's own openers, which ends when the thing was handed on. Raises OSError with what it said."""
-	try:
-		done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=OPEN_SECONDS, start_new_session=True)
-	except subprocess.TimeoutExpired:
-		return  # it went on running with what it opened, as some openers do
-	if done.returncode != 0:
-		said = " ".join((done.stderr or done.stdout).decode("utf-8", "replace").split())
-		raise OSError(said or f"The desktop did not open it (the answer was {done.returncode}).")
+	# A file and no pipe: the program that was opened keeps what its opener wrote to, and a pipe would end only with it.
+	with tempfile.TemporaryFile() as out:
+		try:
+			done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=out, timeout=OPEN_SECONDS, start_new_session=True)
+		except subprocess.TimeoutExpired:
+			return  # it went on running with what it opened, as some openers do
+		if done.returncode != 0:
+			out.seek(0)
+			said = " ".join(out.read(4000).decode("utf-8", "replace").split())
+			raise OSError(said or f"The desktop did not open it (the answer was {done.returncode}).")
 
 
 def launchEntry(path):

@@ -18,7 +18,7 @@ import shutil
 import stat
 import time
 
-from . import computer
+from . import computer, host
 
 # What a request asks: say what takes the room, delete the leftovers, or both.
 REPORT, CLEAN, BOTH = "report", "clean", "both"
@@ -109,6 +109,9 @@ class Place:
 
 def places(environment=None):
 	"""The fixed places whose old contents may be deleted: temporary files and what programs make or download again."""
+	if host.LINUX:
+		from ..onlinux import room
+		return room.places(environment)
 	environment = environment if environment is not None else os.environ
 	local, home = environment.get("LOCALAPPDATA", ""), environment.get("USERPROFILE", "")
 	if not local or not home:
@@ -478,7 +481,7 @@ def doneText(root, freed, deleted, left, before, after):
 	letter = root[:1].upper()
 	said = f"Deleted {computer.sizeText(freed)}, {computer.many(deleted, 'item')}."
 	if after is not None:
-		said += f" Drive {letter} now has {computer.sizeText(after)} free"
+		said += f" {'The drive' if host.LINUX else f'Drive {letter}'} now has {computer.sizeText(after)} free"
 		said += f", {computer.sizeText(after - before)} more than before." if before is not None and after > before else "."
 	if left:
 		said += f" {computer.many(left, 'item')} could not be deleted, most likely because a program is using them, and were left."

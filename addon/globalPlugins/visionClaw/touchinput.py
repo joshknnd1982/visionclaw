@@ -20,6 +20,9 @@ from ctypes import wintypes
 from .claw import host, touch
 from .vclog import log
 
+if host.LINUX:
+	from .onlinux import fingers as fingers_
+
 _PT_TOUCH, _PT_PEN = 2, 3
 _INRANGE, _INCONTACT, _DOWN, _UPDATE, _UP = 0x00000002, 0x00000004, 0x00010000, 0x00020000, 0x00040000
 DOWN, MOVE, UP = _INRANGE | _INCONTACT | _DOWN, _INRANGE | _INCONTACT | _UPDATE, _UP
@@ -80,8 +83,6 @@ _penTried = False
 
 
 def _user32():
-	if host.LINUX:
-		raise Refused(host.notHere("touching and pen strokes", "Linda has no way to press the screen for you; the mouse works."))
 	return ctypes.WinDLL("user32", use_last_error=True)
 
 
@@ -111,6 +112,12 @@ def _readyTouch():
 
 def _touchFrame(points, flags, pressure):
 	"""Report every finger at once: where each is, and whether they go down, move or come up."""
+	if host.LINUX:
+		try:
+			fingers_.frame(points, flags == DOWN, flags == UP)
+		except (OSError, ValueError) as e:
+			raise Refused(str(e))
+		return
 	_readyTouch()
 	user32 = _user32()
 	contacts = (_POINTER_TOUCH_INFO * len(points))()
@@ -156,11 +163,16 @@ def _pen():
 
 
 def penSupported():
+	if host.LINUX:
+		return True  # the mouse in its place, without the pressure (onlinux/fingers.py)
 	return _pen() is not None
 
 
 def _penFrame(x, y, flags, pressure, eraser=False):
 	"""Report the pen: where it is, whether it goes down, moves or comes up, and how hard it presses."""
+	if host.LINUX:
+		_touchFrame([(x, y)], flags, pressure)
+		return
 	device = _pen()
 	if device is None:
 		raise Refused("This version of Windows gives a program no pen. It needs Windows 10, version 1809, or later.")

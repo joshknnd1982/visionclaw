@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-state = {"text": "", "saved": 0, "loud": False}
+state = {"text": "", "saved": 0, "loud": False, "pid": os.getpid()}
 
 
 def write():

@@ -33,7 +33,7 @@ XINPUT_BITS = {
 # from 1: the left, lower, right and upper of the four, the shoulders, the triggers, the two in the middle,
 # the sticks pressed in. Not every make follows this.
 JOYSTICK_BUTTONS = {1: X, 2: A, 3: B, 4: Y, 5: LB, 6: RB, 7: LT, 8: RT, 9: BACK, 10: START, 11: LS, 12: RS}
-XBOX, OTHER = "xinput", "joystick"
+XBOX, OTHER, LINUX = "xinput", "joystick", "linux"
 
 # Sticks from -1 to 1, to the right and down; triggers from 0 to 1.
 State = collections.namedtuple("State", "buttons lx ly rx ry lt rt")
@@ -257,6 +257,8 @@ def identifier(name):
 def kindText(kind, name=""):
 	if kind == XBOX:
 		return "an Xbox controller, or one that Windows reads the same way"
+	if kind == LINUX:
+		return name or "one that does not say its name"
 	return (
 		"a game controller of another make" + (f" ({name})" if name else "") + ", read through Windows' older joystick "
 		"interface; its buttons are taken to lie as on most such controllers, which may not fit this one")

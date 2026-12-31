@@ -768,7 +768,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# Where a model starts on no choice, the engine in use is named, and an older one here is offered (S5).
 		self.runtime.olderEngine = self.engines.olderName
 		# The Janas-LLM engine, where the user got it (janasupdate.py): which is here, and what of it a stopped download left.
-		self.janas = janasupdate.Keeper(self, DATA_DIR)
+		if host.LINUX:
+			from .onlinux import janaskeeper
+			self.janas = janaskeeper.Keeper(self, DATA_DIR)
+		else:
+			self.janas = janasupdate.Keeper(self, DATA_DIR)
 		try:
 			self.janas.start()
 		except Exception as e:

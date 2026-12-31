@@ -23,7 +23,7 @@ import glob
 import os
 import re
 
-from . import goose, languages, psalike, revtools, toolpacks
+from . import goose, host, languages, psalike, revtools, toolpacks
 
 SHOW_SECONDS, INSTALL_SECONDS, REMOVE_SECONDS = 90, 1800, 300
 YES, UPDATE, NO = "Yes, install it", "Yes, update it", "No"
@@ -408,7 +408,8 @@ def newest(name, version):
 
 
 def notOurs(name, path):
-	return f"{name} is on this computer, at {path}, but VisionClaw did not install it, so VisionClaw does not change it. To update or remove it yourself: Windows Settings, Apps, Installed apps."
+	return f"{name} is on this computer, at {path}, but VisionClaw did not install it, so VisionClaw does not change it. " + (
+		"What the system brought is updated with the system; what you installed yourself is in Sona Manager." if host.LINUX else "To update or remove it yourself: Windows Settings, Apps, Installed apps.")
 
 
 def needs(name):
@@ -606,3 +607,11 @@ class Shelf:
 			lines.append("VisionClaw can install these when you ask, each after a question: " + "; ".join(f"{tool.commands[0]}, to {tool.what}" for tool in free) + ".")
 		lines.append("Any other command-line tool that winget has can be installed too: say install, the words command line tool, and its name. Such a tool was not checked by VisionClaw's makers, and the question says so.")
 		return "\n".join(lines)
+
+
+def shelf(tools):
+	"""The shelf of this computer: winget's, and on Linux that of Nix."""
+	if host.LINUX:
+		from ..onlinux import nixtools
+		return nixtools.Shelf(tools)
+	return Shelf(tools)

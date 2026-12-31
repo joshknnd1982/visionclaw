@@ -60,6 +60,10 @@ class UpdateDialog(wx.Dialog):
 		no = wx.Button(self, wx.ID_NO, label=_("&Not now"))
 		buttons.Add(yes)
 		buttons.Add(no, flag=wx.LEFT, border=10)
+		if host.LINUX:
+			# Read here, and not downloaded: the package VisionClaw came with brings it.
+			yes.Hide()
+			no.SetLabel(_("&Close"))
 		main.Add(buttons, flag=wx.ALL | wx.ALIGN_RIGHT, border=10)
 		self.SetSizerAndFit(main)
 		self.SetEscapeId(wx.ID_NO)
@@ -75,7 +79,7 @@ class UpdateDialog(wx.Dialog):
 
 def askDownload(found, current):
 	"""Show what is new in a newer version and ask whether to download it. True for yes. Main thread."""
-	dialog = UpdateDialog(gui.mainFrame, updates.offerText(found, current))
+	dialog = UpdateDialog(gui.mainFrame, updates.packageText(found, current) if host.LINUX else updates.offerText(found, current))
 	gui.mainFrame.prePopup()
 	try:
 		log.info(f"VisionClaw: offered version {found['version']} in the update window")
@@ -145,11 +149,6 @@ class Updater:
 		"""Look for a newer version in the background, then tell the user and offer it. asked: the user asked
 		for this now; if not, nothing is said unless there is a newer version. Main thread."""
 		if self._busy or globalVars.appArgs.secure:
-			return
-		if host.LINUX:
-			if asked:
-				from .onlinux import gate
-				ui.message(gate.sentence("check_update"))
 			return
 		self._busy = True
 		if asked:
@@ -263,6 +262,8 @@ def register(plugin, add, text):
 		from . import clawui
 		if not clawui._fromWorker(lambda: askDownload(found, current), task.cancel):
 			task.check()
+			if host.LINUX:
+				return f"{available} {updates.PACKAGE}"
 			return f"{available} You said not now, so nothing was downloaded. Press NVDA+Alt+U whenever you want it."
 		try:
 			path = plugin.updater.download(found)

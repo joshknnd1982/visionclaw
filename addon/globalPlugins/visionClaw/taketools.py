@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from . import chatfiles, computertools, goosebridge, goosetools, languagetools, net, psrun, tooltools
-from .claw import accessible, busy, debuglog, goose, languages, llm, prompts, reading, revtools, takeapart
+from .claw import accessible, busy, debuglog, goose, host, languages, llm, prompts, reading, revtools, takeapart
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, ToolError, notChosen
 
@@ -31,7 +31,11 @@ GHIDRA_MEMORY = "3G"
 
 def kitFor(plugin):
 	if getattr(plugin, "revtools", None) is None:
-		plugin.revtools = revtools.Kit(
+		if host.LINUX:
+			from .onlinux.nixtools import Kit
+		else:
+			Kit = revtools.Kit
+		plugin.revtools = Kit(
 			os.path.join(plugin.dataDir, revtools.FOLDER), tooltools.toolsFor(plugin),
 			lambda path, arguments, **options: psrun.native(path, arguments, **options), net.download)
 	return plugin.revtools

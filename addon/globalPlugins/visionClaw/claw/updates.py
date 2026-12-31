@@ -11,6 +11,7 @@
 
 import re
 
+from . import host
 from .catalog import versionTuple
 
 REPO = "joshknnd1982/visionclaw"
@@ -123,7 +124,7 @@ def due(mode, lastChecked, now):
 def availableText(found, current):
 	"""The sentence that says a newer version exists."""
 	megabytes = max(1, round(found["size"] / 2 ** 20))
-	text = f"VisionClaw {found['version']} is available. You have {current}. It is a download of {megabytes} MB."
+	text = f"VisionClaw {found['version']} is available. You have {current}." + ("" if host.LINUX else f" It is a download of {megabytes} MB.")
 	if found["notes"]:
 		text += f" What is new: {found['notes']}"
 	return text
@@ -146,6 +147,18 @@ def offerText(found, current):
 		"When the file is here and checked, NVDA asks whether to install it, and restarts after that.",
 	]
 	return "\n".join(lines)
+
+
+# On Linux VisionClaw is a package of the system: a file for NVDA would be replaced by the package at its next update.
+PACKAGE = (
+	"VisionClaw came as a package of this system here, so nothing is downloaded: the new version comes when the system or the package is updated. Then run "
+	"visionclaw-linda-setup once more, if you set VisionClaw up with it.")
+
+
+def packageText(found, current):
+	"""offerText, where VisionClaw came as a package of the system."""
+	lines = [f"VisionClaw {found['version']} is available. You have {current}.", PACKAGE, "", f"What is new in VisionClaw {found['version']}:"]
+	return "\n".join(lines + (found.get("whatsNew") or found.get("notes") or "The release does not say what is new.").splitlines())
 
 
 def newestText(current):

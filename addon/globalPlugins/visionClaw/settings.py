@@ -457,8 +457,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 			_("After a file is attached to the VisionClaw chat, say what you can ask about it"), "chatSuggest")
 		if host.LINUX:
 			# What is there only on Windows: shown, and not to be changed (onlinux/gate.py says why where it is asked for).
-			for control in (self.psAsk, self.psRounds, self.psTimeout, self.psStall, self.nativeBuild, self.gooseTests, self.toolsBudget, self.controller,
-					self.updateCheck, self.engineCheck, self.engineKind):
+			for control in (self.psAsk, self.psRounds, self.psTimeout, self.psStall, self.nativeBuild, self.gooseTests, self.engineCheck):
 				control.Disable()
 
 	def _openSkillsFolder(self):

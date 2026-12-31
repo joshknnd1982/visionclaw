@@ -269,6 +269,8 @@ def checkEntry(entry):
 def packOf(name):
 	"""The catalog entry that has a tool of this name, or whose own name it is, or None."""
 	low = psalike._bare(name)
+	if host.LINUX:
+		return None  # a program for Windows, with what every Linux has; any tool comes through Nix (onlinux/nixtools.py)
 	for entry in CATALOG:
 		if low in entry["tools"] or low in (entry["short"].lower(), entry["id"], entry["source"].lower(), entry["name"].lower()):
 			return entry
@@ -479,6 +481,10 @@ class Tools:
 			return None
 		if low in self._found:
 			return self._found[low]
+		if host.LINUX:
+			path = host.program(low)
+			self._found[low] = Found(path, "path") if path else None
+			return self._found[low]
 		found = None
 		for entry in CATALOG:
 			if low in entry["tools"] and self.present(entry):
@@ -550,7 +556,7 @@ class Tools:
 		entry = packOf(low)
 		parts = []
 		if low in COMMANDS:
-			parts.append(f"{low} {COMMANDS[low][1]}. It is one of the {len(entry['tools'])} tools of {entry['name']}.")
+			parts.append(f"{low} {COMMANDS[low][1]}." + (f" It is one of the {len(entry['tools'])} tools of {entry['name']}." if entry else ""))
 		else:
 			_own, family = psalike.familyOf(low)
 			if family is not None:
@@ -579,6 +585,9 @@ class Tools:
 	def infoText(self, request=""):
 		"""What VisionClaw downloaded or installed, how much room it takes, when each was last used, what was here
 		already, and what it can download. The whole list, said by plain code."""
+		if host.LINUX:
+			held = self.system.folderSize(self.folder) if self.folder and self.system.isDir(self.folder) else 0
+			return f"VisionClaw's own tools folder holds {megabytes(held)} of the {int(self.budget())} MB it may hold."
 		lines = []
 		ours = [entry for entry in CATALOG if self.ours(entry)]
 		others = [entry for entry in CATALOG if self.present(entry) and not self.ours(entry)]

@@ -83,7 +83,7 @@ class ToolsDialog(wx.Dialog):
 		try:
 			if tools is not None:
 				tools.forget()
-				text = tools.infoText() + "\n" + anytool.Shelf(tools).infoText() + "\n" + gittool.Shelf(tools).infoText()
+				text = tools.infoText() + "\n" + anytool.shelf(tools).infoText() + "\n" + gittool.Shelf(tools).infoText()
 		except Exception as e:
 			debuglog.error("tools", "The list of tools could not be made", e)
 			text = ""
@@ -96,7 +96,7 @@ class ToolsDialog(wx.Dialog):
 			"installed, choose it in the list below and press Remove, or say remove and its name; it asks first.")
 		self.text.SetValue(text)
 		try:
-			self._entries = [entry for entry in toolpacks.CATALOG if tools is not None and tools.ours(entry)] + (anytool.Shelf(tools).ours() + gittool.Shelf(tools).ours() if tools is not None else [])
+			self._entries = [entry for entry in toolpacks.CATALOG if tools is not None and tools.ours(entry)] + (anytool.shelf(tools).ours() + gittool.Shelf(tools).ours() if tools is not None else [])
 		except Exception as e:
 			debuglog.error("tools", "Which tools VisionClaw installed could not be read", e)
 			self._entries = []
@@ -115,7 +115,7 @@ class ToolsDialog(wx.Dialog):
 			return
 		entry = self._entries[at]
 		if str(entry.get("id") or "").startswith(anytool.PREFIX):
-			tools = anytool.Shelf(tools)  # one of winget's tools, and no pack of the catalog
+			tools = anytool.shelf(tools)  # one of winget's tools, and no pack of the catalog
 		elif str(entry.get("id") or "").startswith(gittool.PREFIX):
 			tools = gittool.Shelf(tools)  # one from a GitHub releases page: its folder is deleted, and nothing goes online
 		# Translators: Title of the question before a tool VisionClaw installed is removed.

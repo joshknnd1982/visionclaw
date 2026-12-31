@@ -103,6 +103,25 @@ jobs:
           "$package/bin/visionclaw-linda-setup"
           nix-store --gc --print-roots | grep -F visionclaw/nix-package
 
+  # Command-line tools through Nix, and from GitHub, with the real ones.
+  nixTools:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - uses: actions/download-artifact@v4
+        with:
+          name: nix-package
+          path: package
+      - name: Bring the package in, and have it install and remove tools
+        run: |
+          xz -dc package/*.nix-closure.xz | sudo "$(command -v nix-store)" --import > /dev/null
+          package=$(cat package/*.store-path.txt)
+          python=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["programs"]["python3"])' "$package/share/linda/addons/visionClaw/linux-paths.json")
+          "$python" linux/tests/test_nix.py "$package"
+
   linda:
     needs: build
     runs-on: ubuntu-24.04

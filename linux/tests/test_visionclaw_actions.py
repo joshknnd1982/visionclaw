@@ -5,8 +5,10 @@
 """What VisionClaw does for its user in a real Linda, without a model: opening a program, typing, clicking, keys, windows,
 settings, files and the volume. Each question before a change is heard and answered with the keyboard, and what came of it
 is read from the program, the settings or the disk, not from what VisionClaw says."""
+import contextlib
 import json
 import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -26,7 +28,11 @@ def session(desktop, tmp_path):
 	programs.mkdir(parents=True)
 	(programs / "notebook.desktop").write_text(
 		f"[Desktop Entry]\nType=Application\nName={NOTEBOOK}\nExec={sys.executable} {HERE / 'notebook.py'} {tmp_path / 'notebook.json'}\n", encoding="utf-8")
-	return Session(desktop, tmp_path)
+	yield Session(desktop, tmp_path)
+	# A program VisionClaw opened goes on when Linda ends, as it should; the next test begins without it.
+	if (tmp_path / "notebook.json").exists():
+		with contextlib.suppress(ProcessLookupError):
+			os.kill(json.loads((tmp_path / "notebook.json").read_text(encoding="utf-8"))["pid"], signal.SIGKILL)
 
 
 def _until(check, what, session, seconds=15):
@@ -46,9 +52,11 @@ def _setting(session, section, name):
 
 
 def _open(session):
+	started = time.monotonic()
 	worked, said = session.does("open_thing", "open the quarterly notebook", first=("find_thing",), thing="")
 	assert worked and NOTEBOOK in said, said
 	_until(lambda: NOTEBOOK in desktopSession.activeTopLevelNames(), "The program is not in front", session)
+	assert time.monotonic() - started < 14, "Opening a program took too long"
 
 
 def test_aProgram(session, tmp_path):

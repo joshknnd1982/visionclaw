@@ -11,6 +11,7 @@ STORE_PATH is what package.nix built. The add-on that is tested is the one in it
 import gettext
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -30,8 +31,8 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
-from visionClaw.claw import computer, engines, errors, goose, host, namedpath, planner, tools  # noqa: E402
-from visionClaw.onlinux import child, facts, gate, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+from visionClaw.claw import computer, engines, errors, gamepad, goose, host, janas, namedpath, planner, tools  # noqa: E402
+from visionClaw.onlinux import child, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
 def folder():
@@ -79,6 +80,17 @@ class Package(unittest.TestCase):
 		helpText = subprocess.run([known["program"], "--help"], capture_output=True, text=True, timeout=60)
 		self.assertEqual(engines.missingFlags(helpText.stdout + helpText.stderr), [])
 		self.assertEqual(sorted(engines.flagsIn(helpText.stdout + helpText.stderr) & set(engines.RECORDED)), known["flags"])
+
+	def test_janasIsInThePackage(self):
+		"""The second engine: its three programs start, and it knows the options VisionClaw gives it."""
+		found = host.paths()["janas"]
+		self.assertEqual(janas.missingFlags(subprocess.run([os.path.join(found["dir"], janas.EXE), "--help"], capture_output=True, text=True).stdout), [])
+		self.assertTrue(found["version"])
+		chip = subprocess.run([os.path.join(found["dir"], janas.CHIPS_EXE)], capture_output=True, text=True, timeout=300)
+		print("the check of the graphics chip:", chip.returncode, (chip.stdout + chip.stderr)[-600:])
+		self.assertGreaterEqual(chip.returncode, 0, "it crashed")
+		opens = subprocess.run([os.path.join(found["dir"], janas.FILE_EXE), os.path.join(BASE, "none.gguf")], capture_output=True, text=True, timeout=60)
+		self.assertGreater(opens.returncode, 0, "there is no such model")
 
 	def test_vulkanIsInTheEngine(self):
 		beside = os.path.dirname(os.path.realpath(host.program("llama-server")))
@@ -265,6 +277,44 @@ class Things(unittest.TestCase):
 		print(said)
 		self.assertIn("The largest things in it", said)
 		self.assertIn("folder Videos", said)
+
+	def test_whatMayBeDeleted(self):
+		"""Old files in the fixed places, and nothing that is new, in use, a way programs talk, or a link to somewhere else."""
+		cache = os.path.join(os.environ["XDG_CACHE_HOME"], "thumbnails", "normal")
+		old = time.time() - 30 * 86400
+		paths = {name: write(os.path.join(cache, name), "x" * 5000) for name in ("old.png", "new.png", "open.png")}
+		kept = write(os.path.join(folder(), "mine.txt"), "x" * 5000)
+		os.symlink(kept, os.path.join(cache, "link.png"))
+		os.mkfifo(os.path.join(cache, "pipe"))
+		for name in ("old.png", "open.png", "pipe"):
+			os.utime(os.path.join(cache, name), (old, old))
+		os.utime(kept, (old, old))
+		with open(paths["open.png"], "rb"):
+			found = room.leftovers(room.places(), os.environ["HOME"])
+		listed = [path for group in found for path, _size in group.items]
+		self.assertIn(paths["old.png"], listed)
+		for path in (paths["new.png"], paths["open.png"], kept, os.path.join(cache, "link.png"), os.path.join(cache, "pipe")):
+			self.assertNotIn(path, listed)
+		for path in listed:
+			self.assertTrue(any(path.startswith(place.path + os.sep) for place in room.places()), path)
+
+	def test_controller(self):
+		"""A controller's events as the kernel gives them, through a pipe in its place."""
+		path = os.path.join(folder(), "js0")
+		os.mkfifo(path)
+		pad = joystick.Pad(path)
+		self.addCleanup(pad.close)
+
+		def moves(*events):
+			with open(path, "wb") as f:
+				f.write(b"".join(struct.pack("=IhBB", 1, value, kind, number) for value, kind, number in events))
+			return pad.read()
+		self.assertEqual(pad.read().buttons, frozenset())
+		now = moves((1, 1 | 0x80, 0), (1, 1, 3), (32767, 2, 0), (-32767, 2, 1), (-32767, 2, 2), (32767, 2, 5), (-32767, 2, 7))
+		self.assertEqual(now.buttons, {gamepad.A, gamepad.Y, gamepad.UP})
+		self.assertEqual((round(now.lx), round(now.ly), round(now.lt), round(now.rt)), (1, -1, 0, 1))
+		self.assertEqual(moves((0, 1, 0), (0, 1, 3), (0, 2, 7), (0, 2, 0)).buttons, frozenset())
+		self.assertIsNone(joystick.find(), "there is no controller on this computer")
 
 	def test_spelling(self):
 		self.assertEqual(speller.realWords(["house", "hause", "colour", "color"]), {"house": True, "hause": False, "colour": True, "color": True})

@@ -15,9 +15,12 @@ import time
 import addonHandler
 
 from . import mousetools, touchinput
-from .claw import pointer, scrolling, touch
+from .claw import host, pointer, scrolling, touch
 from .claw.tools import PICTURE, ToolError
 from .vclog import log
+
+if host.LINUX:
+	from .onlinux import fingers
 
 addonHandler.initTranslation()
 
@@ -79,11 +82,19 @@ def register(add, plugin, text, confirm, mustAgree, shared):
 		point, name, box = shared.placeFor(task, words)
 		scale = mousetools._onMain(lambda: mousetools.scaleAt(*point))
 		app = mousetools._onMain(mousetools.appNow)
-		stand = touch.instead(gesture)
+		stand = touch.instead(dict(gesture, fingers=2) if host.LINUX and gesture["kind"] == touch.SWIPE and gesture["fingers"] == 1 else gesture)
 		kept = dict(plugin.appWays.get(app, "touch") or {})
 		# Translators: Asked before VisionClaw touches the screen as fingers would. {gesture} is what, {name} where.
 		ask(_("Touch the screen for you: {gesture}, on {name}?").format(gesture=gesture["text"], name=name), nvdaTouchOn())
 		before = shared.look(box)
+		if host.LINUX and stand is not None:
+			# Several fingers cannot be put on the screen here (onlinux/fingers.py), and one that is moved over a page would mark its text: the wheel at once.
+			moved = wheelInstead(task, stand, box, point)
+			task.items = None
+			return (
+				f"Linux lets no program touch the screen, so VisionClaw used {touch.insteadText(stand)}, in place of {gesture['text']}, on {name}. "
+				+ ("What the window shows changed." if moved else "Nothing VisionClaw can see changed."))
+		old = mousetools.position() if host.LINUX else None
 		refused = ""
 		if kept.get(gesture["kind"]) == WHEEL and stand is not None:
 			# Touch did nothing in this program before and the wheel did: the wheel at once.
@@ -100,11 +111,14 @@ def register(add, plugin, text, confirm, mustAgree, shared):
 		except touchinput.Refused as e:
 			refused = str(e)
 			log.debugWarning(f"VisionClaw: the touch was refused: {refused}")
+		finally:
+			if old:
+				mousetools.moveTo(*old)
 		task.check()
 		time.sleep(_SETTLE)
 		after = shared.look(box) if before is not None else None
 		task.items = None  # the window has probably changed
-		did = f"Touched the screen as fingers would: {gesture['text']}, on {name}."
+		did = f"{'Did it with the mouse, as one finger would' if host.LINUX else 'Touched the screen as fingers would'}: {gesture['text']}, on {name}."
 		if not refused:
 			result = changed(before, after)
 			if result is None:
@@ -150,24 +164,31 @@ def register(add, plugin, text, confirm, mustAgree, shared):
 				"to draw, or with a time to keep pressing.")
 		point, name, box = shared.placeFor(task, words)
 		finger = pen["tool"] == touch.FINGER
-		note = ""
+		note = fingers.NO_PRESSURE if host.LINUX else ""
 		if not finger and not touchinput.penSupported():
 			finger = True
 			note = " This version of Windows gives a program no pen, so one finger pressed instead, which also says how hard."
 		# Translators: Asked before VisionClaw presses on the screen as a pen or a finger would, with pressure. {what} is what.
 		ask(_("Press on {name} for you: {what}?").format(name=name, what=pen["text"]), finger and nvdaTouchOn())
 		before = shared.look(box)
+		old = mousetools.position() if host.LINUX else None
 		pace = pen["gesture"]["pace"] if pen["gesture"] else touch.REST_EVERY
 		try:
 			with touchinput.nvdaTouchPaused(mousetools._onMain) if finger else contextlib.nullcontext():
 				touchinput.strokesWithPen(touch.penStrokes(pen, point, box), pen["eraser"], pace, task.cancel, finger)
 		except touchinput.Refused as e:
 			raise ToolError(f"The screen could not be pressed for you. {e}")
+		finally:
+			if old:
+				mousetools.moveTo(*old)
 		task.check()
 		time.sleep(_SETTLE)
 		after = shared.look(box) if before is not None else None
 		task.items = None
 		result = changed(before, after)
+		if host.LINUX and result is not None:
+			return f"Drew or pressed with the mouse: {pen['text']}, on {name}.{note} " + (
+				"What the window shows changed." if result else "Nothing VisionClaw can see changed in the window.")
 		said = f"Pressed as a {'finger' if finger else 'pen'} would: {pen['text']}, on {name}.{note}"
 		if result is None:
 			return said + " The window could not be looked at, so whether anything changed is not known."

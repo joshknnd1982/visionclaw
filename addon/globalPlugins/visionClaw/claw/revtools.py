@@ -18,6 +18,8 @@ import re
 import shutil
 import zipfile
 
+from . import host
+
 JAVA, GHIDRA, DIE, RIZIN, ILSPY = "java", "ghidra", "detect-it-easy", "rizin", "ilspycmd"
 HOSTS = ("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "api.nuget.org")
 FOLDER = "reverse"
@@ -68,6 +70,11 @@ def named(text):
 	"""Which of the tools a name the user said means, or ""."""
 	low = re.sub(r"\s+(?:tool|program|app)$", "", " ".join(str(text or "").lower().split()))
 	return next((ident for ident, entry in CATALOG.items() if low == ident or low in entry["words"]), "")
+
+
+if host.LINUX:
+	for _entry in CATALOG.values():
+		_entry["program"] = _entry["program"].replace("\\", "/")
 
 
 def titled(ident):
@@ -159,7 +166,7 @@ class Kit:
 		"""The main version a java.exe says, a full development kit only (Ghidra compiles VisionClaw's script); 0 where none."""
 		if path not in self._java:
 			said = ""
-			if os.path.isfile(os.path.join(os.path.dirname(path), "javac.exe")):
+			if os.path.isfile(os.path.join(os.path.dirname(os.path.realpath(path)), "javac" if host.LINUX else "javac.exe")):
 				done = self.run(path, ["-version"], cancel=cancel, timeout=30)
 				said = f"{done.err}\n{done.out}"
 			found = re.search(r"version \"(?:1\.)?(\d+)", said)
@@ -277,6 +284,9 @@ class Kit:
 
 def question(idents, here=(), lead=""):
 	"""What is asked before tools are downloaded: one question for all that a request needs."""
+	if host.LINUX:
+		from ..onlinux import nixtools
+		return nixtools.apartQuestion(idents, here, lead)
 	entries = [CATALOG[ident] for ident in idents]
 	names = _and([entry["name"] for entry in entries])
 	return (

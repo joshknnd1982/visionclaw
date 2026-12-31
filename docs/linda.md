@@ -35,7 +35,11 @@ downloads the models, Linda+Alt+X stops, and so on. Linda's settings have a cate
 - Opening things goes through the applications menu, the trash and your folders as the desktop knows them.
 - The windows of other programs can be listed, brought to the front, minimized and closed in an X11 session, which is what Sona
   starts. In a Wayland session no program may do that, and VisionClaw says so.
-- Commands you ask for run in bash. Goose works with bash too, and VisionClaw asks about every command Goose wants to run.
+- Commands you ask for run in bash. VisionClaw reads you a command word for word and asks before it runs, but cannot explain it as it
+  explains PowerShell on Windows.
+- Goose works with bash too, and VisionClaw asks about every command Goose wants to run. If you let Goose run by itself in the
+  settings, VisionClaw still asks about commands that look as if they delete for good, install, go online, press keys or reach
+  outside your project folder. It looks for words, so it cannot catch every command.
 - Checking spelling uses Hunspell, with American and British English.
 - You can say Linda or NVDA when you ask about the screen reader's settings.
 

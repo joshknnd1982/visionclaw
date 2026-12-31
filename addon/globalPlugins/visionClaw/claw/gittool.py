@@ -27,7 +27,10 @@ import os
 import re
 import shutil
 
-from . import shapes, toolpacks
+from . import host, shapes, toolpacks
+
+if host.LINUX:
+	from ..onlinux import archives
 
 PREFIX = "github:"
 ROUTE = "github"
@@ -151,14 +154,17 @@ def archOf(machine):
 def assets(release, repo, arch="x64"):
 	"""The files of a release that are the tool for this computer, the best first: ([{"name", "url", "size", "sha256"}], why there is none). Only a zip or a program
 	for Windows, from this very release, with the size and the SHA-256 GitHub gives; never an installer, source code or a file for another system."""
-	tag = str((release or {}).get("tag_name") or "")
+	tag, system = str((release or {}).get("tag_name") or ""), "Linux" if host.LINUX else "Windows"
 	ranked, unchecked, windows = [], 0, 0
 	for asset in (release or {}).get("assets") or ():
 		name = str(asset.get("name") or "")
 		low = name.lower()
-		if not low.endswith((".zip", ".exe")) or _ELSEWHERE.search(low) or _NO_PROGRAM.search(low) or asset.get("state") not in (None, "uploaded"):
+		if host.LINUX:
+			if not archives.suits(low) or _NO_PROGRAM.search(low) or asset.get("state") not in (None, "uploaded"):
+				continue
+		elif not low.endswith((".zip", ".exe")) or _ELSEWHERE.search(low) or _NO_PROGRAM.search(low) or asset.get("state") not in (None, "uploaded"):
 			continue
-		if not low.endswith(".exe") and not _WINDOWS.search(low):
+		if not host.LINUX and not low.endswith(".exe") and not _WINDOWS.search(low):
 			continue
 		kinds = [kind for kind, pattern in _ARCH.items() if re.search(rf"(?:^|[-_.])(?:{pattern})(?:[-_.]|$)", low)]
 		if kinds and not any(kind in _RUNS[arch] for kind in kinds):
@@ -172,8 +178,10 @@ def assets(release, repo, arch="x64"):
 		if asset.get("browser_download_url") != f"https://github.com/{repo}/releases/download/{tag}/{name}":
 			continue
 		rank = min(_RUNS[arch].index(kind) for kind in kinds if kind in _RUNS[arch]) * 2 if kinds else 1
-		ranked.append((rank, "gnu" in low or "mingw" in low, low, {"name": name, "url": asset["browser_download_url"], "size": size, "sha256": digest.group(1)}))
+		ranked.append((rank, "gnu" in low or "mingw" in low or host.LINUX and not archives.STATIC.search(low), low, {"name": name, "url": asset["browser_download_url"], "size": size, "sha256": digest.group(1)}))
 	ranked.sort(key=lambda item: item[:3])
+	if host.LINUX and ranked and not ranked[0][1]:
+		ranked = [item for item in ranked if not item[1]]  # those that need no library of the system, which NixOS keeps elsewhere
 	best, seen = [], set()
 	for rank, _gnu, low, found in ranked:
 		# The one built with Microsoft's tools comes first, as is usual on Windows.
@@ -184,8 +192,10 @@ def assets(release, repo, arch="x64"):
 	if best:
 		return best, ""
 	if unchecked:
-		return [], "GitHub gives no checksum for its file for Windows, or its size is not one VisionClaw takes, so VisionClaw cannot tell whether it would arrive whole, and does not download it."
-	return [], "Its newest release has no zip file or program for Windows on this kind of computer." if not windows else "Its file for Windows is not on the release's own page, so it is not downloaded."
+		return [], f"GitHub gives no checksum for its file for {system}, or its size is not one VisionClaw takes, so VisionClaw cannot tell whether it would arrive whole, and does not download it."
+	if host.LINUX and not windows:
+		return [], "Its newest release has no program for Linux on this kind of computer."
+	return [], "Its newest release has no zip file or program for Windows on this kind of computer." if not windows else f"Its file for {system} is not on the release's own page, so it is not downloaded."
 
 
 def facts(repo, about, release, asset):
@@ -251,7 +261,7 @@ def programIn(folder, tool):
 	for at, folders, names in os.walk(folder):
 		if os.path.relpath(at, folder).count(os.sep) >= 3:
 			folders[:] = []
-		found += [os.path.join(at, name) for name in sorted(names) if name.lower().endswith(".exe")]
+		found += [os.path.join(at, name) for name in sorted(names) if (archives.isProgram(os.path.join(at, name)) if host.LINUX else name.lower().endswith(".exe"))]
 	named = [path for path in found if os.path.splitext(os.path.basename(path))[0].lower() == str(tool).lower()]
 	return named[0] if named else found[0] if len(found) == 1 else ""
 
@@ -364,15 +374,21 @@ class Shelf:
 			for left in (incoming, leaving):
 				shutil.rmtree(left, ignore_errors=True)
 			self.download(found["url"], archive, size=found["size"], sha256=found["sha256"], onProgress=progress, cancel=cancel, hosts=HOSTS)
-			if found["file"].lower().endswith(".zip"):
+			if found["file"].lower().endswith(archives.ENDINGS if host.LINUX else ".zip"):
 				self.unpack(archive, incoming, MAX_UNPACKED, cancel)
 			else:
 				os.makedirs(incoming)
-				shutil.move(archive, os.path.join(incoming, name + ".exe"))
+				shutil.move(archive, os.path.join(incoming, name + ("" if host.LINUX else ".exe")))
 			program = programIn(incoming, name)
 			if not program:
 				shutil.rmtree(incoming, ignore_errors=True)
-				return False, f"The download holds no program for Windows called {name}, so it was not kept. Nothing was changed."
+				return False, f"The download holds no program for {'Linux' if host.LINUX else 'Windows'} called {name}, so it was not kept. Nothing was changed."
+			if host.LINUX:
+				os.chmod(program, 0o755)
+				why = archives.cannotStart(program)
+				if why:
+					shutil.rmtree(incoming, ignore_errors=True)
+					return False, f"{name} was downloaded and not kept: {why}."
 			inside = os.path.relpath(program, incoming)
 			if os.path.isdir(folder):
 				os.replace(folder, leaving)

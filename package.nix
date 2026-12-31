@@ -13,19 +13,25 @@
 #   pkgs.callPackage ./package.nix { }
 {
   lib,
+  stdenv,
   stdenvNoCC,
+  fetchFromGitHub,
   python3,
   makeDesktopItem,
+  makeWrapper,
   llama-cpp-vulkan,
   bash,
   coreutils,
   ffmpeg-headless,
   git,
   glib,
+  glslang,
   gnused,
   hunspell,
   poppler-utils,
   pulseaudio,
+  vulkan-headers,
+  vulkan-loader,
   wireplumber,
   wl-clipboard,
   xclip,
@@ -33,6 +39,53 @@
 }:
 
 let
+  # Janas-LLM, the second engine a model can run in where the user chooses it.
+  # Of all it builds, VisionClaw uses three programs: the server, the check of
+  # the graphics chip, and the one that says whether it can open a model.
+  janas = stdenv.mkDerivation (finalAttrs: {
+    pname = "janas-llm";
+    version = "2026.12.28";
+    src = fetchFromGitHub {
+      owner = "prabanta-dev";
+      repo = "janas";
+      tag = "v${finalAttrs.version}";
+      hash = lib.fakeHash;
+    };
+    nativeBuildInputs = [
+      glslang
+      makeWrapper
+    ];
+    buildInputs = [ vulkan-headers ];
+    postPatch = ''
+      patchShebangs build.sh
+      substituteInPlace build.sh \
+        --replace-fail '-Wall -Wextra -Werror -pthread' '-Wall -Wextra -pthread' \
+        --replace-fail 'VERSION="$(git describe --tags --always --dirty 2>/dev/null || echo unknown)"' 'VERSION=v${finalAttrs.version}'
+    '';
+    dontConfigure = true;
+    buildPhase = ''
+      runHook preBuild
+      ./build.sh | tee build.log
+      if grep 'without GPU support' build.log; then exit 1; fi
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      for name in janas-server vkcheck jns_check; do
+        install -Dm755 bin/*-linux/$name $out/bin/$name
+        wrapProgram $out/bin/$name --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader ]}
+      done
+      install -Dm644 LICENSE $out/share/licenses/janas-llm/LICENSE
+      runHook postInstall
+    '';
+    meta = {
+      description = "Engine that runs large mixture-of-experts language models from an SSD";
+      homepage = "https://github.com/prabanta-dev/janas";
+      license = lib.licenses.gpl3Plus;
+      platforms = [ "x86_64-linux" ];
+      mainProgram = "janas-server";
+    };
+  });
   # What VisionClaw calls, by the name it asks for (claw/host.py, program).
   programs = {
     bash = lib.getExe bash;
@@ -104,6 +157,7 @@ stdenvNoCC.mkDerivation {
     mkdir -p $out/share/linda/addons $out/bin
     python3 linux/make_addon.py $addon --package Nix \
       --engine ${lib.getExe' llama-cpp-vulkan "llama-server"} \
+      --janas ${janas}/bin \
       ${lib.concatStringsSep " " (lib.mapAttrsToList (name: path: "--program ${name}=${path}") programs)}
     install -m755 linux/visionclaw-linda-setup.sh $out/bin/visionclaw-linda-setup
     substituteInPlace $out/bin/visionclaw-linda-setup \

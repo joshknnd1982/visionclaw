@@ -28,8 +28,8 @@ _WORDS = "It checks sentences and keys word for word as they are on Windows; on 
 _GOOSE = (
 	"It begins with downloading VisionClaw's own Goose for Windows. On Linux Goose comes as a package: test_visionclaw_goose.py works with "
 	"the real one.")
-_TOOLS = "It is about programs for Windows that VisionClaw downloads or finds there with winget."
-_JANAS = "It is about the Janas engine, which is made only for Windows."
+_TOOLS = "It is about winget and programs for Windows. On Linux tools come through Nix: test_layer.py and test_visionclaw_tools.py."
+_JANAS = "It has the Janas engine downloaded and unpacked for Windows. On Linux it comes in the package: test_visionclaw_tools.py asks the real one."
 _OPEN = "A file that is open cannot be deleted on Windows; on Linux it can."
 _FONTS = "The pictures it looks at are drawn with Windows' own fonts."
 # Each was read before it was put here: what fails is what the test expects of Windows, not something VisionClaw should do on Linux.
@@ -46,13 +46,13 @@ WINDOWS_ONLY = {
 	"test_goose_timer.py": _GOOSE, "test_goose_tools.py": _GOOSE,
 	"test_goosehints.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
 	"test_attached.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
-	"test_anytool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
+	"test_anytool.py": _TOOLS, "test_gittool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
 	"test_native.py": "It is about the helpers, which are small Windows programs, and Microsoft's compiler.",
 	"test_proving.py": "The programs it tries play sounds and open windows with Windows' own modules.",
 	"test_trystart.py": "The programs it tries play sounds and open windows with Windows' own modules.",
 	"test_diskspace.py": "What fills a drive on Windows and may be cleaned there. On Linux: test_layer.py, roomReport.",
 	"test_engine_update.py": "It is about the engine that comes with the add-on for Windows and its updates. On Linux: test_layer.py.",
-	"test_enginekinds.py": _JANAS, "test_janas_runtime.py": _JANAS,
+	"test_enginekinds.py": _JANAS, "test_janas.py": _JANAS, "test_janas_runtime.py": _JANAS,
 	"test_pace.py": "The paths of its models are those of Windows.",
 	"test_guides.py": _OPEN, "test_training.py": _OPEN,
 	"test_ten.py": _FONTS, "test_ten_tools.py": _FONTS,
@@ -63,16 +63,50 @@ WINDOWS_ONLY = {
 }
 
 
+# Where one line of a test is about Windows and the rest is not: {test: (what it says, what is checked here, why)}.
+DIFFERENT = {
+	"test_intent.py": (
+		'"adb pull /sdcard/a.jpg", "adb shell wm size"):', '"adb shell wm size"):',
+		"/sdcard/a.jpg may be a file of this computer on Linux, outside the project folder, so VisionClaw asks about it."),
+	"test_updates.py": (
+		"You have 0.7.0. It is a download of 31 MB. What is new", "You have 0.7.0. What is new",
+		"On Linux the package brings the new version, so no size of a download is said."),
+	"test_bestfit.py": (
+		"from visionClaw.claw import bestfit, catalog, janas\n",
+		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n",
+		"The computers it is about run Windows. On Linux the package says whether the Janas engine is there."),
+}
+
+
+def lines(name):
+	"""The file that is run: the test itself, or a copy beside it with its one line as it is on Linux."""
+	path = os.path.join(TESTS, name)
+	if name not in DIFFERENT:
+		return path
+	said, here, why = DIFFERENT[name]
+	with open(path, encoding="utf-8") as f:
+		text = f.read()
+	if text.count(said) != 1:
+		raise ValueError(f"{name} does not say once: {said}")
+	changed = os.path.join(TESTS, f"linux_{name}")
+	with open(changed, "w", encoding="utf-8", newline="\n") as f:
+		f.write(text.replace(said, here))
+	print(f"{name}: one line is as it is on Linux: {why}", flush=True)
+	return changed
+
+
 def one(name):
-	folder, started = tempfile.mkdtemp(prefix=owntemp.PREFIX), time.monotonic()
+	folder, started, path = tempfile.mkdtemp(prefix=owntemp.PREFIX), time.monotonic(), lines(name)
 	try:
-		done = subprocess.run([sys.executable, os.path.join(TESTS, name)], cwd=TESTS, capture_output=True, text=True, errors="replace",
+		done = subprocess.run([sys.executable, path], cwd=TESTS, capture_output=True, text=True, errors="replace",
 			env=dict(owntemp.environment(folder), PYTHONDONTWRITEBYTECODE="1"), timeout=SECONDS)  # Linda is started with -B too
 		return done.returncode == 0 and done.stdout.strip().endswith("OK"), done.stdout, done.stderr, time.monotonic() - started
 	except subprocess.TimeoutExpired as e:
 		return False, str(e.stdout or ""), f"It ran longer than {SECONDS} s.", SECONDS
 	finally:
 		owntemp.removeTree(folder)
+		if name in DIFFERENT:
+			os.remove(path)
 
 
 def main():

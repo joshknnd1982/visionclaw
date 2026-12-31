@@ -67,7 +67,18 @@ def engineFacts(path):
 	return dict(facts, program=path, flags=sorted(engines.flagsIn(helpText) & set(engines.RECORDED)))
 
 
-def make(out, programs, engine="", package=""):
+def janasFacts(folder):
+	"""What Janas-LLM, the second engine, says of itself (claw/janas.py). Ends the build where VisionClaw cannot use it."""
+	def said(path, option):
+		done = subprocess.run([path, option], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+		return done.stdout + "\n" + done.stderr
+	try:
+		return plain("janas").packaged(folder, said)
+	except ValueError as e:
+		sys.exit(str(e))
+
+
+def make(out, programs, engine="", package="", janas=""):
 	if os.path.exists(out):
 		sys.exit(f"{out} is there already.")
 	for name, path in programs.items():
@@ -89,6 +100,8 @@ def make(out, programs, engine="", package=""):
 	if engine:
 		paths["programs"][plain("engines").EXE if sys.platform.startswith("linux") else "llama-server"] = engine
 		paths["engine"] = engineFacts(engine)
+	if janas:
+		paths["janas"] = janasFacts(janas)
 	with open(os.path.join(out, plain("host").PATHS_FILE), "w", encoding="utf-8", newline="\n") as f:
 		f.write(json.dumps(paths, indent=1, sort_keys=True) + "\n")
 
@@ -98,9 +111,10 @@ def main():
 	parser.add_argument("out")
 	parser.add_argument("--program", action="append", default=[], metavar="NAME=PATH")
 	parser.add_argument("--engine", default="")
+	parser.add_argument("--janas", default="", help="the folder of janas-server, vkcheck and jns_check")
 	parser.add_argument("--package", default="")
 	asked = parser.parse_args()
-	make(asked.out, dict(one.split("=", 1) for one in asked.program), asked.engine, asked.package)
+	make(asked.out, dict(one.split("=", 1) for one in asked.program), asked.engine, asked.package, asked.janas)
 
 
 if __name__ == "__main__":

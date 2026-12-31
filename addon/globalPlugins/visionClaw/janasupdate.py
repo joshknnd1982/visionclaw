@@ -31,7 +31,7 @@ import config
 import globalVars
 
 from . import engineupdate, hardware, net
-from .claw import backend, bestfit, catalog, changes, debuglog, enginekinds, engines, fitcheck, janas, processor, scan
+from .claw import backend, bestfit, catalog, changes, debuglog, enginekinds, engines, fitcheck, host, janas, processor, scan
 from .claw import tune as tuning
 from .claw.catalog import CODER, VISION, displayName
 from .claw.tools import STATE, VERBATIM, ToolError
@@ -529,6 +529,8 @@ def flow(plugin, keeper, ask, request, cancel):
 	if not keeper._working.acquire(blocking=False):
 		return "VisionClaw is already getting or testing Janas-LLM. Press NVDA+Alt+P to hear how far it is."
 	try:
+		if host.LINUX:
+			return keeper.testNow(ask, request, cancel)  # it came with the package: tested, and not downloaded
 		# Translators: Asked before VisionClaw goes online to look for the Janas-LLM engine.
 		if ask(_("VisionClaw will go online once, to the page of Janas-LLM on GitHub, github.com/prabanta-dev/janas, and read its "
 				"list of releases. Nothing about you or your computer is sent; GitHub sees your internet address, as any website "
@@ -655,6 +657,8 @@ def register(plugin, add, text, onMain, confirm, mustAgree):
 				"which is on this computer. Choose it in the models window, NVDA+Alt+M, and say it again. Nothing was changed.")
 		if found.chosen():
 			return f"{_short(chosen[0])} runs in {janas.named(here)} already. Nothing was changed."
+		if host.LINUX:
+			found.checkChip()
 		eyes = plugin.runtime.eyes()
 		mustAgree(janas.switchQuestion(here, _short(chosen[0]), _short(eyes) if eyes and not catalog.isMoe(eyes) else ""))
 		found.choose(enginekinds.JANAS_ID, words(task, asked))
@@ -677,6 +681,8 @@ def register(plugin, add, text, onMain, confirm, mustAgree):
 		here = found.all()
 		if not here:
 			return f"{janas.NAME} is not on this computer, so there is nothing to remove."
+		if host.LINUX:
+			return found.setAside(words(task, asked))
 		confirm(janas.removeQuestion(here, found.chosen()))
 		return janas.removedText(*found.remove(here))
 

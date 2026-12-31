@@ -22,7 +22,7 @@
 import collections
 import re
 
-from . import backend, enginekinds, fitcheck, janas
+from . import backend, enginekinds, fitcheck, host, janas
 from .catalog import CODER, VISION, _modelOf, displayName, expertsGb, isAbliterated, isJns, isMoe, quantOf, recommend, variants
 
 FAMILY = re.compile(r"^qwen(\d+)")
@@ -52,6 +52,8 @@ def _turns(here, scan):
 
 def janasRuns(scan):
 	"""Why Janas-LLM cannot run on this computer, in words, or "" where it can by what was read."""
+	if host.LINUX:
+		return "" if host.paths().get("janas") else "Janas-LLM did not come with this package of VisionClaw"
 	if scan.arch not in janas.ARCHES:
 		return "Janas-LLM is made for Windows on x64 and ARM processors only"
 	if janas.windowsOk(scan.windows) is False:

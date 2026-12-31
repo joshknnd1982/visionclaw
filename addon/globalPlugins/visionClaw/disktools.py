@@ -10,19 +10,25 @@ asked anything. Nothing is deleted without a question that names each place and 
 import os
 import shutil
 
-from .claw import computer, diskspace, host
+from .claw import diskspace, host
 from .claw.task import SAY, STEP
 from .claw.tools import STATE, VERBATIM
 
 
 def systemRoot(environment=None):
 	environment = environment if environment is not None else os.environ
+	if host.LINUX:
+		return os.path.expanduser("~")  # the drive of the user's own files
 	return (environment.get("SystemDrive") or "C:") + "\\"
 
 
 def register(add, plugin, text, mustAgree, binInfo, environment=None, usage=shutil.disk_usage):
 	environment = environment if environment is not None else os.environ
-	home = environment.get("USERPROFILE", "")
+	home = os.path.expanduser("~") if host.LINUX else environment.get("USERPROFILE", "")
+	leftovers = diskspace.leftovers
+	if host.LINUX:
+		from .onlinux import room as onLinux
+		leftovers = onLinux.leftovers
 
 	def room(root):
 		try:
@@ -40,6 +46,9 @@ def register(add, plugin, text, mustAgree, binInfo, environment=None, usage=shut
 
 	def wholeReport(task, root, withSafe=True):
 		"""Measures the drive and says what takes the room."""
+		if host.LINUX:
+			task.emit(STEP, _("Measuring your home folder. This can take a few minutes; NVDA+Alt+X stops it."))
+			return cancellable(task, lambda: onLinux.report(home, plugin.dataDir, task.cancel, withSafe=withSafe))
 		# Translators: Said when VisionClaw starts measuring a drive. {drive} is its letter, like C.
 		task.emit(STEP, _("Measuring drive {drive}. This can take a few minutes; NVDA+Alt+X stops it.").format(drive=root[:1]))
 		sizes, measured, _denied = cancellable(task, lambda: diskspace.scan(root, task.cancel))
@@ -57,11 +66,7 @@ def register(add, plugin, text, mustAgree, binInfo, environment=None, usage=shut
 			binSize=held[1] if held and held[0] else None, unread=max(0, used - measured))
 
 	def diskSpace(task, asked):
-		if host.LINUX:
-			from .onlinux import room as onLinux
-			task.emit(STEP, _("Measuring your home folder. This can take a few minutes; NVDA+Alt+X stops it."))
-			return cancellable(task, lambda: onLinux.report(os.path.expanduser("~"), plugin.dataDir, task.cancel))
-		return wholeReport(task, diskspace.driveOf(asked or task.request, systemRoot(environment)))
+		return wholeReport(task, systemRoot() if host.LINUX else diskspace.driveOf(asked or task.request, systemRoot(environment)))
 
 	add("disk_space",
 		"measure the drive and say what takes the room on it: the big parts, the temporary files and saved downloads that "
@@ -71,12 +76,12 @@ def register(add, plugin, text, mustAgree, binInfo, environment=None, usage=shut
 
 	def cleanDisk(task, asked):
 		words = asked or task.request
-		root = diskspace.driveOf(words, systemRoot(environment))
+		root = systemRoot() if host.LINUX else diskspace.driveOf(words, systemRoot(environment))
 		both = diskspace.wish(words) == diskspace.BOTH
 		# Translators: Said when VisionClaw starts looking for old temporary files before it asks about deleting them.
 		task.emit(STEP, _("Looking for temporary files and saved downloads that can be deleted."))
 		among = diskspace.asked(words, diskspace.places(environment))
-		found = cancellable(task, lambda: diskspace.leftovers(among, home, task.cancel))
+		found = cancellable(task, lambda: leftovers(among, home, task.cancel))
 		if not found:
 			said = f"There are no temporary files or saved downloads older than {diskspace.DAYS} days to delete. Nothing was deleted."
 			return said + ("\n" + wholeReport(task, root, withSafe=False) if both else "")
