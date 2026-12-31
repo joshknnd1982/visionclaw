@@ -29,7 +29,7 @@ import api
 import config
 
 from . import computertools, controltools, fixruntime, focustools, mousetools, webtools
-from .claw import colours, debuglog, focus as focusWords, landing, placing, planning, verify
+from .claw import colours, debuglog, focus as focusWords, host, landing, placing, planning, verify
 from .claw.llm import uncut
 from .claw.tools import VERBATIM, ToolError
 
@@ -194,7 +194,7 @@ _comboInfo = None
 def _comboListOf(handle):
 	"""The window of a combo box's own drop-down list, from Windows' GetComboBoxInfo, or 0. Main thread."""
 	global _comboInfo
-	if not handle:
+	if not handle or host.LINUX:
 		return 0
 	try:
 		import ctypes
@@ -220,7 +220,7 @@ def _comboListOf(handle):
 
 def _rootOf(handle):
 	"""The top-level window a window is in (GetAncestor with GA_ROOT), or 0. Main thread."""
-	if not handle:
+	if not handle or host.LINUX:
 		return 0
 	try:
 		import winUser

@@ -17,6 +17,7 @@ from gui import guiHelper
 from . import clawui, padtools
 from .claw import appaccess, backend, busy, catalog, debuglog, enginekinds, goose, janas, learnrules, llm, memories, modelpick, policy, tune, universal, updates, windowlearn
 from .claw import voice as voiceWords
+from .claw import host
 
 addonHandler.initTranslation()
 
@@ -190,12 +191,15 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.gooseShell = helper.addLabeledControl(
 			# Translators: Label of the choice of the command shell Goose, an AI agent that writes programs, works with.
 			_("Goose, which writes programs, runs its commands in:"), wx.Choice, choices=[
+				# Translators: Choice for the command shell Goose works with, on Linux.
+				_("bash; VisionClaw reads each command to you word for word and asks"),
+			] if host.LINUX else [
 				# Translators: Choices for the command shell Goose works with.
 				_("PowerShell; VisionClaw can say what most commands do"),
 				_("Git Bash; VisionClaw reads each command to you word for word and asks"),
 				_("The Windows command prompt, cmd; VisionClaw reads each command to you word for word and asks"),
 			])
-		self.gooseShell.SetSelection(goose.SHELLS.index(c["gooseShell"]) if c["gooseShell"] in goose.SHELLS else 0)
+		self.gooseShell.SetSelection(goose.SHELLS.index(c["gooseShell"]) if c["gooseShell"] in goose.SHELLS and not host.LINUX else 0)
 		self.gooseAsk = helper.addLabeledControl(
 			# Translators: Label of the choice of how often VisionClaw asks while Goose works on a task.
 			_("While Goose works on a task, ask:"), wx.Choice, choices=[
@@ -451,6 +455,11 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		self.chatSuggest = checkbox(
 			# Translators: A check box in settings: one sentence of examples after a file is attached to the VisionClaw chat.
 			_("After a file is attached to the VisionClaw chat, say what you can ask about it"), "chatSuggest")
+		if host.LINUX:
+			# What is there only on Windows: shown, and not to be changed (onlinux/gate.py says why where it is asked for).
+			for control in (self.psAsk, self.psRounds, self.psTimeout, self.psStall, self.nativeBuild, self.gooseTests, self.toolsBudget, self.controller,
+					self.updateCheck, self.engineCheck, self.engineKind):
+				control.Disable()
 
 	def _openSkillsFolder(self):
 		"""Opens the folder of the user's own skills in File Explorer. Each skill is a folder with SKILL.md in it."""
@@ -459,7 +468,7 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		folder = self.plugin.skills.folder
 		try:
 			self.plugin.skills.prepare()
-			os.startfile(folder)
+			host.startfile(folder)
 		except OSError as e:
 			debuglog.error("settings", "The skills folder could not be opened", e)
 
@@ -470,11 +479,11 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		try:
 			if which == "library":
 				self.plugin.library.prepare()
-				os.startfile(self.plugin.library.folder)
+				host.startfile(self.plugin.library.folder)
 			elif which == "learned":
 				# Everything VisionClaw wrote down by itself: the list of it is written again first, so that it is there.
 				self.plugin.curator.writeInbox()
-				os.startfile(self.plugin.curator.folder)
+				host.startfile(self.plugin.curator.folder)
 			else:
 				from . import memoriesui
 				memoriesui.show(self.plugin)
@@ -533,7 +542,8 @@ class VisionClawPanel(gui.settingsDialogs.SettingsPanel):
 		c["psStall"] = self.psStall.GetValue()
 		c["nativeBuild"] = self.nativeBuild.GetValue()
 		c["chainAsk"] = CHAIN_ASK[max(0, self.chainAsk.GetSelection())]
-		c["gooseShell"] = goose.SHELLS[max(0, self.gooseShell.GetSelection())]
+		if not host.LINUX:
+			c["gooseShell"] = goose.SHELLS[max(0, self.gooseShell.GetSelection())]
 		c["gooseAsk"] = GOOSE_ASK[max(0, self.gooseAsk.GetSelection())]
 		c["gooseOffer"] = goose.OFFERS[max(0, self.gooseOffer.GetSelection())]
 		c["gooseTests"] = self.gooseTests.GetValue()

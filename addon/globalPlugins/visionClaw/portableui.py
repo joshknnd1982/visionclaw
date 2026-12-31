@@ -23,7 +23,7 @@ import gui
 import ui
 import wx
 
-from .claw import debuglog, guides, portable
+from .claw import debuglog, guides, host, portable
 
 addonHandler.initTranslation()
 
@@ -60,6 +60,9 @@ def partName(name):
 
 def fileSystemOf(folder):
 	"""The name of the file system a folder is on, such as NTFS, exFAT or FAT32, or "" when Windows does not say."""
+	if host.LINUX:
+		from .onlinux import facts
+		return facts.fileSystem(folder)
 	root = os.path.splitdrive(os.path.abspath(folder))[0] + "\\"
 	name = ctypes.create_unicode_buffer(64)
 	try:

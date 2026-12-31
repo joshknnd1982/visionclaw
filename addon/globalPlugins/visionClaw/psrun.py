@@ -39,7 +39,6 @@
 
 import ctypes
 import json
-import msvcrt
 import os
 import secrets
 import subprocess
@@ -47,9 +46,15 @@ import threading
 import time
 from ctypes import wintypes
 
-from .claw import debuglog
+from .claw import debuglog, host
+
+if not host.LINUX:
+	import msvcrt
 
 CREATE_NO_WINDOW = 0x08000000
+# How a child is started so that it can be ended with everything it starts: without a console window, and then put into a
+# job; on Linux in a session of its own, which gives it a process group of its own.
+START = {"start_new_session": True} if host.LINUX else {"creationflags": CREATE_NO_WINDOW}
 
 # How long a script may run, in seconds: the choices of the setting, and what is used when nothing is chosen.
 TIMEOUTS = (30, 60, 120, 300)
@@ -172,7 +177,8 @@ if ($vcSupervised) { [void]$vcApi::TerminateJobObject($vcJob, $vcExit) }
 exit $vcExit
 """
 
-_k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+# On Linux a process group does what the job object does here (onlinux/runner.py).
+_k32 = None if host.LINUX else ctypes.WinDLL("kernel32", use_last_error=True)
 
 
 # --- The job object: what ends a child and everything it started ---
@@ -219,20 +225,21 @@ class _ExtendedLimit(ctypes.Structure):
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
 _JobObjectExtendedLimitInformation = 9
 
-_k32.CreateJobObjectW.restype = wintypes.HANDLE
-_k32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
-_k32.SetInformationJobObject.restype = wintypes.BOOL
-_k32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
-_k32.AssignProcessToJobObject.restype = wintypes.BOOL
-_k32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
-_k32.TerminateJobObject.restype = wintypes.BOOL
-_k32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
-_k32.CloseHandle.restype = wintypes.BOOL
-_k32.CloseHandle.argtypes = (wintypes.HANDLE,)
-_k32.PeekNamedPipe.restype = wintypes.BOOL
-_k32.PeekNamedPipe.argtypes = (
-	wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
-	ctypes.POINTER(wintypes.DWORD))
+if not host.LINUX:
+	_k32.CreateJobObjectW.restype = wintypes.HANDLE
+	_k32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+	_k32.SetInformationJobObject.restype = wintypes.BOOL
+	_k32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+	_k32.AssignProcessToJobObject.restype = wintypes.BOOL
+	_k32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+	_k32.TerminateJobObject.restype = wintypes.BOOL
+	_k32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+	_k32.CloseHandle.restype = wintypes.BOOL
+	_k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+	_k32.PeekNamedPipe.restype = wintypes.BOOL
+	_k32.PeekNamedPipe.argtypes = (
+		wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+		ctypes.POINTER(wintypes.DWORD))
 
 
 class Job:
@@ -265,6 +272,15 @@ class Job:
 		if self.handle:
 			_k32.CloseHandle(self.handle)
 			self.handle = None
+
+
+def _handleOf(process):
+	"""What a job is given to know a child by: its handle, or on Linux the child itself."""
+	return process if host.LINUX else process._handle
+
+
+if host.LINUX:
+	from .onlinux.runner import Job  # noqa: F811
 
 
 # --- What a run gives back ---
@@ -311,7 +327,9 @@ class Done:
 
 def powershellPath():
 	"""Windows PowerShell's own program by its full path, never looked for on PATH; the one of 64 bits also from a
-	program of 32 bits. None where it is not there."""
+	program of 32 bits. None where it is not there, and on Linux, where VisionClaw does nothing with PowerShell."""
+	if host.LINUX:
+		return None
 	root = os.environ.get("SystemRoot") or os.environ.get("windir") or r"C:\Windows"
 	for part in ("Sysnative", "System32"):
 		path = os.path.join(root, part, "WindowsPowerShell", "v1.0", "powershell.exe")
@@ -322,7 +340,10 @@ def powershellPath():
 
 def registryPath():
 	"""The folders of the computer's and the user's PATH as the registry has them now, expanded. A program that was
-	started earlier, as NVDA was, does not have what was added since."""
+	started earlier, as NVDA was, does not have what was added since. On Linux the folders NixOS keeps programs in."""
+	if host.LINUX:
+		from .onlinux import runner
+		return runner.folders()
 	import winreg
 	found = []
 	for root, key in (
@@ -401,6 +422,10 @@ class _Pipe:
 		return came
 
 
+if host.LINUX:
+	from .onlinux.runner import Pipe as _Pipe  # noqa: F811
+
+
 def _feed(stream, data):
 	"""Write a child's input and close it, in a thread of its own, so that a stop is still seen meanwhile."""
 	def work():
@@ -427,7 +452,7 @@ def _spawn(args, done, cwd, env, data, cancel, timeout, maxOutput, keepStarted):
 	try:
 		process = subprocess.Popen(
 			args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-			creationflags=CREATE_NO_WINDOW, cwd=cwd or None, env=env, close_fds=True)
+			cwd=cwd or None, env=env, close_fds=True, **START)
 	except OSError as e:
 		job.close()
 		done.winerror = int(getattr(e, "winerror", 0) or 0)
@@ -440,7 +465,7 @@ def _spawn(args, done, cwd, env, data, cancel, timeout, maxOutput, keepStarted):
 	try:
 		# Into the job first: until its input arrives the child runs only VisionClaw's own starter, which starts
 		# nothing, so nothing can be started outside the job.
-		if not job.assign(process._handle):
+		if not job.assign(_handleOf(process)):
 			done.ended, done.problem = NO_JOB, f"Windows did not put the child into the job (error {ctypes.get_last_error()})."
 			process.kill()
 			process.wait(GONE)
@@ -587,6 +612,11 @@ def run(script, cancel=None, timeout=TIMEOUT, cwd=None, whatIf=False, keepStarte
 	return done
 
 
+def shell(command, cancel=None, timeout=TIMEOUT, cwd=None):
+	"""On Linux: run a command as the user typed it, in bash, after the question of whoever calls this. Returns a Done."""
+	return native(host.program("bash"), ["-c", command], cancel=cancel, timeout=timeout, cwd=cwd)
+
+
 def native(path, arguments=(), cancel=None, timeout=TIMEOUT, cwd=None, folders=(), keepStarted=False,
 		maxOutput=MAX_OUTPUT, env=None, text=None):
 	"""Run a program by its full path with a list of arguments and no shell: nothing is quoted, so nothing can be
@@ -626,11 +656,11 @@ class Talking:
 		try:
 			self.process = subprocess.Popen(
 				[path] + [str(argument) for argument in arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-				stderr=subprocess.PIPE, creationflags=CREATE_NO_WINDOW, cwd=cwd or None, env=env, close_fds=True)
+				stderr=subprocess.PIPE, cwd=cwd or None, env=env, close_fds=True, **START)
 		except OSError:
 			self._job.close()
 			raise
-		if not self._job.assign(self.process._handle):
+		if not self._job.assign(_handleOf(self.process)):
 			self.process.kill()
 			self._job.close()
 			raise OSError("Windows did not put the program into a job.")
@@ -709,14 +739,15 @@ _FILE_FLAG_FIRST_PIPE_INSTANCE = 0x00080000
 _PIPE_REJECT_REMOTE_CLIENTS = 0x00000008
 _INVALID_HANDLE = wintypes.HANDLE(-1).value
 
-_k32.CreateNamedPipeW.restype = wintypes.HANDLE
-_k32.CreateNamedPipeW.argtypes = (
-	wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
-	ctypes.c_void_p)
-_k32.ReadFile.restype = wintypes.BOOL
-_k32.ReadFile.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
-_k32.WriteFile.restype = wintypes.BOOL
-_k32.WriteFile.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
+if not host.LINUX:
+	_k32.CreateNamedPipeW.restype = wintypes.HANDLE
+	_k32.CreateNamedPipeW.argtypes = (
+		wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
+		ctypes.c_void_p)
+	_k32.ReadFile.restype = wintypes.BOOL
+	_k32.ReadFile.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
+	_k32.WriteFile.restype = wintypes.BOOL
+	_k32.WriteFile.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
 
 # The command line of a supervised child. {base} and {sha} are put in by plain code and are hexadecimal digits
 # only. It connects to both pipes, reads a length and that many bytes, and stops unless their SHA-256 is {sha}.
@@ -845,7 +876,7 @@ def supervised(script, cancel=None, timeout=TIMEOUT, cwd=None, whatIf=False, fol
 			else:
 				process = subprocess.Popen(
 					arguments, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-					creationflags=CREATE_NO_WINDOW, cwd=cwd or None, env=env, close_fds=True)
+					cwd=cwd or None, env=env, close_fds=True, **START)
 		except OSError as e:
 			done.winerror = int(getattr(e, "winerror", 0) or 0)
 			done.ended = SECURITY if done.winerror in SECURITY_ERRORS else NO_START
@@ -922,6 +953,8 @@ def uac():
 	registry values Microsoft's page "User Account Control settings and configuration" names, never assumed:
 	{"on": whether User Account Control is on, "admin": the value for administrators, "user": the value for
 	other users, "asks": whether an administrator is asked at all}. A value that is missing is Windows' default."""
+	if host.LINUX:
+		return {"on": True, "admin": 1, "user": 1, "asks": True}
 	import winreg
 	found = {"EnableLUA": 1, "ConsentPromptBehaviorAdmin": 5, "ConsentPromptBehaviorUser": 3}
 	try:
@@ -943,6 +976,8 @@ def uacWords(state=None):
 	"""For the question about a step as administrator: whether Windows will ask again, in a sentence. On a
 	computer where Windows gives administrators the rights without asking, VisionClaw's question is the only one,
 	and this says so."""
+	if host.LINUX:
+		return "The system will then ask for an administrator's password in a window of its own, which only you can answer."
 	state = uac() if state is None else state
 	if not state["on"] or state["admin"] == 0:
 		return (

@@ -17,6 +17,7 @@ import addonHandler
 from . import asktools, net, updater, webtools
 from .claw import debuglog, learn, policy
 from .claw import task as taskModule
+from .claw import host
 from .claw.catalog import VISION
 from .claw.llm import LLM
 from .claw.tools import FILE, VERBATIM, ToolError
@@ -184,7 +185,7 @@ def register(plugin, add, text, onMain, confirm):
 		if wanted and any(word in low.split() for word in ("open", "show", "read", "see", "edit")):
 			path = notes.path(wanted)
 			try:
-				os.startfile(path)
+				host.startfile(path)
 			except OSError as e:
 				raise ToolError(f"The notes could not be opened ({e}). They are the file {path}.")
 			return f"The notes are open in a window. They are the file {path}. You can change or delete them there."

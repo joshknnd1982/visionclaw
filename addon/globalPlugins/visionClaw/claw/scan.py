@@ -28,6 +28,8 @@ import sys
 import time
 from ctypes import wintypes
 
+from . import host
+
 BUSES = {3: "sata", 7: "usb", 8: "raid", 11: "sata", 12: "sd", 13: "sd", 16: "raid", 17: "nvme", 19: "ufs"}
 FEATURES = ((40, "AVX2"), (41, "AVX-512"), (43, "ARM dot product"))
 # How much of a model file is read to time the drive, a piece at a time from places spread over the file, and for how
@@ -164,6 +166,13 @@ def _safe(call, other=None):
 def read(drive, modelFile="", arch="", cpu=None, freeGb=None, cancelled=lambda: False):
 	"""Everything above in one record. drive: of the models ("C:"); modelFile: a model file that is there, to time the drive
 	with, or ""."""
+	if host.LINUX:
+		from ..onlinux import facts
+		plugged = _safe(facts.onMains)
+		return Scan(
+			bus=_safe(lambda: facts.driveBus(modelFile or os.path.expanduser("~")), ""),
+			readMBps=_safe(lambda: facts.readSpeed(modelFile, cancelled)) if modelFile else None, arch=arch or "", features=_safe(facts.features, ()),
+			windows=None, onBattery=None if plugged is None else not plugged, cpu=cpu, freeGb=freeGb)
 	return Scan(
 		bus=_safe(lambda: bus(drive), ""), readMBps=_safe(lambda: readSpeed(modelFile, cancelled)) if modelFile else None,
 		arch=arch or "", features=_safe(features, ()), windows=_safe(windows), onBattery=_safe(onBattery), cpu=cpu, freeGb=freeGb)

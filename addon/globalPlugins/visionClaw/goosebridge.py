@@ -17,7 +17,7 @@ import time
 import config
 
 from . import asktools, computertools, languagetools, learnedtools, net, nvdatools, powershelltools, psrun, tooltools
-from .claw import accessible, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
+from .claw import accessible, cmdline, debuglog, finder, gitjobs, goose, goosehints, goosehome, gooserun, goosetask, host, learnrules, llm, mcpserve, modelrelay, policy, prompts, pscheck, psflow, reading, scrub
 from .claw import attached as attachedFiles
 from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
@@ -40,6 +40,8 @@ def _conf(name, usual):
 
 
 def shell():
+	if host.LINUX:
+		return goose.BASH
 	found = str(_conf("gooseShell", goose.POWERSHELL))
 	return found if found in goose.SHELLS else goose.POWERSHELL
 
@@ -55,6 +57,8 @@ def free():
 
 def tests():
 	"""Whether new and changed programs are tested before the user gets them."""
+	if host.LINUX:
+		return False  # the test works the program's window on a desktop of Windows that nobody sees (prover.py)
 	return bool(_conf("gooseTests", True))
 
 
@@ -113,10 +117,14 @@ class Bridge:
 
 	def can(self):
 		"""Whether Goose runs on this computer at all: it is made for x64 processors."""
+		if host.LINUX:
+			return True
 		return "arm" not in (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE") or "").lower()
 
 	def link(self, path, target):
 		"""Goose's entry in the user's Start menu, as Goose's own installer makes it; target "": it is taken away."""
+		if host.LINUX:
+			return  # its package brings the entry
 		if not target:
 			if os.path.isfile(path):
 				os.remove(path)
@@ -207,7 +215,9 @@ class Bridge:
 
 	def environment(self):
 		chosen = shell()
-		if chosen == goose.BASH:
+		if host.LINUX:
+			chosen = host.program("bash") or goose.BASH
+		elif chosen == goose.BASH:
 			git = gitjobs.find()
 			bash = os.path.join(os.path.dirname(os.path.dirname(git)), "bin", "bash.exe") if git else ""
 			if not os.path.isfile(bash):
@@ -217,6 +227,8 @@ class Bridge:
 
 	def checker(self, folder, cancel=None):
 		"""A command read by PowerShell's own parser, as it stands in the project folder, or None."""
+		if host.LINUX:
+			return lambda command: None  # nothing reads a bash command there, so every one is asked about, word for word
 		where = powershelltools.whereNow(self.plugin)
 		where = pscheck.Where(
 			cwd=folder, home=where.home, own=list(where.own) + [folder], work=where.work, data=where.data, addon=where.addon,
@@ -285,9 +297,14 @@ class Bridge:
 			texts, mine = self.sources(folder)
 			tongues = languagetools.languagesFor(self.plugin)
 			python = packages and ident in ("", goosehints.L.PYTHON) and tongues.pythonFacts(folder) or None
-			build = sys.getwindowsversion().build
+			if host.LINUX:
+				from .onlinux import facts as systemFacts
+				system = systemFacts.system()
+			else:
+				build = sys.getwindowsversion().build
+				system = "Windows 11" if build >= 22000 else "Windows 10" if build >= 10240 else "Windows"
 			notes = goosehints.notes(
-				words, ident, texts, mine, python, "Windows 11" if build >= 22000 else "Windows 10" if build >= 10240 else "Windows", self.home.data().get("mistakes"), facts.get("done") or (),
+				words, ident, texts, mine, python, system, self.home.data().get("mistakes"), facts.get("done") or (),
 				powershell=shell() == goose.POWERSHELL, console=console, linux=linux, fresh=fresh, coding=coding,
 				there=lambda name: os.path.exists(os.path.join(folder, name)), attached=attachedFiles.note(folder))
 			try:

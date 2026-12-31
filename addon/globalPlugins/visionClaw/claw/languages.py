@@ -21,6 +21,8 @@ No NVDA imports.
 import os
 import re
 
+from . import host
+
 PYTHON, NODE, JAVA, KOTLIN, CSHARP, C, CPP, RUST, GO, ANDROID, IOS, WEB, SHELL, OTHER = (
 	"python", "node", "java", "kotlin", "csharp", "c", "cpp", "rust", "go", "android", "ios", "web", "shell", "other")
 NAMES = {
@@ -229,6 +231,10 @@ _ALWAYS = (
 	"one with a window you do not run, because VisionClaw starts it itself afterwards.")
 
 
+if host.LINUX:
+	_PYTHON_ALWAYS = _ALWAYS
+
+
 def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=lambda: None):
 	"""The Kit for a language, or None where something it needs is missing. look(program): the program's path or None; sdks(): whether .NET has a kit
 	and not only its runtime; compiler(): (folder of cl, its environment) of Microsoft's C++ tools, or None; android(): the folder with android.jar and the folder with
@@ -237,7 +243,7 @@ def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=la
 		return Kit(ident, name, "", name)
 	if ident == PYTHON:
 		path = look("python") or look("py")
-		return Kit(ident, name, f"Write it in Python. Python is started with the word {'python' if look('python') else 'py'}." + _PYTHON_ALWAYS, "Python") if path else None
+		return Kit(ident, name, f"Write it in Python. Python is started with the word {'python3' if host.LINUX else 'python' if look('python') else 'py'}." + _PYTHON_ALWAYS, "Python") if path else None
 	if ident == NODE:
 		path = look("node")
 		return Kit(ident, name, "Write it in JavaScript for Node.js. A program is run with node and its file's name; node runs a .ts file too." + _ALWAYS, "Node.js", [os.path.dirname(path)]) if path else None
@@ -268,12 +274,14 @@ def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=la
 		for program, plus in (("clang", "clang++"), ("gcc", "g++")):
 			path = look(program)
 			if path:
-				return Kit(ident, name, f"Write it in {word}. Build with {plus if ident == CPP else program} -O2 -Wall -static -o and a name that ends in .exe, and the source files." + _ALWAYS, program, [os.path.dirname(path)])
+				return Kit(ident, name, f"Write it in {word}. Build with {plus if ident == CPP else program} {'-O2 -Wall -o and a name' if host.LINUX else '-O2 -Wall -static -o and a name that ends in .exe'}, and the source files." + _ALWAYS, program, [os.path.dirname(path)])
 		return None
 	if ident == ANDROID:
 		javac, parts = look("javac"), android()
 		if not javac or not parts:
 			return None
+		if host.LINUX:
+			return None  # its build is a script for the Windows command prompt
 		return Kit(ident, name, ANDROID_SAYS + _ALWAYS, "Java and Google's build tools", [os.path.dirname(javac)], files=androidFiles(os.path.dirname(javac), parts[0], parts[1]))
 	if ident in (OTHER, KOTLIN):
 		program = next((item[1] for item in OTHERS if item[2] == name), "")

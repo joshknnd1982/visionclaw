@@ -26,7 +26,7 @@ import api
 import config
 
 from . import deepquery, fixruntime, focustools, mousetools
-from .claw import accessnotes, computer, controls, debuglog, dragcontrol, placing, policy, prompts, target, verify
+from .claw import accessnotes, computer, controls, debuglog, dragcontrol, host, placing, policy, prompts, target, verify
 from .claw.catalog import VISION
 from .claw.llm import uncut
 from .claw.tools import STATE, VERBATIM, ToolError
@@ -257,7 +257,7 @@ def _nvdaPages(window):
 def _objectOf(handle):
 	"""NVDA's object for a window, as NVDA makes it for an event of that window (NVDAObjects/IAccessible/__init__.py of NVDA
 	2026.3.1, getNVDAObjectFromEvent with the window's client), or None. Main thread."""
-	if not handle:
+	if not handle or host.LINUX:
 		return None
 	try:
 		import winUser

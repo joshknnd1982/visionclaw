@@ -10,7 +10,7 @@ asked anything. Nothing is deleted without a question that names each place and 
 import os
 import shutil
 
-from .claw import computer, diskspace
+from .claw import computer, diskspace, host
 from .claw.task import SAY, STEP
 from .claw.tools import STATE, VERBATIM
 
@@ -57,6 +57,10 @@ def register(add, plugin, text, mustAgree, binInfo, environment=None, usage=shut
 			binSize=held[1] if held and held[0] else None, unread=max(0, used - measured))
 
 	def diskSpace(task, asked):
+		if host.LINUX:
+			from .onlinux import room as onLinux
+			task.emit(STEP, _("Measuring your home folder. This can take a few minutes; NVDA+Alt+X stops it."))
+			return cancellable(task, lambda: onLinux.report(os.path.expanduser("~"), plugin.dataDir, task.cancel))
 		return wholeReport(task, diskspace.driveOf(asked or task.request, systemRoot(environment)))
 
 	add("disk_space",

@@ -13,7 +13,7 @@
 import contextlib
 import time
 
-from . import agent, consensus, debuglog, followups, lookup, pageview, planner, planning, policy, prompts, shapes
+from . import agent, consensus, debuglog, followups, host, lookup, pageview, planner, planning, policy, prompts, shapes
 from . import corrections, curator, diagnose, nvdalog, scratchpad, sentences, skilllog, understand, worksheet
 from . import busy, errors, landing, pace, skillchain
 from . import attached, finder, goose, talk, tries
@@ -329,6 +329,7 @@ class Orchestrator:
 	def run(self, task):
 		"""Carry out a task. Never raises: the outcome is in task.state and task.answer."""
 		debuglog.log("task", f"New request: {task.request!r}. Reasoning setting: {task.reasoning}.")
+		task.request = host.asked(task.request)  # in Linda, "Linda's rate" is what the plain code knows as "NVDA's rate"
 		task.original = task.request
 		self._fromChat = bool(getattr(task, "fromChat", False))
 		# The files the user attached to this request: the words are read with them while it runs (claw/attached.py).

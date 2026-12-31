@@ -32,7 +32,7 @@ import json
 import os
 import re
 
-from . import updates
+from . import host, updates
 
 REPO = "ggml-org/llama.cpp"
 # Every release is looked at, not only the one GitHub calls the latest: llama.cpp marks all of them as pre-releases.
@@ -62,7 +62,8 @@ LEAVING = ".leaving-"
 # that NVDA closed in the middle left is swept when VisionClaw starts (Keeper.cleanIncoming). Found inside NVDA on
 # 2026-11-24: it stayed behind after "update the engine".
 TEST_LOG = "test.log"
-EXE = "vcengine.exe"
+# On Linux it is llama.cpp's own program, from the system's packages (onlinux/enginekeeper.py).
+EXE = "llama-server" if host.LINUX else "vcengine.exe"
 SERVER = "llama-server.exe"
 LICENCE_FILE = "LICENSE-llama.cpp"
 KIND = "vulkan"

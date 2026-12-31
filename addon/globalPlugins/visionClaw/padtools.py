@@ -28,7 +28,7 @@ import ui
 import wx
 
 from . import mousetools, touchinput
-from .claw import direct, dragcontrol, gamepad, pointer, scrolling
+from .claw import direct, dragcontrol, gamepad, host, pointer, scrolling
 from .claw.tools import VERBATIM
 from .vclog import log
 
@@ -140,6 +140,8 @@ def _read(device):
 def _find(joysticks=True):
 	"""The first connected controller as (kind, index, name), or None. XInput's four places first.
 	joysticks: also ask Windows' older joystick interface, which takes longer to say that nothing is there."""
+	if host.LINUX:
+		return None
 	for index in range(4):
 		if _readXInput(index) is not None:
 			return (gamepad.XBOX, index, "")
@@ -197,6 +199,8 @@ class Controller:
 	# --- Noticing a controller ---
 
 	def start(self):
+		if host.LINUX:
+			return  # controller mode reads controllers through Windows (onlinux/gate.py says so)
 		self._thread = threading.Thread(target=self._loop, name="visionClaw-controller", daemon=True)
 		self._thread.start()
 

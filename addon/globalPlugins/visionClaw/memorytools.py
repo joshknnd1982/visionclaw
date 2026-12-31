@@ -17,6 +17,7 @@ import config
 
 from . import asktools
 from .claw import debuglog, library, memories
+from .claw import host
 from .claw.tools import FILE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
@@ -166,7 +167,7 @@ def register(plugin, add, text, onMain, confirm):
 		shelf.prepare()
 		if _OPEN.search(asked or "") or re.search(r"\b(add|put)\b", asked or "", re.IGNORECASE):
 			try:
-				os.startfile(shelf.folder)
+				host.startfile(shelf.folder)
 			except OSError as e:
 				raise ToolError(f"The library could not be opened ({e}). It is the folder {shelf.folder}.")
 			return (

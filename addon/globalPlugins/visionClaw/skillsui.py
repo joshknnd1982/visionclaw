@@ -25,6 +25,7 @@ import wx
 
 from . import checklist
 from .claw import planner, scope, skillchain, skills as skillsModule
+from .claw import host
 
 # The views of the skills window: (what it sorts by, its label).
 ALL, HERE, TOOLS, ABILITIES, CHAINS = "all", "here", "tools", "abilities", "chains"
@@ -503,7 +504,7 @@ class SkillsDialog(wx.Dialog):
 		folder = self._skills.folder
 		try:
 			self._skills.prepare()
-			os.startfile(folder)
+			host.startfile(folder)
 		except OSError as e:
 			# Translators: Title of the message when the skills folder cannot be opened.
 			_tell(self, f"{e}\n{folder}", _("The folder could not be opened"))

@@ -12,7 +12,7 @@ import os
 import threading
 import time
 
-from . import backend, enginekinds, engines as enginesModule, gguf, janas, pace, reading, speed
+from . import backend, host, enginekinds, engines as enginesModule, gguf, janas, pace, reading, speed
 from .catalog import CODER, PICTURES as SEES, VISION, displayName, expertsGb, inputsText, isJns, isMoe, isPlanner, loadedInputs
 from . import debuglog
 from ..engine import Engine, EngineError, imageMessages
@@ -42,6 +42,10 @@ FREE_CARD = 0.8
 ENGINE_MISSING = (
 	"VisionClaw's engine is not on this computer: its program vcengine.exe is missing, so no model can start. Say "
 	"\"update the engine\" to download llama.cpp's newest build, after a question, or install VisionClaw again.")
+if host.LINUX:
+	ENGINE_MISSING = (
+		"VisionClaw's engine is not on this computer: the program llama-server of llama.cpp was not found, so no model can start. Install "
+		"VisionClaw's package, which brings it along, or the system's package llama-cpp, and restart Linda.")
 CONTEXT_SIZES = (4096, 8192, 16384, 32768)
 # Memory kept free for Windows and other programs when deciding whether both models fit.
 SPARE_GB = 1.0

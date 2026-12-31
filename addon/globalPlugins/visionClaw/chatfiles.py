@@ -86,7 +86,11 @@ def renderRunner(program, payload, stop, seconds):
 	through psrun.program, the payload as data, ended with everything it started where the user stops it or it takes longer
 	than seconds. (what it wrote, "" or a sentence where it did not run to its end)."""
 	from . import psrun
+	from .claw import host
 	cancel = stop if hasattr(stop, "is_set") else None
+	if host.LINUX:
+		from .onlinux import pdfpages
+		return pdfpages.render(payload, cancel, seconds)
 	done = psrun.program(program, payload, cancel=cancel, timeout=seconds)
 	if done.ended == psrun.STOPPED:
 		return done.out or "", "it was stopped"

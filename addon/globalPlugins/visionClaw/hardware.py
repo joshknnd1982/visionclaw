@@ -10,6 +10,8 @@ from ctypes import wintypes
 
 import addonHandler
 
+from .claw import host
+
 addonHandler.initTranslation()
 
 # VisionClaw uses about 3 GB while it is ready.
@@ -44,17 +46,33 @@ def _memoryStatus():
 
 
 def memoryGb():
+	if host.LINUX:
+		return _memory(1)
 	status = _memoryStatus()
 	return status.ullTotalPhys / 1024 ** 3 if status else None
 
 
 def freeMemoryGb():
 	"""Memory other programs can still get, in gigabytes, or None if Windows does not say."""
+	if host.LINUX:
+		return _memory(0)
 	status = _memoryStatus()
 	return status.ullAvailPhys / 1024 ** 3 if status else None
 
 
+def _memory(which):
+	"""The free (0) or the whole (1) memory on Linux, in gigabytes, or None."""
+	from .onlinux import facts
+	try:
+		return facts.memory()[which] / 1024 ** 3
+	except OSError:
+		return None
+
+
 def graphicsAdapters():
+	if host.LINUX:
+		from .onlinux import facts
+		return facts.graphics()
 	names = []
 	device = _DisplayDevice()
 	device.cb = ctypes.sizeof(device)
@@ -129,6 +147,9 @@ def diskFacts(path):
 		free = shutil.disk_usage(here).free
 	except OSError:
 		free = None
+	if host.LINUX:
+		from .onlinux import facts
+		return free, facts.driveKind(here), ""
 	try:
 		kind = _driveKind(drive)
 	except (OSError, AttributeError, ValueError):

@@ -11,6 +11,7 @@ import os
 import re
 import tempfile
 
+from .claw import host
 from .vclog import log
 
 IMAGE_FILE = re.compile(r"[^\\/:*?\"<>|\r\n]+\.(?:jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|jfif)", re.IGNORECASE)
@@ -46,6 +47,9 @@ def _folders():
 
 def _fromRecent(name):
 	"""Where a recently opened file is, from Windows' shortcut to it."""
+	if host.LINUX:
+		from .onlinux import programs
+		return programs.recent(name)
 	link = os.path.join(RECENT_DIR, name + ".lnk")
 	if not os.path.isfile(link):
 		return None

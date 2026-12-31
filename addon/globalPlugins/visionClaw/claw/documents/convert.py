@@ -16,6 +16,7 @@ import os
 import shutil
 import uuid
 
+from .. import host
 from . import model
 
 # What each old kind becomes.
@@ -32,6 +33,8 @@ _PLACES = (
 
 def findOffice():
 	"""LibreOffice's soffice.exe on this computer, from where Windows says it is, else its usual folders; or ""."""
+	if host.LINUX:
+		return host.program("soffice") or host.program("libreoffice")
 	try:
 		import winreg
 		for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):

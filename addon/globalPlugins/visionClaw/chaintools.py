@@ -16,6 +16,7 @@ import os
 import addonHandler
 
 from .claw import planner, policy, skillchain
+from .claw import host
 from .claw.tools import FILE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
@@ -56,7 +57,7 @@ def register(plugin, add, text, onMain, confirm):
 			folder = lib.folder
 			try:
 				os.makedirs(folder, exist_ok=True)
-				os.startfile(folder)
+				host.startfile(folder)
 			except OSError as e:
 				raise ToolError(f"The folder could not be opened ({e}). It is {folder}.")
 			return f"Your chains folder is open. It is {folder}. Each chain is a folder with a file CHAIN.md in it."

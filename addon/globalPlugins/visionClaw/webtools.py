@@ -12,6 +12,7 @@ import api
 import textInfos
 
 from .claw import match
+from .claw import host
 
 # NVDA's names for kinds of page element, and what to call each in a list.
 KINDS = (
@@ -209,4 +210,4 @@ def openAddress(url):
 	"""Open a web address in the user's default browser. The address must already be checked."""
 	if not url.lower().startswith(("http://", "https://")) or any(c in url for c in " \"'<>"):
 		raise ValueError("Not a web address.")
-	os.startfile(url)
+	(host if host.LINUX else os).startfile(url)

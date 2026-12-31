@@ -28,7 +28,7 @@ import ui
 import wx
 
 from . import engineupdate, hardware, net
-from .claw import backend, debuglog, engines, janas, processor, tune
+from .claw import backend, debuglog, engines, host, janas, processor, tune
 from .claw.catalog import CODER, VISION, displayName
 from .claw.runtime import DEFAULT_CONTEXT
 from .claw.tools import STATE, VERBATIM, ToolError
@@ -59,6 +59,9 @@ class _Power(ctypes.Structure):
 
 def idleSeconds():
 	"""How long nothing was typed and the mouse was not moved; 0 where Windows does not say."""
+	if host.LINUX:
+		from .onlinux import x11
+		return x11.idleSeconds()
 	info = _LastInput(ctypes.sizeof(_LastInput), 0)
 	try:
 		if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
@@ -70,6 +73,9 @@ def idleSeconds():
 
 def onMains():
 	"""True where the computer is plugged in, False on its battery, None where Windows does not say."""
+	if host.LINUX:
+		from .onlinux import facts
+		return facts.onMains()
 	power = _Power()
 	try:
 		if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(power)):
@@ -81,6 +87,9 @@ def onMains():
 
 def fullScreen():
 	"""Whether a program has the whole screen, such as a game, or presentation settings are on."""
+	if host.LINUX:
+		from .onlinux import x11
+		return x11.fullScreen()
 	state = ctypes.c_int(0)
 	try:
 		return ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in (2, 3, 4)
@@ -90,6 +99,9 @@ def fullScreen():
 
 def _times():
 	"""(how long all processors were idle, how long there was in all), or None where Windows does not say."""
+	if host.LINUX:
+		from .onlinux import facts
+		return facts.times()
 	idle, kernel, programs = (ctypes.c_uint64(0) for _one in range(3))
 	try:
 		if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(programs)):

@@ -17,6 +17,7 @@ import wx
 
 from . import checklist
 from .claw import debuglog, memories
+from .claw import host
 
 addonHandler.initTranslation()
 
@@ -159,10 +160,10 @@ class MemoriesDialog(wx.Dialog):
 			if selected:
 				entry = self._selected()
 				if entry is not None:
-					os.startfile(self._kept.path(entry.name))
+					host.startfile(self._kept.path(entry.name))
 			else:
 				self._kept.writeIndex()
-				os.startfile(self._kept.folder)
+				host.startfile(self._kept.folder)
 		except OSError as e:
 			debuglog.error("memories", "A memory or the folder could not be opened", e)
 			# Translators: Reported when a memory or its folder could not be opened. {error} is the reason.

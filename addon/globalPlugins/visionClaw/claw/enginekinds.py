@@ -13,6 +13,8 @@
 # KINDS by its ident, and a case in tests/test_enginekinds.py that asks a stand-in server as that engine's own page says it
 # answers. engine.py is not changed for it. Plain code only; no NVDA dependencies.
 
+from . import host
+
 LLAMA_ID, JANAS_ID, MAGNITUDE_ID = "llama", "janas", "magnitude"
 
 
@@ -22,7 +24,7 @@ class Kind:
 	ident = LLAMA_ID
 	# As the user hears it.
 	name = "llama.cpp"
-	exe = "vcengine.exe"
+	exe = "llama-server" if host.LINUX else "vcengine.exe"
 	# Whether each start makes a key of its own, sent with every request, so that no other program can use the engine.
 	keyed = False
 	# Seconds a start may take before it is given up.

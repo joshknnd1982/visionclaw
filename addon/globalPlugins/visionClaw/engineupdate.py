@@ -44,7 +44,7 @@ import wx
 from .vclog import log
 
 from . import net
-from .claw import backend, catalog, changes, debuglog, engines, ffmpeg, tune
+from .claw import backend, catalog, changes, debuglog, engines, ffmpeg, host, tune
 from .claw.catalog import CODER, VISION, displayName
 from .claw.tools import FILE, STATE, VERBATIM, ToolError
 from .engine import Engine, EngineError, prepareImage
@@ -77,7 +77,7 @@ def _run(exe, arguments, timeout=RUN_SECONDS):
 	"""What a program says when it is started with these arguments, as text: its own output, nothing more. It is
 	started by its full path, with a list of arguments and no shell, in its own folder, without a window."""
 	done = subprocess.run(
-		[exe] + list(arguments), capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW,
+		[exe] + list(arguments), capture_output=True, timeout=timeout, creationflags=host.flags(CREATE_NO_WINDOW),
 		stdin=subprocess.DEVNULL, cwd=os.path.dirname(exe))
 	return (done.stdout + done.stderr).decode("utf-8", "replace")
 

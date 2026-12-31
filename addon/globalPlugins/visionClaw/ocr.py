@@ -9,11 +9,12 @@ import ctypes
 import threading
 
 import wx
+from .claw import host
 from .vclog import log
 
 # Windows OCR reads small screen text better when the picture is enlarged.
 UPSCALE_BELOW_PIXELS = 1500000
-TIMEOUT_SECONDS = 5
+TIMEOUT_SECONDS = 20 if host.LINUX else 5  # Tesseract takes longer than Windows
 # The most OCR text added to a prompt.
 MAX_PROMPT_CHARS = 1500
 # The recognitions Windows is working on, each [recognizer, whether its result came]. Windows calls back a function that belongs to the
@@ -24,6 +25,10 @@ _working = []
 
 def _recognizer():
 	try:
+		if host.LINUX:
+			# Tesseract, as Linda itself reads text in pictures with.
+			from contentRecog import tesseractOcr
+			return tesseractOcr.TesseractOcr()
 		from contentRecog import uwpOcr
 		return uwpOcr.UwpOcr()
 	except Exception:  # Windows OCR missing, no OCR language installed, or an NVDA without it

@@ -39,6 +39,8 @@
 
 import threading
 
+from .claw import host
+
 # Which spellings count: American English, then British English, as Windows has them. A word either knows is real.
 LANGUAGES = ("en-US", "en-GB")
 # At most this many words are asked about in one go, and a word is looked at once while NVDA runs.
@@ -140,6 +142,13 @@ class Speller:
 
 	def _ask(self, words):
 		"""Each word with whether one of the languages takes it as spelled right. Never raises."""
+		if host.LINUX:
+			from .onlinux import speller
+			try:
+				return speller.realWords(words)
+			except OSError as e:
+				self.broken = f"Hunspell could not be asked: {e}"
+				return {}
 		found = {}
 		try:
 			import comtypes
@@ -337,3 +346,7 @@ class Proofer:
 				comtypes.CoUninitialize()
 			except Exception:
 				pass
+
+
+if host.LINUX:
+	from .onlinux.speller import Proofer  # noqa: F401, F811

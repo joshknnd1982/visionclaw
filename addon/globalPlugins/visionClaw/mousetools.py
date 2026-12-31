@@ -25,9 +25,12 @@ import wx
 from .vclog import log
 
 from . import ocr
-from .claw import debuglog, direct, dragcontrol, match, pointer, readback, scrolling
+from .claw import debuglog, direct, dragcontrol, host, match, pointer, readback, scrolling
 from .claw.tools import FILE, PICTURE, VERBATIM, WORDS, ToolError
 from .engine import EngineError, prepareImage
+
+if host.LINUX:
+	from .onlinux import mouse
 
 addonHandler.initTranslation()
 
@@ -71,18 +74,26 @@ _VIEW_REFUSAL = (
 
 
 def _cursorPosition():
+	if host.LINUX:
+		return mouse.position()
 	point = wintypes.POINT()
 	ctypes.windll.user32.GetCursorPos(ctypes.byref(point))
 	return point.x, point.y
 
 
 def _setCursor(x, y):
+	if host.LINUX:
+		mouse.setPosition(x, y)
+		return
 	ctypes.windll.user32.SetCursorPos(int(x), int(y))
 
 
 def _relative(dx, dy):
 	"""Move the mouse itself by a number of its own steps, to the right and down. A program that reads the
 	mouse directly sees this as it sees a hand moving the mouse."""
+	if host.LINUX:
+		mouse.event(_MOVE, dx, dy)
+		return
 	ctypes.windll.user32.mouse_event(_MOVE, int(dx), int(dy), 0, 0)
 
 
@@ -121,6 +132,8 @@ def pointerState(box=None):
 	that reads the mouse directly hides it and keeps it in. After a touch Windows itself puts the pointer
 	away for a while; that is not counted as hidden."""
 	state = {"showing": True, "confined": False, "inside": False}
+	if host.LINUX:
+		return state  # no program is asked about the pointer there; it counts as shown
 	try:
 		user32 = ctypes.windll.user32
 		info = _CURSORINFO()
@@ -180,6 +193,9 @@ def directScope(plugin):
 
 
 def _button(flag):
+	if host.LINUX:
+		mouse.event(flag)
+		return
 	ctypes.windll.user32.mouse_event(flag, 0, 0, 0, 0)
 
 
@@ -192,16 +208,24 @@ def release():
 
 
 def _wheel(flag, amount):
+	if host.LINUX:
+		mouse.event(flag, amount=amount)
+		return
 	ctypes.windll.user32.mouse_event(flag, 0, 0, amount, 0)
 
 
 def _key(code, up):
 	"""Press or let go of one key of the keyboard, through Windows itself."""
+	if host.LINUX:
+		mouse.key(code, up)
+		return
 	ctypes.windll.user32.keybd_event(code, 0, 2 if up else 0, 0)
 
 
 def _keyDown(code):
 	"""Whether a key of the keyboard is down right now, as Windows says. Only read."""
+	if host.LINUX:
+		return mouse.keyDown(code)
 	return bool(ctypes.windll.user32.GetAsyncKeyState(code) & 0x8000)
 
 
@@ -255,6 +279,8 @@ def keysDown(names):
 def _dpi(x, y):
 	"""The dots per inch of the monitor a point is on; 96 is a scaling of 100 percent. NVDA works in real
 	pixels on every monitor, so this is only needed for sizes that should look the same to the eye."""
+	if host.LINUX:
+		return mouse.dpi()
 	try:
 		user32, shcore = ctypes.windll.user32, ctypes.windll.shcore
 		user32.MonitorFromPoint.restype = ctypes.c_void_p

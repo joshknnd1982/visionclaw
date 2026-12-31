@@ -29,7 +29,7 @@ import os
 import re
 import shutil
 
-from . import accessible, goosehints, gooserun, languages, pyorder, trystart
+from . import accessible, goosehints, gooserun, host, languages, pyorder, trystart
 
 DIST = "dist"
 # The folder of VisionClaw's work folder in which a build puts what nobody needs afterwards.
@@ -547,6 +547,10 @@ def linuxStart(folder, ident, name):
 
 def onLinux(folder, there):
 	"""Said of a program for Linux, which cannot be started or tried here."""
+	if host.LINUX:
+		return (
+			f"The program is in the folder {folder}. " + (f"The file {START} in it starts it. " if there else "")
+			+ f"To start it now, say: run my {os.path.basename(folder)} program. VisionClaw did not test it by itself: that works only on Windows.")
 	return (
 		f"The program for Linux is ready in the folder {folder}. " + (
 			f"Copy the whole folder to the Linux computer and start the file {START} in it; it says in plain words what is still missing there. " if there else "Copy the whole folder to the Linux computer. ")

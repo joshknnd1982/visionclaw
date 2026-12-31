@@ -21,7 +21,7 @@ import time
 from ctypes import wintypes
 
 from .vclog import log
-from .claw import safewrite
+from .claw import host, safewrite
 
 APP_NAME = "winzapp"
 # WinZapp's translation key for the button; its text is read from WinZapp's own translations.
@@ -41,13 +41,14 @@ VIEWER_EXES = {"photos.exe", "microsoft.photos.exe"}
 VIEWER_APPS = {"photos", "microsoft.photos"}
 STORE_SIZE = 1000
 
-_user32 = ctypes.windll.user32
-_kernel32 = ctypes.windll.kernel32
+# WinZapp is a program for Windows, so on Linux nothing below is ever asked for.
+_user32 = None if host.LINUX else ctypes.windll.user32
+_kernel32 = None if host.LINUX else ctypes.windll.kernel32
 WM_COMMAND = 0x0111
 WM_CLOSE = 0x0010
 SW_HIDE = 0
 GW_HWNDNEXT = 2
-_ENUM = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+_ENUM = None if host.LINUX else ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 # Parts of a message's name that change by themselves: the date appears the next day, and the state of your
 # own messages goes from sent to delivered to read.
@@ -56,7 +57,7 @@ _STATE = re.compile(r",?\s*(read|delivered|sent|pending|played)\s*$", re.IGNOREC
 
 
 def isWinZapp(appName):
-	return (appName or "").lower() == APP_NAME
+	return not host.LINUX and (appName or "").lower() == APP_NAME
 
 
 def _text(hwnd):

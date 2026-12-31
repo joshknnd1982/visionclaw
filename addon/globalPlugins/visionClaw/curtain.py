@@ -9,6 +9,7 @@
 import ctypes
 from ctypes import wintypes
 
+from .claw import host
 from .vclog import log
 
 
@@ -187,6 +188,13 @@ def grabWindows(bbox=None):
 def capture(bbox=None):
 	"""A picture of the screen, or of bbox in screen coordinates. Never lifts the screen curtain.
 	Raises CurtainBlocked if the curtain is on and the windows could not be drawn."""
+	if host.LINUX:
+		# Linda's curtain makes the monitor dark and leaves the screen's content as it is, so it can still be read.
+		from .onlinux import picture
+		image = picture.grab(bbox)
+		if isOn() and isBlack(image):
+			raise CurtainBlocked()
+		return image
 	if not isOn():
 		from PIL import ImageGrab
 		return ImageGrab.grab(bbox=bbox, all_screens=True)

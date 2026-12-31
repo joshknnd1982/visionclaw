@@ -38,12 +38,12 @@ import addonHandler
 import api
 
 from . import computertools
-from .claw import computer, debuglog, places
+from .claw import computer, debuglog, host, places
 from .claw.tools import VERBATIM, ToolError
 
 addonHandler.initTranslation()
 
-_user32 = ctypes.windll.user32
+_user32 = None if host.LINUX else ctypes.windll.user32
 # Windows' own numbers for what UI Automation can do with an element.
 _INVOKE, _TOGGLE, _RANGE = 10000, 10015, 10003
 MAX_DEPTH = 14
@@ -93,11 +93,12 @@ def _interface(name):
 
 # --- Windows' windows ---
 
-_user32.FindWindowW.restype = wintypes.HWND
-_user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
-_user32.FindWindowExW.restype = wintypes.HWND
-_user32.FindWindowExW.argtypes = (wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR)
-_ENUM = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+if not host.LINUX:
+	_user32.FindWindowW.restype = wintypes.HWND
+	_user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+	_user32.FindWindowExW.restype = wintypes.HWND
+	_user32.FindWindowExW.argtypes = (wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR)
+	_ENUM = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 
 def _className(hwnd):
@@ -329,11 +330,30 @@ def boxOf(ident):
 	return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
+if host.LINUX:
+	# The taskbar, the notification area and the other parts of Windows are not there. Nothing is read, so nothing in the
+	# window in front is ever taken for one of them; the tool that reads them says so (onlinux/gate.py).
+	def trayItems():  # noqa: F811
+		return []
+
+	def desktopItems():  # noqa: F811
+		"""What is in the Desktop folder, which is what the desktop shows."""
+		import os
+		folder = computertools.userFolders().get("desktop") or ""
+		names = os.listdir(folder) if os.path.isdir(folder) else []
+		return [{"name": name[:-len(".desktop")] if name.endswith(".desktop") else name} for name in sorted(names, key=str.lower)
+			if not name.startswith(".")]
+
+
 # --- Reading a place ---
 
 def read(ident, wish, onMain, pressShortcut=None):
 	"""What a place of Windows holds, in sentences, by plain code. wish: what places.wish gave."""
 	how, thing = wish.get("how", places.LIST), wish.get("thing", "")
+	if host.LINUX and ident != places.DESKTOP:
+		part = places.placeOf(ident)[2]
+		name, _keys, said, there = computer.windowsPartOf(part)
+		raise ToolError(host.notHere(f"reading {name} to you", f"You can go there yourself with {said}. {there}" if said else ""))
 	if ident == places.TRAY:
 		shown = onMain(trayItems) or []
 		hidden, read_ = hiddenItems(shown, onMain)

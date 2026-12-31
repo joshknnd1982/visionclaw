@@ -17,7 +17,7 @@ import addonHandler
 import api
 
 from .claw import partners
-from .claw import aboutself, debuglog, helpfiles, learn, lookup, memories, policy, training
+from .claw import aboutself, debuglog, helpfiles, host, learn, lookup, memories, policy, training
 from .claw import task as taskModule
 from .claw.catalog import VISION
 from .claw.llm import LLM
@@ -243,6 +243,12 @@ def herePassages(plugin):
 
 def openWindows():
 	"""The titles of the windows that are open and visible, as Windows itself lists them."""
+	if host.LINUX:
+		from .onlinux import x11
+		try:
+			return list(dict.fromkeys(_one(title, 80) for _ident, title, _minimized in x11.windows(MAX_WINDOWS)[0]))
+		except OSError:
+			return []
 	user32 = ctypes.windll.user32
 	found = []
 
@@ -287,6 +293,9 @@ def _build():
 
 def windowsName():
 	"""Which Windows this is, as NVDA knows it."""
+	if host.LINUX:
+		from .onlinux import facts
+		return f"{facts.system()}, with the Linux kernel {facts.kernel()}"
 	import winVersion
 	version = winVersion.getWinVer()
 	name = _safe(lambda: version.releaseName) or "Windows"
@@ -294,11 +303,22 @@ def windowsName():
 	return f"{name}, build {build}" if build else name
 
 
+def systemName():
+	"""Which system NVDA runs on, for VisionClaw's log."""
+	if host.LINUX:
+		return _safe(windowsName) or "Linux"
+	import winVersion
+	return f"Windows {_safe(winVersion.getWinVer)}"
+
+
 def systemPassages():
 	"""What Windows itself says: which Windows this is, and which windows are open."""
 	found = []
 	name = _safe(windowsName) or "Windows"
-	found.append(lookup.windowsPassage(_safe(_release) or "Windows", _safe(_build)))
+	if host.LINUX:
+		found.append(lookup.Passage(lookup.SYSTEM, "The version of the system on this computer", f"This computer runs {name}.", here=False))
+	else:
+		found.append(lookup.windowsPassage(_safe(_release) or "Windows", _safe(_build)))
 	titles = _safe(openWindows, []) or []
 	if titles:
 		found.append(lookup.Passage(

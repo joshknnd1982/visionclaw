@@ -12,7 +12,7 @@
 
 import re
 
-from . import match, namedpath
+from . import host, match, namedpath
 
 # What the planner puts after a part that needs the part before it to be understood (planner.settle).
 _FOLLOWS = re.compile(r"\s*\(this follows: .*\)\s*$", re.IGNORECASE | re.DOTALL)
@@ -200,10 +200,17 @@ def opensPlace(part):
 	return find(wanted(text), places())[1]
 
 
+def _places():
+	if host.LINUX:
+		from ..onlinux import programs
+		return programs.placesHere()
+	return PLACES
+
+
 def places():
 	"""The things Windows itself has, as things that can be opened."""
 	return [{"id": f"place-{ident}" if kind == PLACE else ident, "name": name, "kind": kind, "target": target,
-		"words": tuple(_plain(word) for word in words)} for ident, name, kind, target, words in PLACES]
+		"words": tuple(_plain(word) for word in words)} for ident, name, kind, target, words in _places()]
 
 
 def slug(text):
@@ -349,6 +356,21 @@ WINDOWS_PARTS = (
 		(r"emoji (panel|picker|keyboard|menu|window)", r"emojis? (and|or) symbols"),
 		()),
 )
+# The same parts on Linux: only the name, the keys and what to do there are others, so that the user's words find them alike.
+# From Sona's own manual (README.txt, "Keys", read on 2026-12-30); Alt+F1 and Alt+F2 are the same in MATE. A part without
+# keys is not there, and is said not to be (computertools.openWindowsPart).
+_LINUX_PARTS = {
+	"start": ("the main menu", "alt+f1", "Alt+F1, or the Super key, which is the Windows key, in Sona",
+		"The arrow keys move through it, a letter jumps to what begins with it, Enter or the right arrow opens a group, and Escape closes it."),
+	"tray": ("the system tray", "windows+b", "Super+B",
+		"In Sona it is a list, where the arrow keys move and Enter opens; it has to be installed first, in Sona Manager, All Software."),
+	"notifications": ("the list of notifications", "windows+n", "Super+N",
+		"The arrow keys move through the notifications, Enter does what one offers, and Escape closes the list."),
+	"run": ("the window that runs a command", "alt+f2", "Alt+F2", "Type the name of a program and press Enter."),
+}
+if host.LINUX:
+	WINDOWS_PARTS = tuple(
+		(part[0], *_LINUX_PARTS.get(part[0], (part[1], "", "", "")), part[5], part[6]) for part in WINDOWS_PARTS)
 # Words that ask for something to be opened, gone to, shown or clicked. A part named with nothing else is meant too.
 _PART_ACTS = re.compile(
 	rf"^\s*{_POLITE}(?:(?:i want you to|i need you to|i'd like you to|i would like to|i want to|let me|help me)\s+)?"

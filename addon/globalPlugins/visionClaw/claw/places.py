@@ -364,6 +364,8 @@ def _keys(ident):
 	if part is None:
 		return ""
 	name, _keys, said, there = computer.windowsPartOf(part)
+	if not said:
+		return ""
 	return f"To go to {name} yourself, press {said}. {there}"
 
 

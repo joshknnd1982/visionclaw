@@ -19,7 +19,7 @@ import subprocess
 import time
 
 from . import computertools, goosebridge, powershelltools, psrun, tooltools
-from .claw import anytool, cmdline, debuglog, goose, llm, prompts, psabilities, scrub
+from .claw import anytool, cmdline, debuglog, goose, host, llm, prompts, psabilities, scrub
 from .claw.task import TALK
 from .claw.tools import FILE, VERBATIM, Result, ToolError, notChosen
 
@@ -49,6 +49,8 @@ def elsewhere(tool, cancel=None, roots=None, clock=time.monotonic):
 	"""A tool's program where Windows does not look for it: the user's own folders (Android's tools are a folder one unpacks) and
 	where programs are installed; its path, or None."""
 	wanted, started = {tool.lower() + ending for ending in (".exe", ".cmd", ".bat")}, clock()
+	if host.LINUX:
+		return host.program(tool) or None
 	if roots is None:
 		env = os.environ
 		roots = [os.path.join(env.get("LOCALAPPDATA", ""), "Android", "Sdk"), *computertools.userFolders().values(), os.path.join(env.get("LOCALAPPDATA", ""), "Programs"),
@@ -96,19 +98,26 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		except Exception as e:
 			debuglog.error("tools", "VisionClaw's own FFmpeg could not be looked for", e)
 			folder = ""
-		path = os.path.join(folder or "", tool.lower() + ".exe")
+		path = os.path.join(folder or "", tool.lower() + ("" if host.LINUX else ".exe"))
 		return path if folder and os.path.isfile(path) else None
 
 	def adbServer(path):
 		"""adb's own server started outside the job a command runs in: it would end with the command, and with it every connection to a phone."""
 		try:
 			subprocess.Popen(
-				[path, "start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=psrun.CREATE_NO_WINDOW, close_fds=True).wait(ADB_SECONDS)
+				[path, "start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=host.flags(psrun.CREATE_NO_WINDOW), close_fds=True).wait(ADB_SECONDS)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			debuglog.error("tools", "adb's server did not start", e)
 
 	def inWindow(task, folder, command, kind, path):
 		"""A command in a console window of its own, which stays open after it so that what it wrote can be read."""
+		if host.LINUX:
+			from .onlinux import terminal
+			try:
+				terminal.stays(command, folder, os.path.dirname(path) if path else "")
+			except OSError as e:
+				raise ToolError(f"No window was opened for it: {e} Nothing was run.")
+			return cmdline.opened(command, kind)
 		env = psrun.childEnvironment()
 		if path:
 			env["PATH"] = os.path.dirname(path) + os.pathsep + env.get("PATH", "")
@@ -145,14 +154,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return "You said no, so nothing was run."
 		if path and not psabilities.programPath(tool):
 			# It is not where Windows looks: named by its whole path when it runs; what is judged and said is what the user typed.
-			command = "& '" + path.replace("'", "''") + "'" + command[len(command.split()[0]):]
+			command = "'" + path.replace("'", "'\\''") + "'" + command[len(command.split()[0]):] if host.LINUX else "& '" + path.replace("'", "''") + "'" + command[len(command.split()[0]):]
 		if cmdline.stays(shown):
 			return inWindow(task, folder, shown, cmdline.stays(shown), path)
 		seconds = powershelltools.timeout()
 		board = getattr(plugin, "board", None)
 		job = board.begin(f"running {tool}", "Waiting for the command to end", cancel=task.cancel) if board is not None else None
 		try:
-			done = psrun.run(command, cancel=task.cancel, timeout=seconds, cwd=folder)
+			done = (psrun.shell if host.LINUX else psrun.run)(command, cancel=task.cancel, timeout=seconds, cwd=folder)
 		finally:
 			if job is not None:
 				board.end(job, said=False)

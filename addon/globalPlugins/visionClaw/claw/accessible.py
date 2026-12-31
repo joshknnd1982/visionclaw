@@ -56,7 +56,7 @@ import json
 import os
 import re
 
-from . import gooserun, languages as L, pykeys
+from . import gooserun, host, languages as L, pykeys
 
 FIRST = (
 	"Accessibility comes first, before looks and before extra features: the person who uses this program is blind and works it with a screen reader and the keyboard alone. "
@@ -86,6 +86,11 @@ LINUX = (
 	"controls tell AT-SPI what they are: give each field a label tied to it (in GTK Gtk.Label and set_mnemonic_widget, in Qt QLabel and setBuddy), give a button with a picture a name (in GTK update_property with "
 	"Gtk.AccessibleProperty.LABEL, in Qt setAccessibleName), and never draw a control yourself. Tkinter tells Orca nothing. Say what changes by itself with the announce method of GTK's accessible interface (GTK 4.14 or later), "
 	"or put it into a control that gets the focus. A program without a window writes plain lines, which Orca reads in the terminal. This computer runs Windows, so such a window cannot be opened here: read the files again instead, and install nothing. File names have / between folders, and nothing of Windows is used.")
+if host.LINUX:
+	# VisionClaw itself runs there: the user's screen reader is Linda, and the program is opened after it is written.
+	LINUX = LINUX.replace("Orca", "Linda").replace(
+		"This computer runs Windows, so such a window cannot be opened here: read the files again instead, and install nothing.",
+		"Open no window yourself: read the files again instead, and install nothing.")
 IPHONE = (
 	"Every control is SwiftUI's or UIKit's own, which VoiceOver, the screen reader of the phone, knows: Button, Toggle, TextField, List, Slider. Give a button or image that shows only a picture an accessibilityLabel, hide a picture that says "
 	"nothing with accessibilityHidden, mark titles with the trait isHeader, use text styles so that the letters grow with the user's setting, and say what changes by itself with AccessibilityNotification.Announcement or "

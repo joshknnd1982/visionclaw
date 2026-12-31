@@ -26,6 +26,8 @@ import struct
 import threading
 from collections import namedtuple
 
+from . import host
+
 RELATION_PROCESSOR_CORE = 0
 ERROR_INSUFFICIENT_BUFFER = 122
 
@@ -67,6 +69,10 @@ def parse(buffer):
 
 
 def _read():
+	if host.LINUX:
+		from ..onlinux import facts as system
+		found = system.processorCores()
+		return Cpu(*found) if found else None
 	try:
 		kernel = ctypes.WinDLL("kernel32", use_last_error=True)
 	except (AttributeError, OSError):

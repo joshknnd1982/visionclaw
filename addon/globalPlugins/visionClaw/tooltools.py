@@ -29,7 +29,7 @@ import os
 import config
 
 from . import psrun
-from .claw import anytool, busy, debuglog, gittool, libraries, llm, policy, prompts, psalike, revtools, scrub, toolpacks, uninstall
+from .claw import anytool, busy, debuglog, gittool, host, libraries, llm, policy, prompts, psalike, revtools, scrub, toolpacks, uninstall
 from .claw.task import Cancelled, TALK
 from .claw.tools import STATE, VERBATIM, ToolError
 
@@ -205,6 +205,8 @@ def getAny(plugin, task, name, request="", why="", update=False, guess=False):
 		return path, anytool.here(said, path)
 	if path and entry is None:
 		return path, anytool.notOurs(said, path)
+	if host.LINUX:
+		raise ToolError(f"{said} is not on this computer. Programs come from the system's own packages here: in Sona Manager, All Software, look for it. Nothing was downloaded.")
 	if not shelf.tools.winget():
 		raise ToolError(anytool.NO_WINGET)
 	task.emit(TALK, anytool.asking(said))

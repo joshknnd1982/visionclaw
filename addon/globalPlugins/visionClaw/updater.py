@@ -22,6 +22,7 @@ from .vclog import log
 
 from . import net
 from .claw import updates
+from .claw import host
 from .claw.tools import VERBATIM, ToolError
 
 addonHandler.initTranslation()
@@ -89,7 +90,7 @@ def askDownload(found, current):
 def _openInstaller(path):
 	"""Hand the downloaded add-on file to Windows, which gives it to NVDA: NVDA then asks its own question
 	about installing it and restarts. Raises OSError if Windows has no program for such files."""
-	os.startfile(path)
+	host.startfile(path)
 
 
 class Updater:
@@ -144,6 +145,11 @@ class Updater:
 		"""Look for a newer version in the background, then tell the user and offer it. asked: the user asked
 		for this now; if not, nothing is said unless there is a newer version. Main thread."""
 		if self._busy or globalVars.appArgs.secure:
+			return
+		if host.LINUX:
+			if asked:
+				from .onlinux import gate
+				ui.message(gate.sentence("check_update"))
 			return
 		self._busy = True
 		if asked:

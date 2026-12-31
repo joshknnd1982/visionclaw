@@ -59,7 +59,7 @@ import os
 import re
 import time
 
-from . import debuglog, psalike, revtools, safewrite, scrub
+from . import debuglog, host, psalike, revtools, safewrite, scrub
 
 FILE = "tools.json"
 FOLDER = "tools"
@@ -338,6 +338,8 @@ class System:
 
 	def regKey(self, hive, key):
 		"""Whether a key of the registry is there."""
+		if host.LINUX:
+			return False
 		import winreg
 		root = {"HKLM": winreg.HKEY_LOCAL_MACHINE, "HKCU": winreg.HKEY_CURRENT_USER}[hive]
 		for view in (winreg.KEY_WOW64_64KEY, 0):

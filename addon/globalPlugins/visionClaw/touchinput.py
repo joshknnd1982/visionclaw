@@ -17,7 +17,7 @@ import threading
 import time
 from ctypes import wintypes
 
-from .claw import touch
+from .claw import host, touch
 from .vclog import log
 
 _PT_TOUCH, _PT_PEN = 2, 3
@@ -80,6 +80,8 @@ _penTried = False
 
 
 def _user32():
+	if host.LINUX:
+		raise Refused(host.notHere("touching and pen strokes", "Linda has no way to press the screen for you; the mouse works."))
 	return ctypes.WinDLL("user32", use_last_error=True)
 
 

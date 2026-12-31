@@ -17,6 +17,7 @@ import addonHandler
 import api
 
 from .claw import lookup, match, scratchpad
+from .claw import host
 from .claw.tools import FILE, SUMMARIZE, VERBATIM, ToolError
 from .nvdatools import _safe, onMain
 
@@ -29,7 +30,7 @@ _LAST_ANSWER = re.compile(
 
 def openFile(path):
 	"""Hand a scratchpad's file or folder to Windows, which opens it in the user's own program. Stood in for in tests."""
-	os.startfile(path)
+	host.startfile(path)
 
 
 def subjectNow():

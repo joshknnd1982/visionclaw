@@ -37,9 +37,12 @@ from . import programtests, prover
 from . import computertools, goosebridge, languagetools, librarytools, powershelltools, psrun
 from .claw import attached as attachedFiles
 from .claw import readerscripts
-from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, languages, libraries, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart, uninstall
+from .claw import accessible, building, busy, changes, chatsend, cmdline, codeplan, debuglog, finder, gitjobs, goose, goosefork, goosehints, goosehome, gooserun, goosetask, host, languages, libraries, madeup, namedpath, psabilities, purpose, proving, pykeys, readback, scrub, trystart, uninstall
 from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
+
+if host.LINUX:
+	from .onlinux import goosehere, terminal
 
 CHANGE = "goose:"
 HINT = "hint:"  # behind it: a hint of the user's for Goose, by its file
@@ -98,7 +101,7 @@ def _job(plugin, task, doing, activity, work):
 
 def pythonFor(folder):
 	"""The Python that runs a project's programs: the project's own, else the one Windows finds, seen to be one; "" for none."""
-	for path in (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
+	for path in (os.path.join(folder, ".venv", "bin", "python"), os.path.join(folder, "venv", "bin", "python"), host.program("python3")) if host.LINUX else (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
 			psabilities.programPath("python"), psabilities.programPath("py")):
 		# Windows has a python.exe of its own that only opens its Store: it does not say a version.
 		if path and os.path.isfile(path):
@@ -128,6 +131,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def needGit():
 		git = bridge.git()
 		if git is None:
+			if host.LINUX:
+				raise ToolError(f"Git is not on this computer, and it is what keeps the state of a project. {goosehere.GET_GIT}")
 			raise ToolError("Git is not on this computer, and it is what keeps the state of a project. Say: set up Goose, and VisionClaw offers to install it.")
 		return git
 
@@ -182,6 +187,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	# --- Installing and setting up ---
 
 	def install(task, package, question, there):
+		if host.LINUX:
+			raise ToolError(f"{package['name']} is not on this computer. On this system programs come from its own packages: in Sona Manager, All Software, look for it. Nothing was downloaded.")
 		mustAgree(question)
 		worked, said = _job(
 			plugin, task, busy.INSTALL.format(what=package["name"]), "Waiting for winget to download and install it; that can take a few minutes",
@@ -210,6 +217,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				found.append((nameOf(folder), used, bool(building.finished(folder, nameOf(folder), languages.PYTHON))))
 		return found
 	make.libraries.programs = usersOf
+	if host.LINUX:
+		make.libraries = None  # a Python of the system's packages takes no libraries from pip; what is missing is said by the program itself
 	make.clean()
 	prover.clean(os.path.join(plugin.dataDir, "work"))
 
@@ -408,6 +417,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		parts = []
 		works = home.works(task.cancel)
 		task.check()
+		if host.LINUX and not works:
+			raise ToolError(("Goose is on this computer but does not start." if home.present() else "Goose is not on this computer.") + " " + goosehere.GET)
 		if not works:
 			fork = goosefork.FORK
 			free = shutil.disk_usage(os.path.dirname(goose.folder()) if os.path.isdir(os.path.dirname(goose.folder())) else os.path.expanduser("~")).free
@@ -423,7 +434,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			parts.append(f"Goose {home.version(task.cancel) or 'of an unknown version'} is installed" + (", from the fork that puts accessibility first." if done else "."))
 		elif not home.ready():
 			mustAgree(lead + goose.connectQuestion(home.version(task.cancel)))
-		if not git:
+		if not git and host.LINUX:
+			parts.append(f"Git is not on this computer, so what Goose changes cannot be put back, and VisionClaw asks before each change. {goosehere.GET_GIT}")
+		elif not git:
 			try:
 				uac = psrun.uacWords()
 			except Exception:
@@ -478,6 +491,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def info(task, asked):
 		if not home.present():
+			if host.LINUX:
+				return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. " + goosehere.GET
 			return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. To have VisionClaw install it and set it up, say: set up Goose."
 		version = home.version(task.cancel)
 		parts = [f"Goose {version or 'of an unknown version'} is on this computer" + (f", from github.com/{goosefork.SOURCES[home.unpacked()['from']]['repo']}, put here by VisionClaw." if home.unpacked() else ", installed by VisionClaw." if home.ours() else ".")]
@@ -485,7 +500,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			parts.append(f"VisionClaw was tried with version {goose.TESTED[-1]}.")
 		if not home.ready():
 			return " ".join(parts + ["VisionClaw has not set it up. Say: set up Goose."])
-		shells = {goose.POWERSHELL: "PowerShell", goose.BASH: "Git Bash", goose.CMD: "the Windows command prompt, cmd"}
+		shells = {goose.POWERSHELL: "PowerShell", goose.BASH: "bash" if host.LINUX else "Git Bash", goose.CMD: "the Windows command prompt, cmd"}
 		parts.append(
 			f"It uses VisionClaw's own model on this computer, now {bridge.modelName()}, asks VisionClaw before every tool it uses, and its shell is {shells[goosebridge.shell()]}. {goose.measured(bridge.model())}")
 		found = home.projects()
@@ -502,6 +517,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		the choice of where it comes from, and before the download, with every fact GitHub gave and that nobody at VisionClaw has read the release."""
 		if not home.present():
 			raise ToolError("Goose is not on this computer. Say: set up Goose.")
+		if host.LINUX:
+			return f"Goose {home.version(task.cancel) or 'of an unknown version'} is on this computer. {goosehere.UPDATES}"
 		if not bridge.can():
 			raise ToolError("Goose is made for Windows on x64 processors, and this computer has an ARM processor, so there is no newer Goose for it.")
 		version, kept, place = home.version(task.cancel), home.unpacked(), goose.folder()
@@ -565,6 +582,15 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				bridge.refresh()
 				return "Goose is not on this computer any more. " + said
 			return "Goose is not on this computer, so there is nothing to remove."
+		if host.LINUX:
+			mustAgree("Take out of Goose's settings what VisionClaw set there? Goose itself stays: it came with the system's own packages, and the same place removes it. "
+				"Your project folders stay too.")
+			said = home.unconfigure()
+			home.data().pop("tested", None)
+			home.save()
+			bridge.close()
+			bridge.refresh()
+			return f"{said} Goose itself is still here. To remove it, use Sona Manager, Installed Programs, or have whoever looks after this computer take the package out."
 		mustAgree(
 			"Remove Goose from this computer? "
 			+ ("" if home.ours() else "VisionClaw did not install it; it was here before. ")
@@ -583,6 +609,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if home.ready():
 			home.point(bridge.relay().port, bridge.context())
 			env = bridge.environment()
+		if host.LINUX and not goose.desktop():
+			raise ToolError("Goose's own window is a program of its own, Goose Desktop, and it is not on this computer. " + goosehere.GET.split(". Then say")[0] + ".")
 		confirm("Open Goose's own window?")
 		before = onMain(computertools.frontNow)
 		try:
@@ -740,7 +768,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			facts = picked[1] if picked else {"language": languages.ofFiles(attachedFiles.beginsWith(given))} if begins else {}
 			wants = about(what, facts.get("name"))
 			target, installer = building.windowsWanted(wants) or facts.get("windows") or "", building.installerWanted(wants) or bool(facts.get("installer"))
-			linux, console = building.linuxWanted(wants) or str(facts.get("linux") or ""), building.consoleWanted(wants)
+			linux, console = "only" if host.LINUX else building.linuxWanted(wants) or str(facts.get("linux") or ""), building.consoleWanted(wants)
 			console = bool(facts.get("console")) if console is None else console
 			if linux == "only":
 				# It is built and tried on the Linux computer: nothing is missing here for that, and nothing is offered to be downloaded.
@@ -1245,6 +1273,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def compileIt(task, wish):
 		"""A program built into a finished one: a project of the user's, the one worked on last, or a source file they named."""
+		if host.LINUX:
+			raise ToolError(host.notHere("making a finished program or an installer for Windows", "A program of yours runs here as it is: say, run my, and its name."))
 		path = wish.get("path") or (fileNamed(task, wish["file"]) if wish.get("file") else "")
 		if path:
 			if not os.path.isfile(path):
@@ -1364,10 +1394,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		before = onMain(computertools.frontNow)
 		typed = program.kind == gooserun.TYPED
 		try:
-			child = subprocess.Popen(
+			child = terminal.start(gooserun.kept(command, given, pythonFor(folder)), folder, env) if typed and host.LINUX else subprocess.Popen(
 				(gooserun.kept(command, given, pythonFor(folder)) if typed else [*command, *given]), cwd=folder, env=env, close_fds=True,
 				**({"creationflags": CREATE_NEW_CONSOLE} if typed else {
-					"creationflags": psrun.CREATE_NO_WINDOW, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}))
+					"creationflags": host.flags(psrun.CREATE_NO_WINDOW), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}))
 		except OSError as e:
 			raise ToolError(f"{program.name} did not start: {e}")
 		wrote = []
@@ -1573,6 +1603,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def testProgram(task, asked):
 		"""A program of the user's tested when they ask for it, or what the last test found handed to Goose."""
+		if host.LINUX:
+			raise ToolError(host.notHere("testing a program where nobody sees it", "To try it yourself, say: run my, and its name. What is wrong then you can hand to Goose."))
 		wanted = wished(task, asked, goose.TEST)
 		folder, facts = coding()[0] if wanted.get("last") and coding() else pick(wanted.get("project") or "", "Which project's program do you mean?")
 		name = nameOf(folder)
@@ -1758,7 +1790,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				putHints(path, goosehints.compose(name, "", ()))
 			front = onMain(computertools.frontNow)
 			try:
-				subprocess.Popen([os.path.join(os.environ.get("SystemRoot") or "C:\\Windows", "System32", "notepad.exe"), path], close_fds=True)
+				if host.LINUX:
+					host.startfile(path)
+				else:
+					subprocess.Popen([os.path.join(os.environ.get("SystemRoot") or "C:\\Windows", "System32", "notepad.exe"), path], close_fds=True)
 			except OSError as e:
 				raise ToolError(f"The hints did not open: {e}")
 			_changed, said = readback.openedText(front, computertools.watchFront(front, onMain, task.cancel))
@@ -1801,6 +1836,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	# --- GitHub ---
 
 	def gh():
+		if host.LINUX:
+			return host.program("gh")
 		for path in (
 				shutil.which("gh", path=psrun.childEnvironment().get("PATH")), os.path.join(os.environ.get("ProgramFiles", ""), "GitHub CLI", "gh.exe"),
 				os.path.join(os.environ.get("ProgramW6432", ""), "GitHub CLI", "gh.exe")):
@@ -1821,7 +1858,14 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			mustAgree(
 				"You are not signed in to GitHub on this computer. Open GitHub's own sign-in in a command window? It shows a code of eight "
 				"characters and asks you to press Enter; your browser then opens, where you sign in yourself and type the code. VisionClaw sees no password.")
-			subprocess.Popen([program, "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], creationflags=CREATE_NEW_CONSOLE, cwd=os.path.expanduser("~"))
+			signIn = [program, "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"]
+			if host.LINUX:
+				try:
+					terminal.start(signIn, os.path.expanduser("~"))
+				except OSError as e:
+					raise ToolError(f"No window was opened for the sign-in: {e}")
+			else:
+				subprocess.Popen(signIn, creationflags=CREATE_NEW_CONSOLE, cwd=os.path.expanduser("~"))
 			return f"GitHub's sign-in is open in a window of its own. When it says that you are logged in, say again: publish my {name} project to GitHub."
 		try:
 			secret = git.secrets(folder)

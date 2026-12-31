@@ -36,7 +36,7 @@ import config
 import globalVars
 
 from . import computertools, psrun, tooltools
-from .claw import changes, debuglog, planning, policy, psabilities, pscheck, psfacts, psflow, psforms, pskeep, psloop, pswriter
+from .claw import changes, debuglog, host, planning, policy, psabilities, pscheck, psfacts, psflow, psforms, pskeep, psloop, pswriter
 from .claw import scope, scratchpad, verify
 from .claw.catalog import CODER, VISION
 from .claw.llm import LLM
@@ -143,7 +143,8 @@ def startUp(plugin):
 	folder = os.path.join(plugin.dataDir, pskeep.FOLDER)
 	# VisionClaw's own abilities and the user's (data/powershell/abilities); what PowerShell on this computer knows,
 	# which is asked only when a request needs it; and the abilities by where they apply, as a file to open.
-	plugin.psAbilities = psabilities.Abilities([
+	# On Linux there are none: a request that one would fit is then done by what works there, or answered.
+	plugin.psAbilities = psabilities.Abilities([] if host.LINUX else [
 		(psabilities.BUILT_IN, psabilities.OURS), (os.path.join(folder, "abilities"), psabilities.YOURS)])
 	psabilities.use(plugin.psAbilities)
 	# How each ability went on this computer puts one that went badly behind one the words fit as well (2026-11-24).

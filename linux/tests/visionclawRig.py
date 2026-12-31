@@ -1,0 +1,179 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""VisionClaw in a real Linda, in the sandbox of Linda's own tests (tests/linux/rig of github.com/sona-linux/linda).
+
+This file and the tests beside it are copied into Linda's folder tests/linux and run there (.github/workflows/nix.yml).
+VISIONCLAW_ADDON names the add-on as the package made it. A second, small add-on, the driver, runs lines of Python inside
+Linda and writes down what came of them, so that a test can use VisionClaw's tools as the orchestrator does, without a model.
+"""
+import json
+import os
+import shutil
+import textwrap
+import time
+from pathlib import Path
+
+import ownGuiSession
+
+ADDON = Path(os.environ["VISIONCLAW_ADDON"])
+HERE = Path(__file__).resolve().parent
+
+DRIVER = '''
+import glob
+import json
+import os
+import threading
+import time
+import traceback
+
+import globalPluginHandler
+
+FOLDER = os.environ["VISIONCLAW_DRIVER"]
+
+
+def visionClaw():
+	for plugin in globalPluginHandler.runningPlugins:
+		if type(plugin).__module__ == "globalPlugins.visionClaw":
+			return plugin
+	return None
+
+
+def tool(name, request="", **fields):
+	"""(whether it worked, what it said) of one of VisionClaw's tools, called as the orchestrator calls it for a request."""
+	from globalPlugins.visionClaw.claw import task
+	registry = visionClaw().orchestrator.registry
+	words = registry.get(name).autoForm(request)
+	words.update(fields)
+	return registry.call(task.Task(request or name), name, words)
+
+
+def onMain(fn, *args):
+	"""Something done in Linda's main thread, and what came of it."""
+	import wx
+	done, kept = threading.Event(), {}
+
+	def work():
+		try:
+			kept["result"] = fn(*args)
+		except BaseException as e:
+			kept["error"] = e
+		finally:
+			done.set()
+	wx.CallAfter(work)
+	if not done.wait(60):
+		raise TimeoutError("Linda's main thread did not do it within a minute")
+	if "error" in kept:
+		raise kept["error"]
+	return kept.get("result")
+
+
+class GlobalPlugin(globalPluginHandler.GlobalPlugin):
+	def __init__(self):
+		super().__init__()
+		threading.Thread(target=self.work, daemon=True, name="driver").start()
+
+	def work(self):
+		while True:
+			for path in sorted(glob.glob(os.path.join(FOLDER, "*.py"))):
+				with open(path, encoding="utf-8") as f:
+					code = f.read()
+				os.remove(path)
+				threading.Thread(target=self.run, args=(path, code), daemon=True).start()
+			time.sleep(0.05)
+
+	def run(self, path, code):
+		names = {"visionClaw": visionClaw, "tool": tool, "onMain": onMain}
+		try:
+			exec(compile(code, path, "exec"), names)
+			answer = {"result": names.get("result")}
+		except BaseException:
+			answer = {"error": traceback.format_exc()}
+		with open(path + ".part", "w", encoding="utf-8") as f:
+			json.dump(answer, f, default=repr)
+		os.replace(path + ".part", path[:-3] + ".json")
+'''
+MANIFEST = '''name = visionClawDriver
+summary = "Runs the tests of VisionClaw"
+description = """For VisionClaw's tests"""
+author = "VisionClaw"
+version = 1.0.0
+minimumNVDAVersion = 2024.1
+lastTestedNVDAVersion = 2026.3
+platforms = linux
+'''
+
+
+class Session:
+	"""One Linda with VisionClaw in it, beside the GTK window of Linda's own tests."""
+
+	def __init__(self, desktop, tmp_path, settings=None, env=None, data=None):
+		self.desktop = desktop
+		self.count = 0
+		self.folder = tmp_path / "driver"
+		self.folder.mkdir()
+		self.data = Path(data) if data else tmp_path / "data"
+		self.data.mkdir(exist_ok=True)
+		config = tmp_path / "config"
+		ownGuiSession.sessionConfig(config)
+		if settings:
+			with open(config / "nvda.ini", "a", encoding="utf-8") as f:
+				f.write("[visionClaw]\n" + "".join(f"\t{name} = {value}\n" for name, value in settings.items()))
+		shutil.copytree(ADDON, config / "addons" / "visionClaw", copy_function=shutil.copyfile)
+		for folder, _folders, _names in os.walk(config / "addons"):
+			os.chmod(folder, 0o755)
+		driver = config / "addons" / "visionClawDriver"
+		(driver / "globalPlugins").mkdir(parents=True)
+		(driver / "manifest.ini").write_text(MANIFEST, encoding="utf-8")
+		(driver / "globalPlugins" / "visionClawDriver.py").write_text(DRIVER, encoding="utf-8")
+		self.nvda = ownGuiSession.startAtFixture(desktop, config, {
+			"VISIONCLAW_DRIVER": str(self.folder), "XDG_DATA_HOME": str(self.data), "XDG_CACHE_HOME": str(tmp_path / "cache"), **(env or {})})
+
+	@property
+	def log(self):
+		"""VisionClaw's own log."""
+		return "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in sorted((self.data / "visionclaw" / "logs").glob("*.log")))
+
+	def begin(self, code):
+		"""Start lines of Python inside Linda; result(number) waits for them."""
+		self.count += 1
+		path = self.folder / f"{self.count:04d}.py"
+		part = path.with_suffix(".new")
+		part.write_text(textwrap.dedent(code), encoding="utf-8")
+		part.rename(path)
+		return self.count
+
+	def result(self, number, timeout=60):
+		path = self.folder / f"{number:04d}.json"
+		deadline = time.monotonic() + timeout
+		while not path.exists():
+			assert self.nvda.process.poll() is None, self.nvda.describe()
+			assert time.monotonic() < deadline, f"nothing came back within {timeout} s\n{self.nvda.describe()}\n{self.log[-6000:]}"
+			time.sleep(0.05)
+		answer = json.loads(path.read_text(encoding="utf-8"))
+		assert "error" not in answer, answer["error"]
+		return answer["result"]
+
+	def run(self, code, timeout=60):
+		return self.result(self.begin(code), timeout)
+
+	def tool(self, name, request="", timeout=60, **fields):
+		"""(whether it worked, what it said) of one tool."""
+		worked, said = self.run(f"result = tool({name!r}, {request!r}, **{fields!r})", timeout)
+		print(f"--- {name} ({request or fields}): {'worked' if worked else 'did not work'}\n{said}")
+		return worked, said
+
+	def spoken(self, mark=0):
+		return self.desktop.spokenSince(mark)
+
+	def heard(self, *parts, since, timeout=20):
+		"""Wait until something with each of these parts was spoken after the mark; the whole of what was."""
+		deadline = time.monotonic() + timeout
+		while True:
+			spoken = "\n".join(self.spoken(since))
+			if all(part.lower() in spoken.lower() for part in parts):
+				return spoken
+			assert self.nvda.process.poll() is None, self.nvda.describe()
+			assert time.monotonic() < deadline, f"not heard within {timeout} s: {parts}\nheard: {spoken}\n{self.log[-5000:]}"
+			time.sleep(0.05)

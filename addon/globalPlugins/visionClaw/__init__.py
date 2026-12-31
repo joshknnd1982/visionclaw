@@ -16,6 +16,20 @@ import threading
 import time
 
 import addonHandler
+
+from .claw import host
+
+if host.LINUX:
+	# In Linda, on Linux: first of all, so that what is loaded after it says its sentences as they are true there
+	# (onlinux/sentences.py, onlinux/wording.py), and finds the Python packages that came with VisionClaw's own package.
+	from .onlinux import sentences as _sentencesOnLinux, wording as _wordingOnLinux
+	host.addPython()
+	_sentencesOnLinux.install()
+	try:
+		_wordingOnLinux.install(addonHandler.getCodeAddon())
+	except addonHandler.AddonError:
+		pass  # not run as an add-on, as in a test
+
 import api
 import config
 import controlTypes
@@ -67,7 +81,9 @@ ENGINE_DIR = os.path.join(ADDON_DIR, "engine")
 # a portable NVDA, and into a portable copy (claw/portable.py, portableui.py). NVDA deletes the add-on's folder
 # when it is updated or removed; installTasks.onUninstall first moves the data into the newer version, or back
 # to OLD_DATA_DIR when VisionClaw is removed.
-DATA_DIR = os.path.join(ADDON_DIR, portable.DATA)
+# On Linux the add-on's folder comes from a package and is replaced whole, so the data are where a program's data belong
+# there: visionclaw in $XDG_DATA_HOME (claw/host.py).
+DATA_DIR = host.dataDir() if host.LINUX else os.path.join(ADDON_DIR, portable.DATA)
 # Where VisionClaw 1.3.0 and older kept it, and where it waits after VisionClaw was removed: moved in at start.
 OLD_DATA_DIR = os.path.join(globalVars.appArgs.configPath, portable.OLD_NAME)
 MODELS_DIR = os.path.join(DATA_DIR, "models")
@@ -153,6 +169,9 @@ def foregroundWindow():
 	from NVDA's view of it, which follows a moment later. (0, False) where it cannot be read. GetForegroundWindow and
 	GetWindowThreadProcessId ("lpdwProcessId ... receives the process identifier"), Microsoft Learn, read 2026-11-24.
 	NVDA's own windows are those of this process, where VisionClaw runs."""
+	if host.LINUX:
+		from .onlinux import keys
+		return keys.foreground()
 	try:
 		import ctypes
 		user32 = ctypes.windll.user32
@@ -518,10 +537,36 @@ def _bbox(loc):
 _Box = collections.namedtuple("_Box", "left top width height")
 
 
+def _windowBoxOnLinux(fg):
+	"""The same, asked of the X server: (left, top, width, height)."""
+	from .onlinux import picture, x11
+	screen = picture.screenBox()
+	loc = _safe(lambda: fg.location)
+	box = _safe(lambda: x11.box(x11.front()))
+	if not box and loc and loc.width > 0 and loc.height > 0:
+		box = (loc.left, loc.top, loc.left + loc.width, loc.top + loc.height)
+	if box:
+		left, top, right, bottom = max(box[0], screen[0]), max(box[1], screen[1]), min(box[2], screen[2]), min(box[3], screen[3])
+		if right - left >= 16 and bottom - top >= 16:
+			return left, top, right - left, bottom - top
+	return screen[0], screen[1], screen[2] - screen[0], screen[3] - screen[1]
+
+
+def _handleOf(fg):
+	"""What tells the window of an object from another: Windows' handle, or on Linux the window in front as the X server has
+	it, and in a Wayland session its program and title. None where it cannot be found out."""
+	if host.LINUX:
+		from .onlinux import x11
+		return _safe(lambda: x11.front()) or _safe(lambda: (fg.processID, fg.name))
+	return _safe(lambda: fg.windowHandle)
+
+
 def _windowBox(fg):
 	"""Where the foreground window is on screen. Some windows, like the desktop, full-screen apps and games, do not
 	tell NVDA; then Windows is asked for the window's rectangle, and if that fails too, the whole screen is used.
 	The result is kept inside the screen, so a window partly off screen still works."""
+	if host.LINUX:
+		return _Box(*_windowBoxOnLinux(fg))
 	import ctypes
 	from ctypes import wintypes
 	user32 = ctypes.windll.user32
@@ -571,6 +616,8 @@ def securitySince(seconds):
 	"""What Windows security did in the last seconds to a file VisionClaw's work opened, in plain words, or "".
 	Reads Microsoft Defender's own log with Windows' wevtutil.exe, which only reads, by its full path with a list of
 	arguments and no shell (claw/defender.py says what was read on Microsoft Learn). Never a fault."""
+	if host.LINUX:
+		return ""
 	try:
 		from . import psrun
 		from .claw import defender
@@ -704,7 +751,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.models = catalog.Catalog(MODELS_DIR, VISIONMATE_DATA)
 		# The engine the models run in: the newest build of llama.cpp on this computer, the one that came with VisionClaw
 		# or one downloaded later, unless the user went back to an older one (engineupdate.py, claw/engines.py).
-		self.engines = engineupdate.Keeper(self, ENGINE_DIR, DATA_DIR, conf)
+		if host.LINUX:
+			from .onlinux import enginekeeper
+			self.engines = enginekeeper.Keeper(self, ENGINE_DIR, DATA_DIR, conf)
+		else:
+			self.engines = engineupdate.Keeper(self, ENGINE_DIR, DATA_DIR, conf)
 		try:
 			engineDir, engineExtra, engineName = self.engines.start()
 		except Exception as e:
@@ -1071,12 +1122,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			import sys
 			import buildVersion
-			import winVersion
 			c = conf()
 			settings = {key: c[key] for key in confspec}
 			debuglog.log("start", (
 				f"VisionClaw {_addonVersion()} started in NVDA {_safeText(lambda: buildVersion.version)} on "
-				f"Windows {_safeText(lambda: winVersion.getWinVer())}, Python {sys.version.split()[0]}.\n"
+				f"{asktools.systemName()}, Python {sys.version.split()[0]}.\n"
 				f"Settings: {settings}\n"
 				f"Data folder: {DATA_DIR}\n"
 				f"Log level: {debuglog.level()}. This log stays on this computer; VisionClaw sends it nowhere."))
@@ -1213,7 +1263,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Translators: Reported when the log is asked for and there is none.
 			ui.message(_("VisionClaw's log is switched off or still empty."))
 			return
-		os.startfile(path)
+		host.startfile(path)
 
 	def terminate(self):
 		debuglog.log("start", "VisionClaw is closing with NVDA.")
@@ -2182,6 +2232,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if not window:
 			return None
 		try:
+			if host.LINUX:
+				from .onlinux import x11
+				return dict(window) if x11.exists(window["hwnd"]) else None
 			import ctypes
 			if not ctypes.windll.user32.IsWindow(ctypes.c_void_p(window["hwnd"])):
 				return None
@@ -3682,7 +3735,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# Translators: Reported when the overlay could not be opened.
 			ui.message(_("Could not open the overlay."))
 			return
-		self._overlayWindow = _safe(lambda: fg.windowHandle)
+		self._overlayWindow = _handleOf(fg)
 		self._overlayDoc = document
 
 	def overlayClicked(self, itemText):
@@ -3697,7 +3750,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _overlayLeft(self):
 		"""True if the user has moved to another window, not just clicked something that opened one."""
 		fg = api.getForegroundObject()
-		return (_safe(lambda: fg.windowHandle) != self._overlayWindow
+		return (_handleOf(fg) != self._overlayWindow
 			and time.monotonic() > self._overlayFollowUntil)
 
 	def overlayClosed(self):
@@ -3741,7 +3794,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			log.debugWarning("VisionClaw: could not keep the overlay", exc_info=True)
 			self.overlayClosed()
 			return False
-		handle = _safe(lambda: fg.windowHandle)
+		handle = _handleOf(fg)
 		if handle != self._overlayWindow:
 			self._retargetOverlay(doc, fg)
 			self._overlayWindow = handle
@@ -3887,10 +3940,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		gesture="kb:NVDA+alt+d",
 	)
 	def script_describeClipboard(self, gesture):
-		from PIL import Image, ImageGrab
+		from PIL import Image
 		try:
-			content = ImageGrab.grabclipboard()
-		except Exception:
+			if host.LINUX:
+				from .onlinux import picture
+				content = picture.fromClipboard()
+			else:
+				from PIL import ImageGrab
+				content = ImageGrab.grabclipboard()
+		except Exception as e:
+			if host.LINUX:
+				ui.message(str(e))  # a whole sentence, where a program that is needed for it is not installed
+				return
 			log.debugWarning("VisionClaw: could not read clipboard", exc_info=True)
 			content = None
 		context = []

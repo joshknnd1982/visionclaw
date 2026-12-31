@@ -19,7 +19,7 @@ import tempfile
 import zipfile
 
 from . import net, psrun
-from .claw import busy, debuglog, fixes, goose, goosehints, languages, microaddons, prompts, psabilities
+from .claw import busy, debuglog, fixes, goose, goosehints, host, languages, microaddons, prompts, psabilities
 from .claw.llm import LLM, clip
 from .claw.task import TALK
 from .claw.tools import ToolError
@@ -50,6 +50,8 @@ class Languages:
 	def look(self, program):
 		"""A program's path: what Windows finds, else where its installer puts it."""
 		path = psabilities.programPath(program)
+		if host.LINUX:
+			return path
 		# Windows has a python.exe that only opens its Store.
 		if path and not (program.startswith("py") and "WindowsApps" in path and not os.path.getsize(path)):
 			return path
@@ -71,8 +73,8 @@ class Languages:
 	def pythonFacts(self, folder):
 		"""((version, {package: version}, the old modules it lacks), the word it is started with) of the Python that runs a project, or None. Read once by a
 		program of VisionClaw's own that only reads (goosehints.PYTHON_FACTS)."""
-		own = next((path for path in (os.path.join(folder, place, "Scripts", "python.exe") for place in (".venv", "venv")) if os.path.isfile(path)), None)
-		word = "python" if own or self.look("python") else "py"
+		own = next((path for path in (os.path.join(folder, place, *(("bin", "python") if host.LINUX else ("Scripts", "python.exe"))) for place in (".venv", "venv")) if os.path.isfile(path)), None)
+		word = "python3" if host.LINUX else "python" if own or self.look("python") else "py"
 		path = own or self.look(word)
 		if not path:
 			return None
@@ -96,6 +98,8 @@ class Languages:
 
 	def compiler(self):
 		"""Microsoft's C++ compiler with the environment it needs, or None."""
+		if host.LINUX:
+			return None
 		if self._cl is None:
 			from . import nativetools  # it needs NVDA's own modules
 			found, _why = nativetools._toolchain()

@@ -37,6 +37,7 @@ import controlTypes
 
 from . import asktools, curtain, guidetools, scratchtools, webtools
 from .claw import changes, curator as curatorModule, debuglog, learned, learnrules, policy, prompts, recall
+from .claw import host
 from .claw.tools import FILE, STATE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
@@ -76,7 +77,7 @@ def placeNow(plugin):
 	# NVDA's own answer is True or False (ScreenCurtain.enabled is a bool): only a plain True counts.
 	if _safe(curtain.isOn, False) is True:
 		found["curtain"] = True
-	if _safe(lambda: bool(ctypes.windll.user32.GetSystemMetrics(SM_REMOTESESSION)), False):
+	if not host.LINUX and _safe(lambda: bool(ctypes.windll.user32.GetSystemMetrics(SM_REMOTESESSION)), False):
 		found["remote"] = True
 	if _safe(guidetools.ownWindow, False):
 		found["own"] = True
@@ -147,7 +148,7 @@ def register(plugin, add, text, onMain, confirm, mustAgree):
 			cur().writeInbox()
 			path = os.path.join(cur().folder, learned.INBOX_FILE)
 			try:
-				os.startfile(path)
+				host.startfile(path)
 			except OSError as e:
 				raise ToolError(f"The file could not be opened ({e}). It is {path}.")
 			return f"The list of what VisionClaw learned by itself is open. It is the file {path}."

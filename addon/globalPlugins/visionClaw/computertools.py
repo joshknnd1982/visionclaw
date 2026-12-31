@@ -34,7 +34,7 @@ import api
 import config
 
 from . import ocr
-from .claw import computer, debuglog, namedpath, policy, prompts, readback, scrolling
+from .claw import computer, debuglog, host, namedpath, policy, prompts, readback, scrolling
 from .claw.catalog import VISION
 from .claw.llm import uncut
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, ToolError, notPossible
@@ -501,7 +501,9 @@ PART_SETTLE_SECONDS = 0.8
 def openWindowsPart(ident, onMain, notInWindow=False):
 	"""Open a part of Windows itself with its own key (claw/computer.py, WINDOWS_PARTS), and say where NVDA is
 	now and the key for next time."""
-	_name, keys, _said, _there = computer.windowsPartOf(ident)
+	name, keys, _said, _there = computer.windowsPartOf(ident)
+	if not keys:
+		raise ToolError(host.notHere(f"opening {name}", "This desktop has nothing of that kind that a key opens."))
 	debuglog.log("computer", f"Opening the part of Windows {ident} with {keys}.")
 	onMain(pressShortcut, keys)
 	time.sleep(PART_SETTLE_SECONDS)
@@ -839,6 +841,14 @@ def undoFile(plugin, change, confirm, mustAgree=None):
 	return f"{What} is back in {change.get('oldShown') or os.path.dirname(old)}."
 
 
+if host.LINUX:
+	# The same functions, as Linux does them; the tools below ask these.
+	from .onlinux.computerside import (  # noqa: F811
+		binInfo, browserPath, closeWindow, drives, emptyBin, focusWindow, frontNow, gather, memory, minimizeAll, networkText, openWindows,
+		power, processorText, programFile, recycle, setMute, setVolume, shellOpen, showWindow, systemDrive, systemText, upSeconds,
+		userFolders, volumeNow, windowShown)
+
+
 # --- The tools ---
 
 def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
@@ -1169,6 +1179,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			# Translators: Asked before VisionClaw minimizes every window.
 			windowAsk(notes, _("Minimize every window and show the desktop?"), always=True)
 			onMain(minimizeAll)
+			if host.LINUX:
+				from .onlinux import computerside
+				if not computerside.desktopInFront():
+					raise ToolError("The desktop was asked to be shown, but when the open windows were read again not all of them were minimized.")
+				return "Every window was minimized. The desktop is in front."
 			# Looked at again: which window is in front, read from NVDA (the desktop's classes, placetools.py).
 			time.sleep(WINDOW_SETTLE_SECONDS)
 			from . import placetools

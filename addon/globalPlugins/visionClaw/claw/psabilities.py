@@ -29,7 +29,7 @@ import math
 import os
 import re
 
-from . import concepts, debuglog, pocket, psalike, psforms, scope, toolpacks
+from . import concepts, debuglog, host, pocket, psalike, psforms, scope, toolpacks
 from . import psrules as R
 
 FILE = "ABILITY.md"
@@ -789,6 +789,8 @@ def programPath(name, environ=None):
 		name = name[:-4]
 	if not _PROGRAM_NAME.match(name):
 		return None
+	if host.LINUX:
+		return host.program(name) or None
 	import shutil
 	found = shutil.which(name + ".exe", path=(environ or os.environ).get("PATH"))
 	if not found:

@@ -24,7 +24,7 @@ import stat
 import tempfile
 import time
 
-from . import debuglog
+from . import debuglog, host
 
 REFS = "refs/visionclaw/points/"
 SECONDS = 120
@@ -369,6 +369,8 @@ def _emptyFolders(folder, root):
 
 def find(isFile=os.path.isfile, registry=None, environ=None):
 	"""git.exe by its full path: where Git for Windows says it is in the registry, else on the PATH, or ""."""
+	if host.LINUX:
+		return host.program("git")
 	places = []
 	if registry is None:
 		try:

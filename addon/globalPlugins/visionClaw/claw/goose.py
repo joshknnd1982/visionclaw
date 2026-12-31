@@ -20,8 +20,11 @@ import json
 import os
 import re
 
-from . import attached, finder, goosehints, languages, modelrelay, namedpath, proving, psdescribe, pykeys, pyorder, readerscripts
+from . import attached, finder, goosehints, host, languages, modelrelay, namedpath, proving, psdescribe, pykeys, pyorder, readerscripts
 from . import psrules as R
+
+if host.LINUX:
+	from ..onlinux import goosehere
 
 # --- The programs, each installed only through winget, only after a question, at the version that was tried ---
 # Read on 2026-12-21: `winget show`, and winget's own manifest of Git.Git. Never another source without the owner's yes:
@@ -83,15 +86,21 @@ def removeArguments(package):
 
 def folder(environ=None):
 	"""Where Goose's installer puts it for this user."""
+	if host.LINUX:
+		return os.path.dirname(goosehere.program())
 	return os.path.join((environ or os.environ).get("LOCALAPPDATA", ""), "Programs", "Goose")
 
 
 def program(environ=None):
 	"""Goose's command-line program, which comes inside the desktop app and is what speaks the protocol."""
+	if host.LINUX:
+		return goosehere.program()
 	return os.path.join(folder(environ), "resources", "bin", "goose.exe")
 
 
 def desktop(environ=None):
+	if host.LINUX:
+		return goosehere.desktop()
 	return os.path.join(folder(environ), "Goose.exe")
 
 
@@ -1067,15 +1076,22 @@ def reaches(command, project):
 	"""Why a command that cannot be explained is asked about although the user lets Goose run by itself, as the end of a
 	sentence, or "" where nothing in its words points beyond the project folder."""
 	text = str(command or "")
-	found = _LASTING.search(text)
+	found = _LASTING.search(text) or (host.LINUX and goosehere.LASTING.search(text))
 	if found:
 		return f"it says {found.group(0)}, which can delete, install, download, publish or change something that undoing does not put back"
-	found = _HANDS.search(text)
+	found = _HANDS.search(text) or (host.LINUX and goosehere.HANDS.search(text))
 	if found:
 		return f"it says {found.group(0)}, which presses keys, clicks or brings another window to the front, and that can land in your own work"
-	found = _HOMES.search(text)
+	found = _HOMES.search(text) or (host.LINUX and goosehere.HOMES.search(text))
 	if found:
 		return f"it names {found.group(0)}, a place outside your project folder"
+	if host.LINUX:
+		for found in goosehere.PLACE.finditer(text):
+			path = (found.group("double") or found.group("single") or found.group("bare")).strip()
+			_full, inside, said = placed(path, project)
+			if not inside and not goosehere.runsOnly(path):
+				return f"it names {said}, which is outside your project folder"
+		return ""
 	for found in _PLACE.finditer(text):
 		path = (found.group("double") or found.group("single") or found.group("bare")).strip()
 		if path.lower().endswith(".exe"):
@@ -1486,6 +1502,8 @@ MAX_TURNS = 40
 
 def configFolder(environ=None):
 	"""Goose's usual place for its settings (the owner's answer to Q7)."""
+	if host.LINUX:
+		return goosehere.configFolder(environ)
 	environ = environ or os.environ
 	root = environ.get("GOOSE_PATH_ROOT") or ""
 	return os.path.join(root, "config") if os.path.isabs(root) else os.path.join(environ.get("APPDATA", ""), "Block", "goose", "config")
@@ -1631,6 +1649,8 @@ def projectName(text):
 # was told by "python3" that Python is not there, and needed four more commands to find it.
 SHELL_WORDS = {
 	POWERSHELL: "Commands run in Windows PowerShell, not in bash", BASH: "Commands run in Git Bash on Windows", CMD: "Commands run in the Windows command prompt, cmd, not in bash"}
+if host.LINUX:
+	SHELL_WORDS[BASH] = "Commands run in bash, on Linux"
 
 
 def agentsText(name, asked="", shell=""):
@@ -1668,7 +1688,7 @@ def agentsText(name, asked="", shell=""):
 		"- Make small changes, run the program or its tests after each, and stop when what was asked works.\n"
 		"- Never start a program with a window from a command: VisionClaw starts it itself afterwards and tells what is wrong.\n"
 		"- A command that is ended because its time was up is no error: the program was still running.\n"
-		+ (f"- {SHELL_WORDS[shell]}. Python is started with the word python, never python3.\n" if shell in SHELL_WORDS else "")
+		+ (f"- {SHELL_WORDS[shell]}. Python is started with the word {'python3, never python' if host.LINUX else 'python, never python3'}.\n" if shell in SHELL_WORDS else "")
 		+ (f"\n## What the person asked for\n\n{asked.strip()}\n" if asked.strip() else ""))
 
 

@@ -10,7 +10,7 @@ import collections
 import re
 import subprocess
 
-from . import processor
+from . import host, processor
 
 AUTO, DEDICATED, VULKAN, CPU = "auto", "dedicated", "vulkan", "cpu"
 CHOICES = (AUTO, DEDICATED, VULKAN, CPU)
@@ -53,7 +53,7 @@ def listDevices(exe, timeout=30):
 	"""Ask the engine which graphics devices it can use. An empty list if there are none or it cannot say."""
 	try:
 		out = subprocess.run(
-			[exe, "--list-devices"], capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW,
+			[exe, "--list-devices"], capture_output=True, timeout=timeout, creationflags=host.flags(CREATE_NO_WINDOW),
 			stdin=subprocess.DEVNULL,
 		)
 	except (OSError, subprocess.SubprocessError):

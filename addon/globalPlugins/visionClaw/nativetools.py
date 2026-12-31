@@ -29,17 +29,19 @@
 # into NVDA's process; and a helper never looks at a window of NVDA itself, VisionClaw's own windows included.
 
 import os
-import winreg
 
 import addonHandler
 import api
 import config
 
 from . import guidetools, psrun
-from .claw import busy, debuglog, hardcase, lastresort, native, nativebuild
+from .claw import busy, debuglog, hardcase, host, lastresort, native, nativebuild
 from .claw.catalog import CODER
 from .claw.llm import LLM, MEDIUM
 from .claw.tools import FILE, VERBATIM, ToolError
+
+if not host.LINUX:
+	import winreg
 
 addonHandler.initTranslation()
 

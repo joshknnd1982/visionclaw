@@ -8,15 +8,20 @@
 
 import os
 
+from .claw import host
 from .vclog import log
 
 from . import viewers
 
 APP_NAME = "explorer"
+# On Linux. None of them says which file has the focus, so the file is looked for by its name (viewers.findImage).
+FILE_MANAGERS = ("caja", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm", "pcmanfm-qt")
 _shell = None
 
 
 def isExplorer(appName):
+	if host.LINUX:
+		return (appName or "").lower() in FILE_MANAGERS
 	return (appName or "").lower() == APP_NAME
 
 
@@ -37,6 +42,8 @@ def _sameName(itemName, path):
 def focusedFile(hwnd, itemName):
 	"""The path of the item with the focus in the Explorer window hwnd, or None. With several tabs in one window,
 	the tab whose focused item has this name is used."""
+	if host.LINUX:
+		return viewers.findImage(itemName)
 	found = []
 	try:
 		windows = _windows()
@@ -67,6 +74,8 @@ def folderOf(hwnd):
 	"""The folder shown in the Explorer window hwnd, or None (a tab that is no folder of files, such as Home). Read
 	through Windows' own Shell objects, as Microsoft Learn names them (read on 2026-12-16): the window's Document is a
 	ShellFolderView, whose Folder property is a Folder object, whose Self is its FolderItem, whose Path is its full path."""
+	if host.LINUX:
+		return None
 	try:
 		windows = _windows()
 		for i in range(windows.Count):
@@ -89,6 +98,9 @@ def folderOf(hwnd):
 
 
 def _desktopFolders():
+	if host.LINUX:
+		from .onlinux import programs
+		return [folder for folder in (programs.userFolders()["desktop"],) if os.path.isdir(folder)]
 	home = os.path.expanduser("~")
 	public = os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop")
 	return [f for f in (os.path.join(home, "Desktop"), os.path.join(home, "OneDrive", "Desktop"), public)

@@ -18,6 +18,7 @@ import addonHandler
 import wx
 
 from .claw import debuglog, planner, scope, skills as skillsModule, verify
+from .claw import host
 from .claw.memory import wordList
 from .claw.tools import FILE, VERBATIM, WORDS, ToolError
 
@@ -292,7 +293,7 @@ def register(plugin, add, text, onMain, confirm, mustAgree=None, userWords=None)
 			folder = lib.folder
 			try:
 				lib.prepare()
-				os.startfile(folder)
+				host.startfile(folder)
 			except OSError as e:
 				raise ToolError(f"The folder could not be opened ({e}). It is {folder}.")
 			return f"Your skills folder is open. It is {folder}. Each skill is a folder with a file SKILL.md in it."

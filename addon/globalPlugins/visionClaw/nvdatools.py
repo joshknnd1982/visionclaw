@@ -35,8 +35,12 @@ from .claw.memory import score, wordList, words as wordsOf
 from .claw.knowledge import Knowledge
 from .claw.tools import ANSWER, FILE, PICTURE, PLACE, STATE, VERBATIM, WORDS, Registry, Tool, ToolError, notPossible
 from .claw import shopping
+from .claw import host
 from .claw.skills import addonGuide, stepGuide
 from .engine import EngineError, prepareImage
+
+if host.LINUX:
+	from .onlinux import gate, keys
 
 addonHandler.initTranslation()
 
@@ -218,6 +222,9 @@ def todayText():
 def typeUnicode(text):
 	"""Type a text into the program in front, through Windows itself. This does not rely on any part of NVDA,
 	which has moved its own typing function between versions."""
+	if host.LINUX:
+		keys.typeText(text)
+		return
 	events = unicodeInputs(text)
 	if not events:
 		return
@@ -263,6 +270,8 @@ def _className(hwnd):
 
 def _held():
 	"""Which of the user's keys are held down now, as Windows says. Only read."""
+	if host.LINUX:
+		return keys.held(_HELD_KEYS)
 	return [name for name, code in _HELD_KEYS.items() if ctypes.windll.user32.GetAsyncKeyState(code) & 0x8000]
 
 
@@ -270,6 +279,8 @@ def keyboardFacts():
 	"""Where Windows sends typed keys now, read from Windows itself and not from NVDA's view of it: the window in front,
 	the window of its thread that has the keyboard focus, their classes, that thread's keyboard layout, and which of the
 	user's keys are held down. Only read. {} where it cannot be read."""
+	if host.LINUX:
+		return keys.facts(_HELD_KEYS)
 	try:
 		user32 = ctypes.windll.user32
 		user32.GetForegroundWindow.restype = ctypes.c_void_p
@@ -343,6 +354,8 @@ def keyPresses(text, layout=0, scanOf=None, mapOf=None):
 def typeKeys(text, layout=0):
 	"""Type a text as key presses through Windows itself. False where the keyboard layout has no plain key for one of
 	its characters, and nothing is pressed then."""
+	if host.LINUX:
+		return False  # Linda has one way to type, and it presses the keys already (onlinux/keys.py)
 	presses = keyPresses(text, layout)
 	if not presses:
 		return False
@@ -1819,6 +1832,8 @@ def build(plugin):
 	def add(name, description, fn, fields=None, **options):
 		if name in guide.OFF_LIMITS:
 			fn = notOwn(fn)
+		if host.LINUX:
+			fn = gate.gated(name, fn)
 		registry.add(Tool(name, description, guarded(fn, name in mousetools.DIRECT_TOOLS), fields, **options))
 
 	def text(description, **extra):
@@ -2552,7 +2567,9 @@ def build(plugin):
 		again = ""
 		if not holds(after) and readback.nothingArrived(before, after):
 			debuglog.log("verify", f"The typed characters reached nothing; Windows sends keys to: {keysWhere(keyboardFacts())}.")
-			if onMain(typeKeys, textToType, layout):
+			if host.LINUX:
+				again = " The characters seem not to have reached the program."  # they were keys already (onlinux/keys.py)
+			elif onMain(typeKeys, textToType, layout):
 				after = lookTyped(task, holds, whole)
 				again = (" The characters did not reach the program, so VisionClaw pressed the keys one by one instead."
 					if holds(after) else " Pressing the keys one by one reached nothing too.")
@@ -3349,7 +3366,7 @@ def build(plugin):
 		told = guides.storedText(plugin.guidesDir)
 		if plugin.devGuides.here() and re.search(r"\b(open|show me the (files?|folder)|see the (files?|folder))\b", asked or "", re.IGNORECASE):
 			try:
-				onMain(os.startfile, plugin.guidesDir)
+				onMain(host.startfile, plugin.guidesDir)
 			except OSError as e:
 				raise ToolError(f"The folder could not be opened ({e}). It is {plugin.guidesDir}.")
 			told = "The folder with the developer guides is open in a window. " + told
@@ -3419,7 +3436,7 @@ def build(plugin):
 			folder = plugin.trainingDir if training.here(plugin.trainingDir) else plugin.helpDir
 			if os.path.isdir(folder):
 				try:
-					onMain(os.startfile, folder)
+					onMain(host.startfile, folder)
 				except OSError as e:
 					raise ToolError(f"The folder could not be opened ({e}). It is {folder}.")
 				told = f"The folder {folder} is open in a window. " + told
@@ -3536,7 +3553,7 @@ def build(plugin):
 		debuglog.log("audit", f"Audit written to {path}: {totals}")
 		opened = ""
 		if re.search(r"\b(open|show|read|see|view)\b", (asked or "").lower()):
-			onMain(os.startfile, path)
+			onMain(host.startfile, path)
 			opened = " It is open in a window now."
 		first = lambda lines: lines[0] if lines else ""  # noqa: E731
 		return (
@@ -3557,7 +3574,7 @@ def build(plugin):
 			return "VisionClaw's log is switched off. It is switched on in VisionClaw's settings, under Debug log."
 		if not os.path.isfile(path):
 			return f"VisionClaw's log is still empty. It will be the file {path}."
-		onMain(os.startfile, path)
+		onMain(host.startfile, path)
 		return (
 			f"VisionClaw's log is open in a window. It is the file {path}. It stays on this computer and holds "
 			"what VisionClaw was asked, what it did and every error.")

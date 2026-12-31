@@ -24,7 +24,7 @@ import threading
 import time
 from ctypes import wintypes
 
-from .claw import debuglog, voice
+from .claw import debuglog, host, voice
 from .engine import Engine, EngineError
 from .vclog import log
 
@@ -80,6 +80,9 @@ def _winmm():
 
 def microphones():
 	"""How many microphones Windows has; 0 when none or when that cannot be found out."""
+	if host.LINUX:
+		from .onlinux import sound
+		return sound.microphones()
 	try:
 		return int(_winmm().waveInGetNumDevs())
 	except Exception:
@@ -89,6 +92,13 @@ def microphones():
 def chunks(stop, seconds=voice.MAX_SECONDS + 5):
 	"""The sound of the default microphone, a tenth of a second at a time, as 16-bit samples at 16 kHz, until
 	stop is set or the time is over. Raises NoMicrophone when Windows gives none."""
+	if host.LINUX:
+		from .onlinux import sound
+		try:
+			yield from sound.chunks(stop, seconds)
+		except sound.NoSound as e:
+			raise NoMicrophone(str(e)) from e
+		return
 	winmm = _winmm()
 	wanted = WAVEFORMATEX(
 		WAVE_FORMAT_PCM, 1, voice.RATE, voice.RATE * voice.SAMPLE_BYTES, voice.SAMPLE_BYTES, 8 * voice.SAMPLE_BYTES, 0)

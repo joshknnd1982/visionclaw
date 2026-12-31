@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from ctypes import wintypes
 
-from .claw import debuglog, enginekinds
+from .claw import debuglog, enginekinds, host
 
 try:
 	from logHandler import log
@@ -109,6 +109,8 @@ _JobObjectExtendedLimitInformation = 9
 
 
 def _createKillOnCloseJob():
+	if host.LINUX:
+		return None, None  # onlinux/child.py starts the engine so that it ends with the screen reader
 	k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 	k32.CreateJobObjectW.restype = wintypes.HANDLE
 	k32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
@@ -340,6 +342,16 @@ class CodeGuard(_PassThrough):
 		return text
 
 
+def _popen(args, **options):
+	"""Start the engine's program: below normal priority, and on Linux behind a small program that ends it with NVDA."""
+	if host.LINUX:
+		from .onlinux import child
+		options.pop("stdin", None)
+		options.pop("creationflags", None)  # words of Windows
+		return child.start(args, **options)
+	return subprocess.Popen(args, **options)
+
+
 class Engine:
 	"""Owns one llama-server process. Thread safe; all methods may block."""
 
@@ -426,7 +438,7 @@ class Engine:
 		started = time.monotonic()
 		logFile = open(self._logPath, "w", encoding="utf-8", errors="replace") if self._logPath else subprocess.DEVNULL
 		try:
-			self._proc = subprocess.Popen(
+			self._proc = _popen(
 				args, cwd=os.path.dirname(self._exe), stdin=subprocess.DEVNULL,
 				stdout=subprocess.DEVNULL, stderr=logFile, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
 				env=dict(os.environ, **own) if own else None,
