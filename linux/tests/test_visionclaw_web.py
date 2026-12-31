@@ -234,12 +234,19 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 	session, wrong = shop.session, []
 
 	def does(name, request, *parts, told="", **fields):
+		mark = session.desktop.mark()
 		worked, said = session.does(name, request, timeout=120, **fields)
 		end = time.monotonic() + 5
 		while told and told not in shop.told and time.monotonic() < end:
 			time.sleep(0.1)
 		if not worked or [part for part in parts if part.lower() not in said.lower()] or told and told not in shop.told or "NVDA" in said:
 			wrong.append((name, request, said, list(shop.told)))
+			# Where the user is in Linda then, and what Linda said since the step began.
+			focus = session.run("""
+				import api
+				result = onMain(lambda: [(thing.role.name, thing.name, str(getattr(thing, "states", "")), repr(thing.treeInterceptor)) for thing in (api.getFocusObject(), api.getForegroundObject())])
+			""")
+			print("NOT AS EXPECTED:", focus, session.spoken(mark), session.nvda.describe(), sep="\n")
 	does("explore_page", "", "heading")
 	does("page_outline", "", "Your address")
 	does("read_page", "how long does delivery take", "four days")
@@ -256,7 +263,7 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 	does("fill_field", "type Ann into the field Your name", first=("list_items",), told="name Ann", field="Your name", text="Ann")
 	does("click_item", "click Help", first=("list_items",), item="Help")
 	time.sleep(2)
-	does("page_navigate", "go back one page")
+	does("page_navigate", "go back one page", ORDERS)
 	time.sleep(2)
 	does("page_navigate", "reload this page")
 	assert not wrong, wrong

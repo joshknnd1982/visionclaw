@@ -327,7 +327,9 @@ def test_everyOtherTool(session):  # noqa: F811
 			wrong.append((name, request, said))
 		if name not in _SAYS_NVDA and re.search(r"\bNVDA\b(?! (?:Developer|Add-on Development) Guide)", said):
 			wrong.append((name, "says NVDA", said))
-	faults = re.findall(r"(?s).{0,300}(?:Traceback|\bERROR\b).{0,1500}", session.log)
+	# VisionClaw writes a missing model down as an error too where it goes on without it; there is none in this test.
+	entries = re.split(r"(?m)^(?=\d{4}-\d\d-\d\d )", session.log)
+	faults = [entry[:3000] for entry in entries if re.search(r"Traceback|\bERROR\b", entry) and "runtime.ModelMissing: " not in entry]
 	for one in [*wrong, *faults]:
 		print("WRONG:", one)
 	assert not wrong and not faults, (len(wrong), len(faults))
