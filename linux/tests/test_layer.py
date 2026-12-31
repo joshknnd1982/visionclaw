@@ -31,7 +31,7 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
-from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, planner, tools  # noqa: E402
+from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, nvdalog, planner, tools  # noqa: E402
 from visionClaw.onlinux import appnames, child, commands, facts, filemanager, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
@@ -264,6 +264,56 @@ class FileManager(unittest.TestCase):
 		self.assertIsNone(filemanager.file(os.getpid(), "letters", "a; b.txt"))
 
 
+class LindasLog(unittest.TestCase):
+	"""What VisionClaw answers from Linda's log, in the words Linda writes (core.py, linda.py, linuxPlatform/sessionClient.py)."""
+	START = """INFO - __main__ (10:00:01.000) - MainThread (12):
+Starting NVDA version 2026.3.1 x86_64
+INFO - core.main (10:00:01.200) - MainThread (12):
+Using Python version 3.13.5 (main, Jun 11 2025, 15:36:57) [GCC 14.3.0]
+"""
+	DUMP = """Fatal Python error: Segmentation fault
+
+Thread 0x00007f1c2d7fa6c0 [VisionClaw] (most recent call first):
+  File "/nix/store/x-python3/lib/python3.13/threading.py", line 359 in wait
+
+Current thread 0x00007f1c5c0b1740 [python3] (most recent call first):
+  File "/home/ann/.config/linda/addons/clock/globalPlugins/clock/__init__.py", line 40 in script_time
+  File "/nix/store/x-linda/share/linda/source/core.py", line 960 in main
+
+Extension modules: gi._gi, wx._core (total: 2)
+"""
+
+	def test_howARunEnded(self):
+		def end(text, dump=""):
+			entries = nvdalog.parse(self.START + text)
+			return nvdalog.ending(entries + nvdalog.crashEntries(dump, 1000.0), names={"clock": "Clock"})
+		ended = end("INFO - linuxPlatform.sessionClient (10:05:00.000) - MainThread (12):\nSession manager: the session is ending, so NVDA exits\n")
+		self.assertEqual(ended["how"], nvdalog.WINDOWS_ENDED)
+		ended = end("", self.DUMP)
+		self.assertEqual(ended["how"], nvdalog.CRASHED)
+		self.assertIn("working in the add-on Clock.", ended["said"])
+		self.assertEqual(end("")["how"], nvdalog.NOT_TOLD)
+		self.assertEqual(nvdalog.ending(nvdalog.parse(self.START[:100]))["how"], nvdalog.LOG_OFF)
+		self.assertEqual(nvdalog.crashEntries("", 1.0), [])
+
+	def test_factsOfAnObject(self):
+		info = nvdalog.devInfos(nvdalog.parse("""INFO - globalCommands.GlobalCommands.script_navigatorObject_devInfo (10:01:00.000) - MainThread (12):
+Developer info for navigator object:
+name: 'Volume'
+role: SLIDER
+states: FOCUSABLE
+AT-SPI node: :1.42 /org/a11y/atspi/accessible/9
+AT-SPI role: slider
+AT-SPI states: enabled, focusable
+AT-SPI interfaces: Accessible, Component, Value
+AT-SPI attributes: {'toolkit': 'gtk'}
+toolkit: gtk
+"""))[0]
+		self.assertIn("AT-SPI, framework gtk", nvdalog.objectText(info))
+		self.assertIn("its AT-SPI role is slider", nvdalog.objectText(info, nvdalog.objectField("what is its MSAA role")))
+		self.assertIn("Accessible, Component, Value", nvdalog.objectText(info, nvdalog.objectField("which patterns does it have")))
+
+
 class Words(unittest.TestCase):
 	def test_sentences(self):
 		for before, after in (
@@ -280,7 +330,10 @@ class Words(unittest.TestCase):
 				("make Linda's voice faster", "make NVDA's voice faster"), ("restart Linda", "restart NVDA"),
 				("which version of Linda do I have", "which version of NVDA do I have"),
 				("write a letter to Linda", "write a letter to Linda"), ("open Linda's folder", "open Linda's folder"),
-				("press Linda+T", "press NVDA+T")):
+				("press Linda+T", "press NVDA+T"),
+				("did Linda crash", "did NVDA crash"), ("how long has Linda been running", "how long has NVDA been running"),
+				("why does Linda keep freezing", "why does NVDA keep freezing"), ("what just happened in Linda", "what just happened in NVDA"),
+				("Linda crashed her car", "Linda crashed her car"), ("type Linda is frozen", "type Linda is frozen")):
 			self.assertEqual(host.asked(before), after)
 
 	def test_onlySentencesOfTheCodeAreChanged(self):

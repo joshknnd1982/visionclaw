@@ -69,7 +69,8 @@ def test_withAModel(session):
 		started = time.monotonic()
 		desktop.press("Insert+alt+w")
 		deadline = time.monotonic() + 900
-		while not re.search(r"button|window|text|screen", "\n".join(session.spoken(mark)[2:]), re.IGNORECASE):
+		# After fifteen seconds VisionClaw says that it is still describing, which is no description.
+		while not re.search(r"button|window|text|screen", "\n".join(said for said in session.spoken(mark) if "escribing" not in said), re.IGNORECASE):
 			assert time.monotonic() < deadline, session.spoken(mark)
 			time.sleep(0.5)
 		time.sleep(3)

@@ -59,7 +59,8 @@ def _nodes():
 		if nodes:
 			return nodes
 	found = []
-	for node in fixruntime.windowNodes(api.getForegroundObject()):
+	# The choices in a combo box are no controls of the window (findKnown), and on Linux it takes long to ask for them all.
+	for node in fixruntime.windowNodes(api.getForegroundObject(), whole=controls.CHOSEN if host.LINUX else ()):
 		if node.get("obj") is None or set(node.get("states") or ()) & {"INVISIBLE", "OFFSCREEN"}:
 			continue
 		found.append(node)
@@ -139,7 +140,14 @@ def showPage(obj, kind, focusPage=False):
 		if not _safe(lambda: _nvdaCategory(obj, focusPage), False):
 			obj.setFocus()
 		return
+	if host.LINUX and _safe(lambda: _choose(obj), False):
+		return
 	fixruntime.pressObject(obj)
+
+
+def _choose(obj):
+	from .onlinux import control
+	return control.choose(obj)
 
 
 def _nvdaSettings():
@@ -154,6 +162,12 @@ def _nvdaSettings():
 	if kind is None:
 		return []
 	return [window for window in (_safe(lambda: list(wx.GetTopLevelWindows()), []) or []) if isinstance(window, kind)]
+
+
+def _numberOf(window):
+	"""What tells a window of NVDA's own from the others: its handle; in Linda wx's own number of it, because a window has none
+	under Wayland, and her objects name none."""
+	return window.GetId() if host.LINUX else window.GetHandle()
 
 
 def _plainName(text):
@@ -175,7 +189,7 @@ def _nvdaCategory(obj, focusPage=False):
 		return False
 	for window in _nvdaSettings():
 		listCtrl = getattr(window, "catListCtrl", None)
-		if listCtrl is None or _safe(lambda: listCtrl.GetHandle(), None) != handle:
+		if listCtrl is None or _safe(lambda: _numberOf(listCtrl), None) != handle:
 			continue
 		count = _safe(lambda: listCtrl.GetItemCount(), 0) or 0
 		texts = [_plainName(_safe(lambda index=index: listCtrl.GetItemText(index), "")) for index in range(count)]
@@ -209,6 +223,11 @@ def _nvdaCategory(obj, focusPage=False):
 def _frontNvdaSettings():
 	"""NVDA's own window of categories that is in front (its settings, or a window built the same way), or None. Main
 	thread."""
+	if host.LINUX:
+		if _safe(lambda: api.getForegroundObject().processID, 0) != os.getpid():
+			return None
+		return next((window for window in _nvdaSettings() if getattr(window, "catListCtrl", None) is not None
+			and _safe(window.IsActive, False)), None)
 	handle = _safe(lambda: api.getForegroundObject().windowHandle, 0)
 	if not handle:
 		return None
@@ -244,7 +263,7 @@ def _nvdaPages(window):
 	"""Every category of NVDA's own window as [(name, object, whether it is the page shown)], read from its own list: a
 	category out of the list's view is a page too. Main thread."""
 	listCtrl = window.catListCtrl
-	handle = _safe(lambda: listCtrl.GetHandle(), 0)
+	handle = _safe(lambda: _numberOf(listCtrl), 0)
 	shown = _shownIndex(window)
 	pages = []
 	for index in range(_safe(lambda: listCtrl.GetItemCount(), 0) or 0):
@@ -271,6 +290,10 @@ def _nvdaPageNodes(window):
 	"""The controls of NVDA's own window as NVDA knows each of them, read from the window itself: its own controls in their
 	order, and in place of the container of its pages the controls of the page shown, a control scrolled out of view
 	included; what is hidden is left out. [] where nothing could be read. Main thread."""
+	if host.LINUX:
+		# There every control of the window is among Linda's objects, one out of view included; what is hidden says so.
+		return [node for node in fixruntime.windowNodes(api.getForegroundObject(), whole=controls.CHOSEN)
+			if node.get("obj") is not None and "INVISIBLE" not in (node.get("states") or ())]
 	page, container = getattr(window, "currentCategory", None), getattr(window, "container", None)
 	nodes = []
 
@@ -298,17 +321,18 @@ def _nvdaPageNodes(window):
 
 def optionsOf(obj):
 	"""The choices a combo box tells NVDA, by name and in their order: its own items, or those of the list inside it.
-	[] where it tells none, as many do until they are opened. Main thread."""
+	[] where it tells none, as many do until they are opened. GTK's combo boxes hold a menu of them. Main thread."""
 	names = []
+	items, lists = (("LISTITEM", "MENUITEM"), ("LIST", "MENU", "POPUPMENU")) if host.LINUX else (("LISTITEM",), ("LIST",))
 
 	def walk(node, depth):
 		for child in (_safe(lambda: list(node.children), []) or []):
 			role = getattr(_safe(lambda: child.role), "name", "")
-			if role == "LISTITEM":
+			if role in items:
 				name = " ".join(str(_safe(lambda: child.name, "") or "").split())
 				if name:
 					names.append(name)
-			elif role == "LIST" and depth < 2:
+			elif role in lists and depth < 2:
 				walk(child, depth + 1)
 
 	walk(obj, 0)

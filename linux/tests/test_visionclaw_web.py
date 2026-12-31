@@ -104,7 +104,7 @@ def server():
 				told.append(urllib.parse.unquote(where.query))
 			name = self.headers.get("Host", "").partition(":")[0]
 			kind, text = "text/html; charset=utf-8", READ.get(name, PAGE)
-			if name == "search.example":
+			if name == "search.example" and where.query:  # not for the page's icon
 				told.append("search " + where.query)
 				text = RESULTS.replace("{port}", str(self.server.server_address[1]))
 			elif where.path.endswith(".svg"):

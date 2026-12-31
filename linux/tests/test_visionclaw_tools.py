@@ -56,6 +56,31 @@ def test_cleaning(session):  # noqa: F811
 	assert worked and not picture.exists() and picture.parent.exists(), said
 
 
+def test_lindasLog(session):  # noqa: F811
+	"""Questions about Linda's own log: this run, the run before with a crash as Python writes it, and an object's facts."""
+	worked, said = session.tool("nvda_log", "how long has Linda been running")
+	assert worked and "version 2026." in said and "It runs with Python 3." in said, said
+	worked, said = session.tool("nvda_log", "what errors are in Linda's log")
+	assert worked, said
+	folder = Path(session.run("import globalVars, os; result = os.path.dirname(globalVars.appArgs.logFileName)"))
+	line = "INFO - core.main ({}) - MainThread (12):\nUsing Python version 3.13.5 (main)\n"
+	(folder / "nvda-old.log").write_text(
+		"INFO - __main__ (00:00:01.000) - MainThread (12):\nStarting NVDA version 2026.3.1 x86_64\n" + line.format("00:00:02.000"), encoding="utf-8")
+	(folder / "nvda_crash-old.log").write_text(
+		"Fatal Python error: Segmentation fault\n\nCurrent thread 0x00007f1c5c0b1740 [python3] (most recent call first):\n"
+		'  File "/home/ann/.config/linda/addons/visionClawDriver/globalPlugins/visionClawDriver.py", line 40 in work\n'
+		'  File "/nix/store/x-linda/share/linda/source/core.py", line 960 in main\n', encoding="utf-8")
+	worked, said = session.tool("nvda_log", "did Linda crash")
+	assert worked and "Linda crashed" in said and "Runs the tests of VisionClaw" in said, said
+	# Her facts of an object, written to the log by Insert+F1, whose log viewer Escape closes.
+	mark = session.desktop.mark()
+	session.desktop.press("Insert+F1")
+	session.heard("log viewer", since=mark)
+	session.desktop.press("Escape")
+	worked, said = session.tool("nvda_log", "what does the developer info in Linda's log say about its framework")
+	assert worked and "AT-SPI" in said and "gtk" in said.lower(), said
+
+
 def test_theTray(session, tmp_path):  # noqa: F811
 	"""What is in the system tray, the open windows, the notifications, the menu; and a click on an icon of the tray."""
 	worked, said = session.tool("read_place", "what is in the system tray")

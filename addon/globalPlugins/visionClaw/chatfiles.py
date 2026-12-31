@@ -164,7 +164,7 @@ def focusedFile():
 		if not explorer.isItem(obj):
 			return None
 		front = api.getForegroundObject()
-		path = explorer.desktopFile(obj.name) if explorer.isDesktop(front) else explorer.focusedFile(front.windowHandle, obj.name)
+		path = explorer.desktopFile(obj.name) if explorer.isDesktop(front) else explorer.focusedFile(getattr(front, "windowHandle", None), obj.name)
 	except Exception:
 		return None
 	return path if path and os.path.isfile(path) else None

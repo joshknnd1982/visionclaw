@@ -92,6 +92,27 @@ def test_aProgram(session, tmp_path):
 		assert worked and "is now" in said, said
 		_until(lambda value=value: notebook()["loudness"] == value if value is not None else notebook()["loudness"] > 20, f"{request}: {notebook()}", session)
 
+	# A choice in a combo box by its name, a name that is no choice of it, and a check box on the other page of the window.
+	worked, said = session.does("set_control", "set the ink colour to green")
+	assert worked and notebook()["colour"] == "Green", said
+	worked, said = session.does("set_control", "set the ink colour to purple")
+	assert notebook()["colour"] == "Green" and "purple" in said, said
+	worked, said = session.does("set_control", "turn on wide margins")
+	assert worked and "on the page Layout" in said and notebook()["margins"], said
+
+
+def test_lindasOwnSettings(session):
+	"""Her settings window, where an option may be on any of its pages: found, set, saved as she saves it."""
+	mark = session.desktop.mark()
+	session.desktop.press("Insert+control+g")
+	session.heard("Categories", "General", since=mark)
+	assert _setting(session, "documentFormatting", "reportFontName") is False
+	worked, said = session.does("set_control", "turn on font name in this program", timeout=120)
+	assert worked and "on the page Document Formatting" in said, said
+	mark = session.desktop.mark()
+	session.desktop.press("Return")
+	_until(lambda: _setting(session, "documentFormatting", "reportFontName") is True, "Font name was not turned on", session)
+
 
 def test_windows(session):
 	def front(name):

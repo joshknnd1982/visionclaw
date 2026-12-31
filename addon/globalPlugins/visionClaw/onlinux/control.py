@@ -42,6 +42,12 @@ def setValue(obj, value):
 		time.sleep(0.01)
 
 
+def choose(obj):
+	"""Choose one of a container's parts, such as a tab of a window, without the mouse. Returns whether the program did."""
+	container = obj.selectionContainer
+	return container is not None and bool(atspi.client.selectChild(container.node, atspi.client.indexInParent(obj.node)))
+
+
 def offers(obj):
 	"""What a program offers for a control, in the words deepquery.py has for UI Automation's patterns."""
 	parts, states = obj.atspiInterfaces, set(obj.states)

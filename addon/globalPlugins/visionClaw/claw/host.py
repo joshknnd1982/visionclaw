@@ -223,10 +223,18 @@ def named(text):
 # also what people are called, and "write a letter to Linda" stays as it is.
 _READER_WORDS = (r"voice|speech|rate|speed|pitch|volume|settings?|preferences|configuration|config|menu|key|keys|keyboard|commands?|"
 	r"add-?ons?|log|version|user guide|guide|help|manual|documentation|synthesi[sz]er|braille|profiles?|input gestures|gestures|sounds?|"
-	r"audit|punctuation|symbols?|verbosity|focus|browse mode|focus mode|object navigation|review cursor|python console|screen reader|cursor|store")
+	r"audit|errors?|logging|punctuation|symbols?|verbosity|focus|browse mode|focus mode|object navigation|review cursor|python console|screen reader|cursor|store")
 _ASKED = re.compile(rf"\bLinda(?=\+|'s?\s+(?:own\s+)?(?:{_READER_WORDS})\b|\s+(?:{_READER_WORDS})\b|\s+(?:say|says|speak|speaks|read|reads|announce|"
-	r"announces|talk|talks|stop|stops)\b)", re.IGNORECASE)
-_OF_READER = re.compile(rf"\b((?:restart|quit|exit|close|update|start|stop|silence|mute)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))|\b((?:{_READER_WORDS})\s+(?:of|in)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))",
+	r"announces|talk|talks|stop|stops)\b|"
+	# What befalls a program, not a person: "did Linda crash", "how long has Linda been running", "when did Linda start?"
+	r"\s+(?:(?:is|was|gets|keeps?|just)\s+)?(?:crash(?:ed|es|ing)?|froze|frozen|freez(?:e|es|ing)|lag(?:s|ged|ging)?|hung|hangs?|not responding|silent)\b"
+	r"(?!\s+(?:up|out|on|into|her|his|their|our|my|your|the|a|an|at)\b)|\s+(?:is\s+)?(?:keeps?\s+)?making\b.*\b(?:errors?|beeps?)\b|"
+	r"\s+(?:just\s+)?log(?:ged)?\b(?!\s+(?:in|out|on|off)\b)|\s+(?:had|have|get|got)\s+(?:any\s+|an\s+|some\s+)?errors?\b|"
+	r"\s+started\s+with\s+(?:\w+\s+)?add-?ons?\b|\s+check(?:ed)?\s+for\s+updates\b|\s+saved?\s+(?:my|the)\s+(?:profile|settings?|configuration)\b|"
+	r"\s+(?:load(?:ed)?|doing\s+just\s+now)\s*[?.!]?\s*$|"
+	r"\s+stopped\s+(?:talking|speaking|responding|reading|working)\b|\s+been\s+running\b(?!\s+(?:a|an|the|to|for|from|late)\b)|"
+	r"\s+(?:last\s+)?(?:(?:start|clos|end)(?:ed)?|close|exit(?:ed)?|quit)(?:\s+(?:properly|normally|last time))*\s*[?.!]?\s*$)", re.IGNORECASE)
+_OF_READER = re.compile(rf"\b((?:restart|quit|exit|close|update|start|stop|silence|mute|happen(?:ed|s|ing)\s+in)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))|\b((?:{_READER_WORDS})\s+(?:of|in)\s+)linda\b(?!'s|\s+(?-i:[A-Z]))",
 	re.IGNORECASE)
 _TO_PERSON = re.compile(r"\b(?:to|from|with|call|email|mail|message|text|write|tell|dear|hi|hello|about|named|called|by)\s+$", re.IGNORECASE)
 
@@ -238,7 +246,14 @@ def asked(text):
 	return asAsked(text)
 
 
+# Words to be written as they are, whoever Linda is in them.
+_TO_WRITE = re.compile(r"^\s*(?:please\s+)?(?:type|dictate|paste|spell|translate|write(?!.*\badd-?on))\b", re.IGNORECASE)
+
+
 def asAsked(text):
+	if _TO_WRITE.match(text):
+		return text
+
 	def said(found):
 		return found.group(0) if _TO_PERSON.search(text[:found.start()]) else "NVDA"
 	return _OF_READER.sub(lambda found: (found.group(1) or found.group(2)) + "NVDA", _ASKED.sub(said, text))

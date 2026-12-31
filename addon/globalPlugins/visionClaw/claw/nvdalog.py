@@ -94,6 +94,7 @@ import os
 import re
 import time
 
+from . import host
 from .diagnose import whichNumber
 from .memory import words
 
@@ -654,7 +655,7 @@ _FACTS = (
 		lambda m: "NVDA was started with all add-ons turned off."),
 	("exiting", END, ("INFO",), r"^Exiting$", lambda m: "NVDA began to close."),
 	("exited", END, ("INFO",), r"^NVDA exit$", lambda m: "NVDA closed normally."),
-	("sessionEnding", END, ("INFO",), r"^Windows session ending$",
+	("sessionEnding", END, ("INFO",), r"^(?:Windows s|S)ession ending$|^Session manager: the session is ending, so NVDA exits$",
 		lambda m: "Windows was shutting down, restarting or signing out, so NVDA closed."),
 	("restartUnsafe", END, ("INFO",), r"^Restarting unsafely$", lambda m: "NVDA restarted at once, without closing properly."),
 	("coreFailure", CRASH, ("CRITICAL",), r"^core failure$", lambda m: "NVDA's core failed, and NVDA closed."),
@@ -805,6 +806,8 @@ _FACTS = (
 # Facts whose entry's traceback says why: that reason is said after the fact.
 _WITH_REASON = frozenset(("synthFailed", "synthImport", "brailleFailed", "brailleGone", "brailleCells", "pluginImport", "pluginStart",
 	"jabFailed", "uiaFailed", "configCorrupt"))
+if host.LINUX:
+	_FACTS += (("python", START, ("INFO",), r"^Using Python version (?P<version>\S+)", lambda m: f"NVDA runs with Python {m['version']}."),)
 _FACT_PATTERNS = [(kind, group, levels, re.compile(pattern), say) for kind, group, levels, pattern, say in _FACTS]
 # Entries that are part of another fact and say nothing of their own: the stacks after a freeze or a crash, and the
 # configuration NVDA writes when it starts (it is settings, and is not read out).
@@ -1354,6 +1357,39 @@ def driversText(found, level="", run="this run", groups=_DRIVER_GROUPS):
 	return "\n".join(lines)
 
 
+# --- A crash on Linux ---
+
+# Nothing of Linda's own can run any more when she crashes there: Python itself writes what each thread was doing to a file
+# beside the log, nvda_crash.log, which is nvda_crash-old.log after her next start (linuxPlatform/logSupport.py).
+OLD_CRASH_FILE = "nvda_crash-old.log"
+_DUMPED_THREAD = re.compile(r"^(?:Current thread|Thread) 0x[0-9a-f]+.*\(most recent call first\):$")
+_DUMPED_FRAME = re.compile(r'^  File "(?P<path>[^"]+)", line (?P<line>\d+) in (?P<function>.+?)\s*$')
+
+
+def crashEntries(text, when):
+	"""The entries NVDA on Windows writes at a crash, from what Python wrote at one of Linda's: its reason, and what the main
+	thread, the last one there, was doing. when: when it was written."""
+	lines = str(text or "").splitlines()
+	reason = next((line for line in lines if line.startswith("Fatal Python error:")), "")
+	threads = []
+	for line in lines:
+		if _DUMPED_THREAD.match(line):
+			threads.append([])
+			continue
+		found = _DUMPED_FRAME.match(line)
+		if found and threads:
+			threads[-1].append('  File "{path}", line {line}, in {function}'.format(**found.groupdict()))
+	if not reason or not threads:
+		return []
+	clock = time.strftime("%H:%M:%S", time.localtime(when)) + ".000"
+	entries = parse([f"CRITICAL - crash ({clock}) - MainThread (0):", f"NVDA crashed! {reason}",
+		f"INFO - crash ({clock}) - MainThread (0):", "Listing stacks for Python threads:", "Python stack for thread 0 (MainThread):",
+		*reversed(threads[-1])])
+	for entry in entries:
+		entry.when = when
+	return entries
+
+
 # --- How a run ended ---
 
 CLOSED, CRASHED, WINDOWS_ENDED, FROZE, NOT_TOLD, LOG_OFF, CORE_FAILED, CLOSING = (
@@ -1419,8 +1455,10 @@ def ending(entries, modules=None, names=None):
 	if freezeList and freezeList[-1].recovered is None:
 		return {"how": FROZE, "said": f"NVDA was frozen from {freezeList[-1].clock} until its log ends, at {lastClock}: it was "
 			"closed or restarted while it was frozen.", "version": version, "started": started, "lastClock": lastClock}
-	if started and "windows" not in kinds and "initialized" not in kinds:
-		return {"how": LOG_OFF, "said": "That log stops while NVDA was starting, before NVDA wrote which Windows it runs on. That "
+	# The first that NVDA writes once its logging level is set: on Linux Linda names her Python, and no system.
+	first, what = ("python", "which Python") if host.LINUX else ("windows", "which Windows")
+	if started and first not in kinds and "initialized" not in kinds:
+		return {"how": LOG_OFF, "said": f"That log stops while NVDA was starting, before NVDA wrote {what} it runs on. That "
 			"is how the log looks when NVDA's logging level was Disabled, so how that run ended cannot be told from it.",
 			"version": version, "started": started, "lastClock": lastClock}
 	return {"how": NOT_TOLD, "said": f"The log does not say that NVDA closed: it stops at {lastClock}, without NVDA's last "
@@ -1742,6 +1780,8 @@ def sessionText(entries, old=None, now=None, modules=None, names=None):
 		lines.append("This run's log does not say when NVDA started: VisionClaw read only its end.")
 	if found["windows"]:
 		lines.append(f"It runs on Windows {found['windows']}" + (f", with Python {found['python']}." if found["python"] else "."))
+	elif host.LINUX and found["python"]:
+		lines.append(f"It runs with Python {found['python']}.")
 	lines.append("It was started with all add-ons turned off." if found["addonsOff"] else "It was started with its add-ons.")
 	if found["scratchpad"]:
 		lines.append("NVDA's developer scratchpad is turned on.")
@@ -1772,10 +1812,15 @@ FIELD_WORDS = {
 	"iaccessible2 attributes": "IAccessible2 attributes", "iaccessible2 relations": "IAccessible2 relations",
 	"uiaelement": "UI Automation element", "uia automationid": "automation ID", "uia frameworkid": "framework",
 	"uia runtimeid": "UI Automation runtime ID", "uia providerdescription": "UI Automation provider",
-	"uia classname": "UI Automation class name", "uia patterns available": "UI Automation patterns", "framework": "framework"}
+	"uia classname": "UI Automation class name", "uia patterns available": "UI Automation patterns", "framework": "framework",
+	"at-spi role": "AT-SPI role", "at-spi states": "AT-SPI states", "at-spi interfaces": "AT-SPI interfaces",
+	"at-spi attributes": "AT-SPI attributes", "at-spi node": "AT-SPI node", "toolkit": "toolkit"}
+# What Linda, NVDA for Linux, writes in the place of what Windows' interfaces say.
+_IN_LINDA = {"uia patterns available": "at-spi interfaces", "iaccessible accrole": "at-spi role", "iaccessible accstate": "at-spi states",
+	"iaccessible2 attributes": "at-spi attributes", "iaccessible2 uniqueid": "at-spi node"}
 # Fields whose name is a plural: "its states are".
 _PLURAL = frozenset(("states", "uia patterns available", "iaccessible accstate", "iaccessible2 states", "python class mro",
-	"iaccessible2 attributes", "iaccessible2 relations"))
+	"iaccessible2 attributes", "iaccessible2 relations", "at-spi states", "at-spi interfaces", "at-spi attributes"))
 # Fields that hold what is typed into a control: never said for a protected (password) field.
 _TYPED = frozenset(("value", "windowtext", "displaytext", "iaccessible accvalue"))
 # Fields that differ between any two objects or are only numbers of the moment: left out of "all of it" and comparisons.
@@ -1783,7 +1828,7 @@ _NOISE = frozenset((
 	"python object", "uiaelement", "iaccessibleobject", "iaccessible event parameters", "processid", "windowthreadid",
 	"windowhandle", "iaccessible2 windowhandle", "uia runtimeid", "iaccessible2 uniqueid", "appmodule.helperlocalbindinghandle",
 	"windowstyle", "extendedwindowstyle", "textinfo", "python class mro", "location", "iaccessible2 relations",
-	"iaccessible2 attributes", "hasfocus"))
+	"iaccessible2 attributes", "hasfocus", "at-spi node", "at-spi attributes"))
 # The words of a question, to the field it asks about. The first that fits.
 _FIELDS = (
 	(r"\bautomation ?id\b", "uia automationid"), (r"\bframework\b|\bmade with\b|\bbuilt with\b|\btoolkit\b", "framework"),
@@ -1816,7 +1861,7 @@ def objectField(text):
 	low = str(text or "").lower()
 	for pattern, field in _FIELDS:
 		if re.search(pattern, low):
-			return field
+			return _IN_LINDA.get(field, field) if host.LINUX else field
 	return None
 
 
@@ -1880,7 +1925,9 @@ def frameworkOf(fields):
 		interface = "IAccessible, also called MSAA"
 	elif "nvdaobjects.jab" in classes:
 		interface = "the Java Access Bridge"
-	framework = str(fields.get("uia frameworkid", "") or "")
+	elif "at-spi node" in fields:
+		interface = "AT-SPI"
+	framework = str(fields.get("uia frameworkid", "") or fields.get("toolkit", "") or "")
 	if framework.lower().startswith("exception"):
 		framework = ""
 	if interface and framework:
@@ -1947,7 +1994,7 @@ def objectText(info, field=None, modules=None, names=None):
 		+ (f", in the program {program}." if program else ".")]
 	for key in ("states", "description", "value", "isfocusable", "framework", "windowclassname", "windowcontrolid",
 			"uia automationid", "uia classname", "uia patterns available", "iaccessible accrole",
-			"iaccessible2 role", "appmodule.productname", "appmodule.productversion", "appmodule.apparchitecture"):
+			"iaccessible2 role", "at-spi role", "at-spi interfaces", "appmodule.productname", "appmodule.productversion", "appmodule.apparchitecture"):
 		if key == "framework" or key in fields:
 			value = _fieldText(fields, key)
 			if not value.startswith("the developer info has no") and not (key in ("description", "value") and value.startswith("it has no")):

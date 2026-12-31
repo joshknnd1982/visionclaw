@@ -194,9 +194,10 @@ def activateOnPage(document, node):
 	document._activatePosition(info=pageInfo(document, node))
 
 
-def windowNodes(root, limit=WINDOW_LIMIT, seconds=WINDOW_SECONDS):
+def windowNodes(root, limit=WINDOW_LIMIT, seconds=WINDOW_SECONDS, whole=()):
 	"""The controls of a program's window, as NVDA knows them, from the top down. Stops at a number of
-	controls and after a time, because some programs have very many or answer slowly."""
+	controls and after a time, because some programs have very many or answer slowly. whole: kinds of control whose parts
+	are not looked at."""
 	deadline = time.monotonic() + seconds
 	stack = [(root, None)]
 	count = 0
@@ -205,7 +206,7 @@ def windowNodes(root, limit=WINDOW_LIMIT, seconds=WINDOW_SECONDS):
 		node = nodeFromObject(obj, up)
 		count += 1
 		yield node
-		if "INVISIBLE" in node["states"]:
+		if "INVISIBLE" in node["states"] or node["role"] in whole:
 			continue
 		try:
 			children = list(obj.children)

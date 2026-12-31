@@ -32,7 +32,7 @@ import time
 
 import addonHandler
 
-from .claw import debuglog, nvdalog, policy, prompts
+from .claw import debuglog, host, nvdalog, policy, prompts
 from .claw.catalog import CODER
 from .claw.llm import LLM, LLMError, clip, plainSpeech
 from .claw.tools import VERBATIM
@@ -193,7 +193,19 @@ def _readOld(path, check=None):
 	entries = nvdalog.parse(lines, check)
 	# A closed file: when it was last written is when its last entry was.
 	nvdalog.stamp(entries, min(time.time(), _safe(lambda: os.path.getmtime(path), time.time())))
+	if host.LINUX and entries:
+		entries += _safe(lambda: _crashOf(entries, os.path.join(os.path.dirname(path), nvdalog.OLD_CRASH_FILE)), [])
 	return entries
+
+
+def _crashOf(entries, path):
+	"""What Python wrote of a crash of Linda's in the run whose log has these entries; [] where the last crash was in a run
+	before that one."""
+	when = os.path.getmtime(path)
+	if when < (entries[0].when or 0) - 2:
+		return []
+	lines, _cut, _size = readFile(path)
+	return nvdalog.crashEntries("\n".join(lines), when)
 
 
 def openPanel(cancel=None):
