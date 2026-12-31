@@ -22,7 +22,7 @@ import os
 import re
 import sys
 
-from ..claw import host
+from ..claw import host, safewrite
 
 # Raised when what is changed, or how, changes.
 VERSION = b"2"
@@ -89,10 +89,8 @@ class Loader(importlib.machinery.SourceFileLoader):
 		code = compiled(data, path)
 		try:
 			os.makedirs(os.path.dirname(kept), mode=0o700, exist_ok=True)
-			part = f"{kept}.{os.getpid()}"
-			with open(part, "wb") as f:
+			with safewrite.atomic(kept, f".{os.getpid()}", "wb") as f:
 				f.write(marshal.dumps(code))
-			os.replace(part, kept)
 		except OSError:
 			pass  # it is only slower
 		return code

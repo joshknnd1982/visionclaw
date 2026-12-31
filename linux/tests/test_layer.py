@@ -1,0 +1,295 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""VisionClaw's platform layer for Linux (onlinux, claw/host.py) and its package, without Linda.
+
+  python3 linux/tests/test_layer.py STORE_PATH
+
+STORE_PATH is what package.nix built. The add-on that is tested is the one in it.
+"""
+import gettext
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import types
+import unittest
+
+PACKAGE = os.path.abspath(sys.argv.pop(1))
+ADDON = os.path.join(PACKAGE, "share", "linda", "addons", "visionClaw")
+PLUGIN = os.path.join(ADDON, "globalPlugins", "visionClaw")
+SETUP = os.path.join(PACKAGE, "bin", "visionclaw-linda-setup")
+BASE = tempfile.mkdtemp(prefix="vc-layer-")
+for variable, folder in (("HOME", "home"), ("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")):
+	os.environ[variable] = os.path.join(BASE, folder)
+	os.makedirs(os.environ[variable])
+package = types.ModuleType("visionClaw")
+package.__path__ = [PLUGIN]
+sys.modules["visionClaw"] = package
+sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
+from visionClaw.claw import computer, engines, errors, host, tools  # noqa: E402
+from visionClaw.onlinux import child, facts, gate, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+
+
+def folder():
+	return tempfile.mkdtemp(dir=BASE)
+
+
+def write(path, text="x"):
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	with open(path, "w", encoding="utf-8") as f:
+		f.write(text)
+	return path
+
+
+def runs(pid):
+	try:
+		with open(f"/proc/{pid}/stat") as f:
+			return f.read().rpartition(")")[2].split()[0] != "Z"
+	except OSError:
+		return False
+
+
+def until(check, seconds=8):
+	end = time.monotonic() + seconds
+	while not check():
+		if time.monotonic() > end:
+			return False
+		time.sleep(0.05)
+	return True
+
+
+class Package(unittest.TestCase):
+	def test_noProgramForWindows(self):
+		found = [name for _folder, _folders, names in os.walk(ADDON) for name in names if name.lower().endswith((".exe", ".dll", ".pyd"))]
+		self.assertEqual(found, [])
+
+	def test_everyProgramRuns(self):
+		for name, path in host.paths(ADDON)["programs"].items():
+			self.assertTrue(os.access(path, os.X_OK), (name, path))
+			self.assertEqual(host.program(name), path)
+
+	def test_engineIsWhatThePackageSays(self):
+		known = host.paths(ADDON)["engine"]
+		said = subprocess.run([known["program"], "--version"], capture_output=True, text=True, timeout=60)
+		self.assertEqual(engines.parseVersion(said.stdout + said.stderr)["build"], known["build"])
+		helpText = subprocess.run([known["program"], "--help"], capture_output=True, text=True, timeout=60)
+		self.assertEqual(engines.missingFlags(helpText.stdout + helpText.stderr), [])
+		self.assertEqual(sorted(engines.flagsIn(helpText.stdout + helpText.stderr) & set(engines.RECORDED)), known["flags"])
+
+	def test_vulkanIsInTheEngine(self):
+		beside = os.path.dirname(os.path.realpath(host.program("llama-server")))
+		names = {name for place in (beside, os.path.join(os.path.dirname(beside), "lib")) if os.path.isdir(place) for name in os.listdir(place)}
+		self.assertTrue([name for name in names if "ggml-vulkan" in name], sorted(names))
+
+
+class Setup(unittest.TestCase):
+	def setUp(self):
+		self.config, self.data = folder(), folder()
+		self.addon = os.path.join(self.config, "linda", "addons", "visionClaw")
+
+	def run_(self, *options, answer="", code=0):
+		done = subprocess.run([SETUP, *options], input=answer, capture_output=True, text=True, env=dict(os.environ, XDG_CONFIG_HOME=self.config, XDG_DATA_HOME=self.data))
+		self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+		self.assertEqual(done.stderr if not answer else "", "")
+		return done.stdout
+
+	def test_installsUpdatesAndRemoves(self):
+		self.assertIn("is not installed", self.run_("--status"))
+		self.assertIn("was installed in Linda", self.run_())
+		self.assertTrue(os.access(os.path.join(self.addon, "manifest.ini"), os.W_OK))
+		self.assertIn("by this command", self.run_("--status"))
+		# A copy of an older version, which this command had made.
+		manifest = os.path.join(self.addon, "manifest.ini")
+		with open(manifest, encoding="utf-8") as f:
+			text = f.read()
+		write(manifest, text.replace("\nversion = ", "\nversion = 0.", 1))
+		write(os.path.join(self.addon, "old.py"))
+		self.assertIn("was updated in Linda", self.run_())
+		self.assertFalse(os.path.exists(os.path.join(self.addon, "old.py")))
+		kept = write(os.path.join(self.data, "visionclaw", "models", "model.gguf"))
+		self.assertIn("taken out", self.run_("--remove"))
+		self.assertFalse(os.path.exists(self.addon))
+		self.assertTrue(os.path.exists(kept))
+		self.assertIn("nothing to remove", self.run_("--remove"))
+		self.assertEqual(os.listdir(os.path.join(self.config, "linda")), ["addons"])
+
+	def test_asksBeforeItReplacesAnother(self):
+		mine = write(os.path.join(self.addon, "manifest.ini"), "name = visionClaw\nversion = 1.0\n")
+		self.assertIn("Nothing was changed", self.run_(answer="\n", code=1))
+		self.assertIn("Nothing was changed", self.run_(code=1))  # nobody there to answer
+		self.assertIn("not removed", self.run_("--remove", code=1))
+		self.assertTrue(os.path.exists(mine))
+		said = self.run_(answer="yes\n")
+		self.assertIn("The copy that was there is now in", said)
+		kept = said.split("The copy that was there is now in ")[1].split("\n")[0].rstrip(".")
+		with open(os.path.join(kept, "manifest.ini"), encoding="utf-8") as f:
+			self.assertIn("version = 1.0", f.read())
+		self.assertTrue(os.path.exists(os.path.join(self.addon, "globalPlugins", "visionClaw", "__init__.py")))
+
+	def test_unknownOption(self):
+		self.assertIn("There is no option", self.run_("--delete-everything", code=2))
+
+
+class Words(unittest.TestCase):
+	def test_sentences(self):
+		for before, after in (
+				("NVDA does not say it, so press NVDA+Alt+M in NVDA's own window.", "Linda does not say it, so press Linda+Alt+M in Linda's own window."),
+				("Windows itself lists them.", "The system itself lists them."),
+				("It goes to the Recycle Bin of Windows.", "It goes to the trash of the system."),
+				("This needs Windows 11.", "This needs Windows 11."),
+				("Open the Start menu.", "Open the main menu."),
+				("by NV Access, who make NVDA", "by NV Access, who make NVDA")):
+			self.assertEqual(host.asOnLinux(before), after)
+
+	def test_requests(self):
+		for before, after in (
+				("make Linda's voice faster", "make NVDA's voice faster"), ("restart Linda", "restart NVDA"),
+				("which version of Linda do I have", "which version of NVDA do I have"),
+				("write a letter to Linda", "write a letter to Linda"), ("open Linda's folder", "open Linda's folder"),
+				("press Linda+T", "press NVDA+T")):
+			self.assertEqual(host.asked(before), after)
+
+	def test_onlySentencesOfTheCodeAreChanged(self):
+		source = b'"""NVDA"""\nimport re\nA = re.compile("NVDA on Windows")\nB = "NVDA on Windows"\nC = "Windows"\nD = _("NVDA on Windows")\n'
+		names = {"_": lambda text: text}
+		exec(sentences.compiled(source, "x.py"), names)
+		self.assertEqual((names["A"].pattern, names["B"], names["C"], names["D"]), ("NVDA on Windows", "Linda on the system", "Windows", "NVDA on Windows"))
+
+	def test_translations(self):
+		said = wording.Translations(gettext.NullTranslations())
+		self.assertEqual(said.gettext("Restart NVDA now"), "Restart Linda now")
+		self.assertEqual(said.ngettext("one NVDA window", "more NVDA windows", 2), "more Linda windows")
+
+	def test_whatIsOnlyOnWindowsSaysSo(self):
+		for name in gate.WINDOWS_ONLY:
+			with self.assertRaises(tools.ToolError) as raised:
+				gate.gated(name, None)(None)
+			said = str(raised.exception)
+			self.assertTrue(said.endswith("."), said)
+			if said.startswith("VisionClaw does not do this on Linux: "):
+				self.assertEqual(errors.sort(said).category, "refused", said)
+
+
+class Processes(unittest.TestCase):
+	def test_theEngineEndsWithLinda(self):
+		"""Killed in the middle, as nothing else is: what the guard started ends too."""
+		code = (
+			f"import sys, types, time\npackage = types.ModuleType('visionClaw')\npackage.__path__ = [{PLUGIN!r}]\nsys.modules['visionClaw'] = package\n"
+			"from visionClaw.onlinux import child\nprocess = child.start(['sleep', '300'])\nprint(process.pid, flush=True)\ntime.sleep(300)\n")
+		parent = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+		guard = int(parent.stdout.readline())
+
+		def started():
+			with open(f"/proc/{guard}/task/{guard}/children") as f:
+				return f.read().split()
+		self.assertTrue(until(started))
+		inner = int(started()[0])
+		self.assertEqual(os.getpriority(os.PRIO_PROCESS, inner), os.getpriority(os.PRIO_PROCESS, 0) + child.BELOW_NORMAL)
+		parent.kill()
+		parent.wait()
+		parent.stdout.close()
+		self.assertTrue(until(lambda: not runs(inner) and not runs(guard)))
+
+	def test_killEndsTheProgram(self):
+		process = child.start(["sleep", "300"])
+		self.assertIsNone(process.poll())
+		process.kill()
+		self.assertTrue(until(lambda: process.poll() is not None))
+
+	def test_jobEndsTheWholeGroup(self):
+		process = subprocess.Popen(["sh", "-c", "sleep 300 & echo $!; wait"], stdout=subprocess.PIPE, text=True, start_new_session=True)
+		inner = int(process.stdout.readline())
+		job = runner.Job()
+		job.assign(process)
+		self.assertTrue(job.end())
+		process.wait(5)
+		process.stdout.close()
+		self.assertTrue(until(lambda: not runs(inner)))
+
+
+class Things(unittest.TestCase):
+	def entry(self, data, name, text):
+		return write(os.path.join(data, "applications", name + ".desktop"), "[Desktop Entry]\nType=Application\n" + text)
+
+	def test_programsOfTheMenu(self):
+		data = folder()
+		self.entry(data, "editor", "Name=Text Editor\nName[de]=Texteditor\nGenericName=Notes\nExec=editor --name %c %U\n")
+		self.entry(data, "hidden", "Name=Hidden\nHidden=true\nExec=x\n")
+		self.entry(data, "quiet", "Name=Quiet\nNoDisplay=true\nExec=x\n")
+		self.entry(data, "gone", "Name=Gone\nTryExec=/no/such/program\nExec=x\n")
+		self.assertEqual([(name, words) for name, _path, words in programs.programs([data])], [("Text Editor", ("Notes",))])
+		path, entry = programs.entries([data])["editor"]
+		self.assertEqual(programs.commandOf(path, entry), ["editor", "--name", "Text Editor"])
+
+	def test_foldersOfTheUser(self):
+		write(os.path.join(os.environ["XDG_CONFIG_HOME"], "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/Geladen"\nXDG_MUSIC_DIR="$HOME"\n')
+		found = programs.userFolders()
+		self.assertEqual(found["downloads"], os.path.join(os.environ["HOME"], "Geladen"))
+		self.assertEqual(found["music"], os.path.join(os.environ["HOME"], "Music"))
+		self.assertEqual(set(found), set(computer.FOLDERS) & set(found) | set(found))
+
+	def test_trash(self):
+		path = write(os.path.join(os.environ["HOME"], "a letter.txt"), "12345")
+		programs.trash(path)
+		self.assertFalse(os.path.exists(path))
+		self.assertEqual(programs.trashInfo(), (1, 5))
+		programs.emptyTrash()
+		self.assertEqual(programs.trashInfo(), (0, 0))
+
+	def test_factsOfThisComputer(self):
+		free, total = facts.memory()
+		self.assertGreater(total, 1 << 28)
+		self.assertTrue(0 < free <= total)
+		self.assertGreater(facts.upSeconds(), 0)
+		self.assertTrue(facts.processorName())
+		self.assertTrue(facts.system())
+		self.assertTrue([one for one in facts.drives() if one[3] > 0])
+
+	def test_roomReport(self):
+		home = folder()
+		write(os.path.join(home, "Videos", "film.mkv"), "x" * 300000)
+		said = room.report(home)
+		print(said)
+		self.assertIn("The largest things in it", said)
+		self.assertIn("folder Videos", said)
+
+	def test_spelling(self):
+		self.assertEqual(speller.realWords(["house", "hause", "colour", "color"]), {"house": True, "hause": False, "colour": True, "color": True})
+		proofer = speller.Proofer()
+		self.assertEqual(proofer.broken, "")
+		self.assertEqual([(at, long) for at, long, _action, _put in proofer.check("I recieve the the letter.")], [(2, 7), (14, 3)])
+		self.assertIn("receive", proofer.suggest("recieve"))
+
+	def test_pagesOfAPdf(self):
+		text = "BT /F1 40 Tf 60 700 Td (Hello page) Tj ET"
+		objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+			"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+			f"<< /Length {len(text)} >>\nstream\n{text}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+		made, offsets = "%PDF-1.4\n", []
+		for number, one in enumerate(objects, 1):
+			offsets.append(len(made))
+			made += f"{number} 0 obj\n{one}\nendobj\n"
+		start = len(made)
+		made += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n" + "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+		made += f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n"
+		path, out = write(os.path.join(folder(), "-page.pdf"), made), folder()
+		said, problem = pdfpages.render(json.dumps({"path": path, "pages": [1, 7], "width": 600, "folder": out}), None, 60)
+		self.assertEqual(problem, "")
+		self.assertEqual(json.loads(said.splitlines()[0]), {"page": 1, "file": os.path.join(out, "page-1.png")})
+		self.assertEqual(os.listdir(out), ["page-1.png"])
+
+	def test_folderOfTheData(self):
+		self.assertEqual(host.dataDir(), os.path.join(os.environ["XDG_DATA_HOME"], "visionclaw"))
+		before = os.environ.pop("XDG_DATA_HOME")
+		try:
+			self.assertEqual(host.dataDir(), os.path.join(os.environ["HOME"], ".local", "share", "visionclaw"))
+		finally:
+			os.environ["XDG_DATA_HOME"] = before
+
+
+if __name__ == "__main__":
+	unittest.main(verbosity=2)
