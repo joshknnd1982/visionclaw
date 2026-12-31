@@ -213,6 +213,9 @@ jobs:
           - tests: test_visionclaw.py -k toolsThatLook
           - tests: test_visionclaw_actions.py
           - tests: test_visionclaw_tools.py
+          # The keys, and every tool that needs no model and that the other tests do not use.
+          - tests: test_visionclaw_keys.py -k "not everyOtherTool"
+          - tests: test_visionclaw_keys.py -k everyOtherTool
           - tests: test_visionclaw_portable.py
           # A web page in Chromium.
           - tests: test_visionclaw_web.py

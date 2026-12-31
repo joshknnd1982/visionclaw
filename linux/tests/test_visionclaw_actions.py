@@ -98,7 +98,14 @@ def test_aProgram(session, tmp_path):
 	worked, said = session.does("set_control", "set the ink colour to purple")
 	assert notebook()["colour"] == "Green" and "purple" in said, said
 	worked, said = session.does("go_to_control", "go to the ink colour box")
-	assert worked and session.run("import api; result = api.getFocusObject().name") == "Ink colour", said
+	where = session.run("""
+		import api
+		one, result = api.getFocusObject(), []
+		while one is not None and len(result) < 4:
+			result.append([one.role.name, one.name])
+			one = one.parent
+	""")
+	assert worked and ["COMBOBOX", "Ink colour"] in where, (said, where)
 	worked, said = session.does("set_control", "turn on wide margins")
 	assert worked and "on the page Layout" in said and notebook()["margins"], said
 

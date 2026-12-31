@@ -236,8 +236,9 @@ class Session:
 		print(f"--- {name} ({request}), asked:\n{heard}\n{'worked' if worked else 'did not work'}: {said}")
 		return worked, said
 
-	def does(self, name, request, timeout=60, **fields):
-		"""A tool that may ask before it does something: each question is answered with yes, as soon as it was heard."""
+	def does(self, name, request, timeout=60, answer=("Return",), **fields):
+		"""A tool that may ask before it does something: each question is answered with yes, or by other keys, as soon as it
+		was heard."""
 		mark = self.desktop.mark()
 		number = self.begin(f"result = tool({name!r}, {request!r}, **{fields!r})")
 		deadline = time.monotonic() + timeout
@@ -245,7 +246,7 @@ class Session:
 			if plain("VisionClaw asks") in plain("".join(self.spoken(mark))):
 				time.sleep(0.5)
 				mark = self.desktop.mark()
-				self.desktop.press("Return")
+				self.desktop.press(*answer)
 			time.sleep(0.05)
 		worked, said = self.result(number, 5)
 		print(f"--- {name} ({request}): {'worked' if worked else 'did not work'}\n{said}")

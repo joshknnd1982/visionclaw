@@ -40,6 +40,23 @@ READ = {"spiders.example": """<!doctype html><html lang="en"><head><meta charset
 <h1>The legs of a spider</h1><p>Every spider has eight legs, in four pairs, and no wings at all.</p></body></html>""",
 	"insects.example": """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Insects and spiders</title></head><body>
 <h1>Told apart</h1><p>An insect has six legs, and a spider has eight of them.</p></body></html>"""}
+# A page with what shopping and booking have: a product's options, a calendar, seats, and a form that will not send.
+ORDERS = "Order a jacket"
+DAYS = "".join("<tr>" + "".join(f'<td><button aria-label="{day} March 2027" onclick="choose(this, \'day\')">{day}</button></td>' for day in range(week, week + 7) if day < 32) + "</tr>"
+	for week in range(1, 32, 7))
+SEATS = "".join(f'<button aria-label="Seat {row}{letter}, {kind}, {free}" onclick="choose(this, \'seat\')"{"" if free == "available" else " disabled"}>{row}{letter}</button> '
+	for row in (11, 12) for letter, kind, free in (("A", "window", "taken" if row == 11 else "available"), ("B", "middle", "available"), ("C", "aisle", "available")))
+READ["order.localhost"] = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{ORDERS}</title>
+<script>function tell(what) {{ fetch("/told?" + encodeURIComponent(what)); }}
+function choose(one, kind) {{ for (const other of one.closest("section").querySelectorAll("button")) other.setAttribute("aria-pressed", other === one);
+tell(kind + " " + (one.getAttribute("aria-label") || one.textContent)); }}</script></head><body>
+<nav aria-label="Main"><a href="/">Home</a> <a href="/help">Help</a></nav><main><h1>{ORDERS}</h1><p>Delivery takes four days.</p>
+<section aria-label="Size"><h2>Size</h2><button onclick="choose(this, 'size')" aria-pressed="false">Small</button> <button onclick="choose(this, 'size')" aria-pressed="false">Medium</button>
+<button onclick="choose(this, 'size')" aria-pressed="false">Large</button></section>
+<section aria-label="Calendar"><h2>March 2027</h2><button aria-label="Previous month">&lt;</button> <button aria-label="Next month">&gt;</button><table>{DAYS}</table></section>
+<section aria-label="Seat map"><h2>Your seat on the train</h2>{SEATS}</section>
+<h2>Your address</h2><form action="/sent" onsubmit="tell('sent')"><p><label for="who">Your name</label> <input id="who" required aria-invalid="true" aria-describedby="wrong"></p>
+<p id="wrong" role="alert">Please enter your name.</p><button>Send the form</button></form></main></body></html>"""
 PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="28" height="20"/></svg>'
 NODES = """
 	from globalPlugins.visionClaw import fixruntime
@@ -53,11 +70,11 @@ NODES = """
 
 
 class Shop:
-	def __init__(self, session, address, told):
+	def __init__(self, session, address, told, title=TITLE):
 		self.session, self.desktop, self.told = session, session.desktop, told
 		mark = self.desktop.mark()
 		chromiumSession.startChromium(self.desktop, address)
-		session.heard(TITLE, since=mark, timeout=30)
+		session.heard(title, since=mark, timeout=30)
 		time.sleep(3)
 
 	def key(self, key, *parts, timeout=10):
@@ -209,6 +226,42 @@ def test_nameAndSlider(shop):
 	_ended(session)
 
 
+def test_anOrder(desktop, tmp_path, monkeypatch, server):
+	"""What VisionClaw says of a page and does on it for a request: its layout, a question about it, places, a product's size, a
+	date, a seat, why the form will not send, going back and reloading. Each choice is told by the page itself."""
+	monkeypatch.setattr(webSession, "_pageTitle", lambda _page: ORDERS)
+	shop = Shop(Session(desktop, tmp_path), f"http://order.localhost:{server[0]}/", server[1], ORDERS)
+	session, wrong = shop.session, []
+
+	def does(name, request, *parts, told="", **fields):
+		worked, said = session.does(name, request, timeout=120, **fields)
+		end = time.monotonic() + 5
+		while told and told not in shop.told and time.monotonic() < end:
+			time.sleep(0.1)
+		if not worked or [part for part in parts if part.lower() not in said.lower()] or told and told not in shop.told or "NVDA" in said:
+			wrong.append((name, request, said, list(shop.told)))
+	does("explore_page", "", "heading")
+	does("page_outline", "", "Your address")
+	does("read_page", "how long does delivery take", "four days")
+	does("list_items", "", "Medium", about="button")
+	does("go_to_item", "go to the heading Your address", "Your address", first=("list_items",), item="Your address")
+	does("go_to_control", "go to the field Your name", "Your name")
+	does("form_trouble", "", "your name")
+	does("pick_option", "choose the medium size", "Medium", told="size Medium")
+	does("pick_option", "is the medium size selected", "Medium")
+	does("pick_date", "choose 14 March 2027 in the calendar", "14 March 2027", told="day 14 March 2027")
+	does("pick_seat", "pick a free window seat", "12A", told="seat Seat 12A, window, available")
+	does("scroll_view", "scroll down a page")
+	does("human_check", "is this a check whether I am a person")
+	does("click_item", "click Help", first=("list_items",), item="Help")
+	time.sleep(2)
+	does("page_navigate", "go back one page")
+	time.sleep(2)
+	does("page_navigate", "reload this page")
+	assert not wrong, wrong
+	_ended(session)
+
+
 SEARCH = """
 	import wx
 	from globalPlugins.visionClaw import chatweb
@@ -250,6 +303,15 @@ def test_aSearchInTheChat(desktop, tmp_path, server):
 			assert "Every spider has eight legs" in found["pages"][0][2] and "a spider has eight of them" in found["pages"][1][2], found
 			assert [one for one in told if one.startswith("search")] == ["search q=how+many+legs+does+a+spider+have"] * (number + 1), told
 			time.sleep(2)
+		# A page and a search in the user's own browser, for a request.
+		mark = desktop.mark()
+		worked, said = session.does("web_open", f"open http://spiders.example:{port}/legs", address=f"http://spiders.example:{port}/legs")
+		assert worked, said
+		session.heard("The legs of a spider", since=mark, timeout=30)
+		mark = desktop.mark()
+		worked, said = session.does("web_search", "search the web for how many legs does a spider have")
+		assert worked, said
+		session.heard("have at Search", since=mark, timeout=30)
 	finally:
 		chosen.unlink()
 	_ended(session)

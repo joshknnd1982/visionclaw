@@ -19,7 +19,8 @@ from contentRecog import ContentRecognizer, LinesWordsResult, recogUi
 from .vclog import log
 from PIL import ImageStat
 
-from . import imaging, labels, layout, mousetools, ocr, sounds
+from . import explorer, imaging, labels, layout, mousetools, ocr, sounds
+from .claw import host
 
 addonHandler.initTranslation()
 
@@ -454,6 +455,8 @@ def _opensWithDoubleClick(x, y):
 		import api
 		import controlTypes
 		obj = api.getDesktopObject().objectFromPoint(x, y)
+		if host.LINUX and obj is not None and explorer.isExplorer(obj.appModule.appName):
+			return explorer.isItem(obj)  # the files of a file manager are no list items there
 		return obj is not None and obj.role == controlTypes.Role.LISTITEM
 	except Exception:
 		return False
