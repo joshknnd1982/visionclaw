@@ -97,6 +97,8 @@ def test_aProgram(session, tmp_path):
 	assert worked and notebook()["colour"] == "Green", said
 	worked, said = session.does("set_control", "set the ink colour to purple")
 	assert notebook()["colour"] == "Green" and "purple" in said, said
+	worked, said = session.does("go_to_control", "go to the ink colour box")
+	assert worked and session.run("import api; result = api.getFocusObject().name") == "Ink colour", said
 	worked, said = session.does("set_control", "turn on wide margins")
 	assert worked and "on the page Layout" in said and notebook()["margins"], said
 
@@ -105,11 +107,11 @@ def test_lindasOwnSettings(session):
 	"""Her settings window, where an option may be on any of its pages: found, set, saved as she saves it."""
 	mark = session.desktop.mark()
 	session.desktop.press("Insert+control+g")
-	session.heard("Categories", "General", since=mark)
+	session.heard("Settings: General", since=mark)
+	time.sleep(1)
 	assert _setting(session, "documentFormatting", "reportFontName") is False
 	worked, said = session.does("set_control", "turn on font name in this program", timeout=120)
 	assert worked and "on the page Document Formatting" in said, said
-	mark = session.desktop.mark()
 	session.desktop.press("Return")
 	_until(lambda: _setting(session, "documentFormatting", "reportFontName") is True, "Font name was not turned on", session)
 
@@ -233,7 +235,7 @@ def test_theFileManager(session, tmp_path):
 	mark = desktop.mark()
 	desktop.press("Insert+alt+q")
 	print(session.heard("Attached a letter.txt", since=mark))
-	assert session.run("result = visionClaw()._chatFront[0]['folder']") == str(folder)
+	assert session.run("result = visionClaw()._chatWindowBefore['folder']") == str(folder)
 	desktopSession.activate("letters")
 	desktop.press("alt+Home")
 	assert goTo("d", "D")[1] == str(home)

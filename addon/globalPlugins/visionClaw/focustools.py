@@ -180,8 +180,41 @@ def focusOn(obj, onMain, cancel=None, seconds=FOCUS_SECONDS):
 		except Exception:
 			return False
 		if time.monotonic() > end or (cancel is not None and cancel.is_set()):
-			return False
+			break
 		time.sleep(FOCUS_STEP)
+	return _tabTo(obj, onMain, cancel)
+
+
+def _tabTo(obj, onMain, cancel):
+	"""Linux: a combo box of GTK 3 does not take the focus when it is asked, because a button in it does, which AT-SPI does not
+	tell of. So the control before it takes the focus, and Tab goes on from there, as a person does it. Worker thread."""
+	from .claw import host
+	if not host.LINUX:
+		return False
+	import api
+	try:
+		from .onlinux import control
+		if getattr(onMain(lambda: obj.role), "name", "") != "COMBOBOX":
+			return False
+		start, presses = onMain(control.before, obj)
+		if start is None:
+			return False
+		onMain(start.setFocus)
+		for wanted in (start, *[obj] * presses):
+			if wanted is obj:
+				onMain(control.tab)
+			end = time.monotonic() + FOCUS_SECONDS
+			while not (there := onMain(lambda wanted=wanted: isFocus(wanted, api.getFocusObject()))) and time.monotonic() < end:
+				if cancel is not None and cancel.is_set():
+					return False
+				time.sleep(FOCUS_STEP)
+			if wanted is start and not there:
+				return False
+			if wanted is obj and there:
+				return True
+	except Exception:
+		pass
+	return False
 
 
 def focusFacts():

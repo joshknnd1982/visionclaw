@@ -59,7 +59,7 @@ def test_cleaning(session):  # noqa: F811
 def test_lindasLog(session):  # noqa: F811
 	"""Questions about Linda's own log: this run, the run before with a crash as Python writes it, and an object's facts."""
 	worked, said = session.tool("nvda_log", "how long has Linda been running")
-	assert worked and "version 2026." in said and "It runs with Python 3." in said, said
+	assert worked and "This run of Linda, version" in said and "It runs with Python 3." in said, said
 	worked, said = session.tool("nvda_log", "what errors are in Linda's log")
 	assert worked, said
 	folder = Path(session.run("import globalVars, os; result = os.path.dirname(globalVars.appArgs.logFileName)"))

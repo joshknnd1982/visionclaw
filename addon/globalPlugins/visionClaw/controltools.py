@@ -150,6 +150,11 @@ def _choose(obj):
 	return control.choose(obj)
 
 
+def _chooseIn(obj, option):
+	from .onlinux import control
+	return control.chooseIn(obj, option)
+
+
 def _nvdaSettings():
 	"""NVDA's own open windows whose pages are a list of categories (gui.settingsDialogs.MultiCategorySettingsDialog: its
 	settings, and the windows built the same way). [] where there is none or NVDA's windows cannot be read. Main thread."""
@@ -478,6 +483,11 @@ def register(add, plugin, text, onMain, confirm, screen):
 			return controls.chosenText(label, wanted, {"found": True, "before": shown, "after": shown, "presses": 0})
 		# Translators: Asked before VisionClaw chooses in a combo box of a program. {option} is the choice, {name} the box.
 		confirm(_("Choose {option} in {name}?").format(option=wanted, name=name))
+		if host.LINUX and _safe(lambda: onMain(_chooseIn, obj, wanted), False):
+			time.sleep(_SETTLE)
+			now = onMain(valueOf, obj)
+			if controls.optionFits(wanted, now):
+				return controls.chosenText(label, wanted, {"found": True, "before": shown, "after": now, "presses": 1})
 		# The arrow keys are pressed only while the focus really is on the combo box: elsewhere they would change
 		# something else.
 		if not focustools.focusOn(obj, onMain, getattr(task, "cancel", None)):

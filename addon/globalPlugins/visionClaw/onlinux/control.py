@@ -10,6 +10,7 @@
 
 import time
 
+import api
 from controlTypes import Role, State
 from gi.repository import Atspi
 from linuxPlatform.atspi import client as atspi
@@ -46,6 +47,39 @@ def choose(obj):
 	"""Choose one of a container's parts, such as a tab of a window, without the mouse. Returns whether the program did."""
 	container = obj.selectionContainer
 	return container is not None and bool(atspi.client.selectChild(container.node, atspi.client.indexInParent(obj.node)))
+
+
+def chooseIn(obj, option):
+	"""Choose what a combo box offers by its name, without the focus and without a key. Returns whether the program did; the
+	caller looks at what the box shows then."""
+	if "Selection" not in obj.atspiInterfaces:
+		return False
+	parts = list(obj.children)
+	for part in parts + [one for part in parts for one in part.children]:
+		if part.role in (Role.LISTITEM, Role.MENUITEM) and " ".join((part.name or "").split()) == option:
+			return bool(atspi.client.selectChild(obj.node, atspi.client.indexInParent(part.node)))
+	return False
+
+
+def before(obj):
+	"""(the control of the window in front from which Tab reaches this combo box, how many presses it takes), or (None, 0)."""
+	from ..fixruntime import windowNodes
+	last, presses = None, 1
+	for node in windowNodes(api.getForegroundObject(), whole=("COMBOBOX",)):
+		if node.get("obj") is None or {"UNAVAILABLE", "OFFSCREEN"} & set(node["states"]):
+			continue
+		if node["obj"] == obj:
+			return (last, presses) if last is not None else (None, 0)
+		if node["role"] == "COMBOBOX":
+			presses += 1
+		elif "FOCUSABLE" in node["states"] and "INVISIBLE" not in node["states"]:
+			last, presses = node["obj"], 1
+	return None, 0
+
+
+def tab():
+	from keyboardHandler import KeyboardInputGesture
+	KeyboardInputGesture.fromName("tab").send()
 
 
 def offers(obj):
