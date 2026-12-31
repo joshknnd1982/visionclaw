@@ -55,7 +55,7 @@ tell(kind + " " + (one.getAttribute("aria-label") || one.textContent)); }}</scri
 <button onclick="choose(this, 'size')" aria-pressed="false">Large</button></section>
 <section aria-label="Calendar"><h2>March 2027</h2><button aria-label="Previous month">&lt;</button> <button aria-label="Next month">&gt;</button><table>{DAYS}</table></section>
 <section aria-label="Seat map"><h2>Your seat on the train</h2>{SEATS}</section>
-<h2>Your address</h2><form action="/sent" onsubmit="tell('sent')"><p><label for="who">Your name</label> <input id="who" required aria-invalid="true" aria-describedby="wrong"></p>
+<h2>Your address</h2><form action="/sent" onsubmit="tell('sent')"><p><label for="who">Your name</label> <input id="who" required aria-invalid="true" aria-describedby="wrong" oninput="tell('name ' + this.value)"></p>
 <p id="wrong" role="alert">Please enter your name.</p><button>Send the form</button></form></main></body></html>"""
 PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="28" height="20"/></svg>'
 NODES = """
@@ -253,6 +253,7 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 	does("pick_seat", "pick a free window seat", "12A", told="seat Seat 12A, window, available")
 	does("scroll_view", "scroll down a page")
 	does("human_check", "is this a check whether I am a person")
+	does("fill_field", "type Ann into the field Your name", first=("list_items",), told="name Ann", field="Your name", text="Ann")
 	does("click_item", "click Help", first=("list_items",), item="Help")
 	time.sleep(2)
 	does("page_navigate", "go back one page")

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 
 import pytest
+from test_visionclaw_actions import NO
 from visionclawRig import Session, getModel
 
 # One file for both jobs. The smaller models do not get Goose's first small job done: they answer in words and write no file.
@@ -42,6 +43,20 @@ def test_goose(session):
 		assert "fault inside VisionClaw" not in said, said
 		worked, said = session.does("goose_changes", "what did Goose change", timeout=120)
 		assert "fault inside VisionClaw" not in said, said
+		# What can be done with a project and its program afterwards. Goose Desktop is not there, and nothing is put on GitHub.
+		for name, request, answer in (
+				("goose_hint", "tell Goose to always use short sentences in my spoken greeting project", ("Return",)),
+				("goose_hints", "read the hints for Goose in my spoken greeting project", ("Return",)),
+				("goose_run", "run my spoken greeting program", ("Return",)),
+				("goose_test", "test my spoken greeting program", ("Return",)),
+				("goose_keep", "keep the work in my spoken greeting project", ("Return",)),
+				("goose_undo", "undo what Goose did in my spoken greeting project", ("Return",)),
+				("goose_undo", "bring back what I undid in my spoken greeting project", ("Return",)),
+				("goose_update", "is there a newer Goose", NO),
+				("goose_open", "open Goose's own window", NO),
+				("goose_publish", "publish my spoken greeting project to GitHub", NO)):
+			worked, said = session.does(name, request, timeout=600, answer=answer)
+			assert said.strip() and "fault inside VisionClaw" not in said, (name, said)
 		worked, said = session.does("goose_remove", "remove Goose", timeout=120)
 		assert worked and "still here" in said, said
 		assert "visionclaw-local" not in "".join(_settings().values()), _settings()

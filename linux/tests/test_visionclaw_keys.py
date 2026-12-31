@@ -40,6 +40,16 @@ def _moveTo(session, name):  # noqa: F811
 	""")
 
 
+def _toTheField(session):  # noqa: F811
+	session.run("""
+		import api
+		def field():
+			next(one for one in api.getForegroundObject().recursiveDescendants if one.role.name == "EDITABLETEXT").setFocus()
+		result = onMain(field)
+	""")
+	time.sleep(1)
+
+
 def test_theOverlay(session, tmp_path):  # noqa: F811
 	notebook = _notebook(tmp_path)
 	_open(session)
@@ -103,13 +113,7 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 	_key(session, "r", "", rest=3)
 	_key(session, "Escape", "off")
 	# Now the keys are the program's again.
-	session.run("""
-		import api
-		def field():
-			next(one for one in api.getForegroundObject().recursiveDescendants if one.role.name == "EDITABLETEXT").setFocus()
-		result = onMain(field)
-	""")
-	time.sleep(1)
+	_toTheField(session)
 	session.desktop.press("h")
 	_until(lambda: "h" in notebook()["text"], f"The key does not reach the program after pointer mode: {notebook()}", session)
 	# The same by words: a drag, a shape, and clicks in a rhythm.
@@ -120,8 +124,9 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 	assert worked, said
 	worked, said = session.does("draw_gesture", "draw a circle with the mouse in the middle of this window")
 	assert worked, said
+	# The middle of this window is its slider, which the wheel would change.
 	worked, said = session.does("scroll_view", "scroll down a little")
-	assert worked, said
+	assert not worked and "nothing was scrolled" in said, said
 	# The arrow keys hold the slider.
 	worked, said = session.does("work_control", "let me work the Loudness slider with the arrow keys", item="Loudness")
 	assert worked, said
@@ -149,6 +154,7 @@ def test_aHelpersHotkey(session, tmp_path):  # noqa: F811
 	_until(lambda: notebook()["saved"] == 1, f"The hotkey did not click: {notebook()}", session)
 	worked, said = session.does("remove_helper", "remove the helper Control+A", first=("list_helpers",), name="control+a")
 	assert worked, said
+	_toTheField(session)
 	_key(session, "End", "")
 	assert "selected" in _key(session, "control+a", "selected")
 	assert notebook()["saved"] == 1, notebook()
@@ -190,7 +196,7 @@ SWEEP = (
 	("my_words", "forget the word lights out", {}, True),
 	("library", "what is in your library", {}, False),
 	("scratchpad", "start a scratchpad for my tax return", {}, True),
-	("scratchpad", "add call the bank to the scratchpad", {}, True),
+	("scratchpad", "write on the scratchpad: call the bank", {}, True),
 	("scratchpad", "what is next on my scratchpad", {}, True),
 	("scratchpad_search", "what did I write about the bank", {}, True),
 	("save_chain", "make a chain called morning start: open the quarterly notebook, then tell me the volume of the computer", {}, True),
@@ -261,6 +267,26 @@ SWEEP = (
 	("check_seen", "is there a Save the note button on the screen", {}, False),
 	("look", "what is on the screen", {}, False),
 	("human_check", "is this a check whether I am a person", {}, False),
+	("learn_layout", "learn how this window is laid out", {}, False),
+	("fix_program", "fix this whole program", {}, False),
+	("look_up", "how do I hear the title of a window", {}, False),
+	("command_help", "what does the command ls do", {}, False),
+	("just_talk", "tell me something nice", {}, False),
+	("note_page", "add this page to your notes on Firefox", {"name": "Firefox"}, False),
+	("work_out", "make this note bold", {}, False),
+	("native_build", "build a native helper that reads the volume", {}, False),
+	("fix_self", "correct the error in your own code", {}, False),
+	("create_addon", "write an add-on that beeps when a program opens", {"name": "beeper"}, False),
+	("take_apart", "take the program /etc/hostname apart", {}, False),
+	("goose_run", "run my coding project", {}, False),
+	("goose_test", "test my coding project", {}, False),
+	("goose_undo", "undo what Goose did", {}, False),
+	("goose_open", "open Goose's own window", {}, False),
+	("goose_update", "is there a newer Goose", {}, False),
+	("goose_publish", "publish my coding project to GitHub", {}, False),
+	("goose_keep", "keep the work in my coding project", {}, False),
+	("goose_hints", "read the hints for Goose", {}, False),
+	("goose_hint", "tell Goose to always use metric units", {}, False),
 	("form_trouble", "", {}, False),
 	("explore_page", "", {}, False),
 	("remove_helper", "remove the helper Tidy", {"name": "Tidy"}, False),
@@ -287,7 +313,15 @@ def test_everyOtherTool(session):  # noqa: F811
 	wrong = []
 	for name, request, fields, agrees in SWEEP:
 		# Each in the program: what the one before opened or left in front is closed.
-		worked, said = session.does(name, request, timeout=120, answer=("Return",) if agrees else NO, **fields)
+		try:
+			worked, said = session.does(name, request, timeout=120, answer=("Return",) if agrees else NO, **fields)
+		except AssertionError as e:
+			# VisionClaw itself tells the user of a missing model where a request ends (orchestrator.py); here the tool alone is called.
+			if "ModelMissing" in str(e):
+				print(f"--- {name} ({request}): needs a model")
+			else:
+				wrong.append((name, request, str(e)[-1500:]))
+			continue
 		if "fault inside VisionClaw" in said or not said.strip() or "The form is missing" in said or "There is no tool" in said:
 			wrong.append((name, request, said))
 		if name not in _SAYS_NVDA and re.search(r"\bNVDA\b(?! (?:Developer|Add-on Development) Guide)", said):
