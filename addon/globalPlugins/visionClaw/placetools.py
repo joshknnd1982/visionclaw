@@ -331,10 +331,11 @@ def boxOf(ident):
 
 
 if host.LINUX:
-	# The taskbar, the notification area and the other parts of Windows are not there. Nothing is read, so nothing in the
-	# window in front is ever taken for one of them; the tool that reads them says so (onlinux/gate.py).
+	# There is no taskbar whose parts could be read. What it would show, the programs in the tray and the open windows, is
+	# asked of those who know it (onlinux/desk.py).
 	def trayItems():  # noqa: F811
-		return []
+		from .onlinux import desk
+		return desk.trayItems()
 
 	def desktopItems():  # noqa: F811
 		"""What is in the Desktop folder, which is what the desktop shows."""
@@ -351,9 +352,8 @@ def read(ident, wish, onMain, pressShortcut=None):
 	"""What a place of Windows holds, in sentences, by plain code. wish: what places.wish gave."""
 	how, thing = wish.get("how", places.LIST), wish.get("thing", "")
 	if host.LINUX and ident != places.DESKTOP:
-		part = places.placeOf(ident)[2]
-		name, _keys, said, there = computer.windowsPartOf(part)
-		raise ToolError(host.notHere(f"reading {name} to you", f"You can go there yourself with {said}. {there}" if said else ""))
+		from .onlinux import desk
+		return desk.read(ident, how, thing)
 	if ident == places.TRAY:
 		shown = onMain(trayItems) or []
 		hidden, read_ = hiddenItems(shown, onMain)
@@ -399,7 +399,7 @@ class PlaceItems:
 		self.place = ident
 		self.title = places.nameOf(ident)
 		self.items = [{"text": item["name"], "plain": item["name"], "kind": places.KINDS.get(item.get("kind"), "item"),
-			"box": item["box"], "place": ident} for item in items if item.get("box")]
+			"box": item.get("box") or (0, 0, 1, 1), "place": ident, "press": item.get("press")} for item in items if item.get("box") or item.get("press")]
 		boxes = [item["box"] for item in self.items] or [(0, 0, 1, 1)]
 		left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
 		right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
@@ -428,7 +428,7 @@ def itemsIn(ident, onMain):
 	"""The things of a place that is always on the screen, for clicking, as PlaceItems; None when none were read
 	there or the place is not on the screen now (a taskbar that hides itself)."""
 	if ident in (places.TRAY, places.TASKBAR):
-		shown = onMain(trayItems) or []
+		shown = (trayItems() if host.LINUX else onMain(trayItems)) or []  # other programs are asked there: beside NVDA's main thread
 		kept = [item for item in places.usable(shown) if (places.isTray(item) if ident == places.TRAY else not places.isTray(item))]
 	elif ident == places.DESKTOP:
 		# Only while the desktop is in front: a click on a covered desktop would land on the window above it.
@@ -437,7 +437,7 @@ def itemsIn(ident, onMain):
 		kept = places.usable(onMain(desktopItems) or [])
 	else:
 		return None
-	kept = [item for item in kept if item.get("box") and not item.get("offscreen")]
+	kept = [item for item in kept if (item.get("box") or item.get("press")) and not item.get("offscreen")]
 	return PlaceItems(ident, kept) if kept else None
 
 

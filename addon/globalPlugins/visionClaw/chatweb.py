@@ -17,6 +17,8 @@
 import threading
 import time
 
+from .claw import host
+
 # How many links of a search page are read at most, and how long NVDA may take to answer one question about the page.
 MAX_LINKS = 200
 MAIN_SECONDS = 15
@@ -116,7 +118,7 @@ class NvdaBrowser:
 		try:
 			if not dialog:
 				return False
-			handle = onMain(dialog.GetHandle)
+			handle = onMain(_handleOf, dialog)
 		except Exception:
 			return False
 		if not handle:
@@ -143,8 +145,19 @@ class NvdaBrowser:
 			time.sleep(BACK_STEP)
 
 
+def _handleOf(dialog):
+	"""The window's handle, by which it is brought to the front. Main thread."""
+	if not host.LINUX:
+		return dialog.GetHandle()
+	from .onlinux import x11
+	return x11.ofTitle(dialog.GetTitle())
+
+
 def _inWindow(handle):
 	"""Whether NVDA's focus is in the window of a handle. Main thread."""
+	if host.LINUX:
+		from .onlinux import x11
+		return x11.front() == handle
 	import api
 	import winUser
 	focus = api.getFocusObject()

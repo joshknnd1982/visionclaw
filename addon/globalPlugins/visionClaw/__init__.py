@@ -724,6 +724,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.addonDir, self.dataDir = ADDON_DIR, DATA_DIR
 		# What an older VisionClaw, or one that was removed, kept in NVDA's configuration folder comes in first.
 		moved, problems = portable.moveIn(OLD_DATA_DIR, DATA_DIR)
+		if host.LINUX:
+			# What came inside the add-on, from a copy with everything in it. What this computer has already is kept.
+			more, trouble = portable.moveIn(os.path.join(ADDON_DIR, portable.DATA), DATA_DIR, mine=False)
+			moved, problems = moved + more, problems + trouble
 		os.makedirs(DATA_DIR, exist_ok=True)
 		# A portable copy carries the settings it was made with; an NVDA whose VisionClaw has no models chosen yet
 		# takes them over, once.

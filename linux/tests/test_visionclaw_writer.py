@@ -81,4 +81,4 @@ def _work(desktop, session, path, front):
 	found = saved()
 	assert "Times New Roman" not in found["style:font-name"] and "200%" not in found["fo:line-height"], found
 	worked, said = session.ask("format_document", "double-space all paragraphs", "paper.fodt", answer=("Down", "Return"))
-	assert not worked, said
+	assert "You said no" in said, said

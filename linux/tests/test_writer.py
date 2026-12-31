@@ -31,9 +31,18 @@ sys.modules["api"] = types.SimpleNamespace(getFocusObject=lambda: None, getForeg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paper  # noqa: E402
 from visionClaw import doctools  # noqa: E402
-from visionClaw.claw import docformat  # noqa: E402
+from visionClaw.claw import debuglog, docformat  # noqa: E402
 from visionClaw.claw.tools import ToolError  # noqa: E402
 from visionClaw.onlinux import writer  # noqa: E402
+
+
+LOG = []
+debuglog.log = lambda area, text, *_more: LOG.append(text)
+SHEET = """<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.spreadsheet">
+ <office:body><office:spreadsheet><table:table table:name="Numbers"><table:table-row><table:table-cell office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body>
+</office:document>"""
 
 
 def running():
@@ -55,10 +64,18 @@ class Office:
 		fonts = os.path.join(BASE, "fonts.conf")
 		with open(fonts, "w", encoding="utf-8") as f:
 			f.write(f'<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>{FONTS}</dir><cachedir>{BASE}/fontcache</cachedir></fontconfig>')
+		self.pid = 0
 		self.process = subprocess.Popen(
 			[SOFFICE, "--norestore", "--nologo", "--nofirststartwizard", f"-env:UserInstallation=file://{BASE}/profile", path],
 			env={**os.environ, "HOME": BASE, "FONTCONFIG_FILE": fonts, "SAL_USE_VCLPLUGIN": "gtk3"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-		end = time.monotonic() + 120
+		try:
+			self._wait(path)
+		except BaseException:
+			self.end()
+			raise
+
+	def _wait(self, path):
+		begun, end = time.monotonic(), time.monotonic() + 120
 		while True:
 			self.pid = running()
 			try:
@@ -67,6 +84,7 @@ class Office:
 						if found[0] == doctools.WORD or not path.endswith(".fodt"):
 							return
 			except ToolError as fault:
+				print(f"after {time.monotonic() - begun:.0f} s: {str(fault)[:60]} {LOG[-1:]}", flush=True)
 				if time.monotonic() > end:
 					raise AssertionError(f"LibreOffice was not reached: {fault} {self.pid}") from fault
 			if time.monotonic() > end:
@@ -77,7 +95,7 @@ class Office:
 		return types.SimpleNamespace(where=lambda: (app, "", types.SimpleNamespace(processID=self.pid), types.SimpleNamespace(processID=self.pid)))
 
 	def end(self):
-		for name in (self.pid, self.process.pid):
+		for name in filter(None, (self.pid, self.process.pid)):
 			try:
 				os.kill(name, signal.SIGKILL)
 			except ProcessLookupError:
@@ -188,9 +206,9 @@ class Writer(unittest.TestCase):
 
 class Other(unittest.TestCase):
 	def test_aSpreadsheet(self):
-		path = os.path.join(BASE, "numbers.csv")
+		path = os.path.join(BASE, "numbers.fods")  # a file with commas would ask how to read it first
 		with open(path, "w", encoding="utf-8") as f:
-			f.write("1,2\n3,4\n")
+			f.write(SHEET)
 		office = Office(path)
 		self.addCleanup(office.end)
 		with self.assertRaises(ToolError) as raised:

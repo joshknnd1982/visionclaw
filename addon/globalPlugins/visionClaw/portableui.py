@@ -25,6 +25,9 @@ import wx
 
 from .claw import debuglog, guides, host, portable
 
+if host.LINUX:
+	from .onlinux import carried
+
 addonHandler.initTranslation()
 
 FILE, INTO_NVDA = 0, 1
@@ -135,6 +138,8 @@ class PortableDialog(wx.Dialog):
 		self.kind = wx.RadioBox(self, label=_("Make"), choices=[
 			# Translators: A kind of portable copy of VisionClaw.
 			_("One file that installs VisionClaw with everything on any computer (.nvda-addon)"),
+			# Translators: A kind of portable copy of VisionClaw, on Linux, where there is no portable NVDA.
+			_("VisionClaw with everything, straight into a NVDA folder to carry around, as on a flash drive") if host.LINUX else
 			# Translators: A kind of portable copy of VisionClaw.
 			_("VisionClaw with everything, straight into a portable NVDA, as on a flash drive"),
 		], majorDimension=1, style=wx.RA_SPECIFY_COLS)
@@ -158,6 +163,8 @@ class PortableDialog(wx.Dialog):
 		for button in (self.makeBtn, self.nvdaBtn, closeBtn):
 			buttons.Add(button, flag=wx.RIGHT, border=10)
 		main.Add(buttons, flag=wx.ALL, border=10)
+		if host.LINUX:
+			self.nvdaBtn.Hide()  # Linda has no such window: the second way makes the folder itself
 		self.SetSizerAndFit(main)
 		self.SetEscapeId(wx.ID_CLOSE)
 		self.makeBtn.SetDefault()
@@ -175,16 +182,24 @@ class PortableDialog(wx.Dialog):
 		except Exception:
 			return "unknown"
 
+	def _files(self):
+		return portable.files(self.plugin.addonDir, self.plugin.dataDir)
+
 	def summaryText(self):
 		dataDir = self.plugin.dataDir
-		found = portable.files(self.plugin.addonDir)
+		found = self._files()
 		total = sum(size for _full, _arc, size in found)
 		inData = [f for f in found if f[1].startswith(portable.DATA + "/")]
 		lines = [
+			# Translators: In the window that makes a portable copy, on Linux. {version} is VisionClaw's version, {count} a
+			# number of files, {size} a size such as 8.6 GB.
+			(_("Everything of yours that VisionClaw has here, nothing left out: VisionClaw {version}, and its whole data "
+				"folder, {count} files. {size} in all. The engine and the other programs belong to the system, so install "
+				"VisionClaw's package on the other computer too.") if host.LINUX else
 			# Translators: In the window that makes a portable copy. {version} is VisionClaw's version, {count} a
 			# number of files, {size} a size such as 8.6 GB.
 			_("Everything VisionClaw has here, nothing left out: VisionClaw {version} with its engine, and its whole "
-				"data folder, {count} files. {size} in all.").format(
+				"data folder, {count} files. {size} in all.")).format(
 				version=self.version(), count=len(inData), size=portable.sizeText(total)),
 		]
 		for name, size, count in portable.parts(dataDir):
@@ -198,6 +213,11 @@ class PortableDialog(wx.Dialog):
 			_("One file that installs: put it on a flash drive or send it, and open it on the other computer while "
 				"NVDA is running. NVDA asks before it installs it. Where VisionClaw is there already, what that "
 				"computer has is kept and the rest is added."),
+			# Translators: In the window that makes a portable copy, on Linux: the second way.
+			_("Straight into a NVDA folder to carry around: choose the drive or the folder it goes into. VisionClaw makes the "
+				"folder linda-portable there, with a copy of your NVDA settings and add-ons and VisionClaw with everything; "
+				"one that is there already is brought up to date. On another computer that has NVDA, run in a terminal: sh, "
+				"a space, and the path of the file start-linda.sh in that folder.") if host.LINUX else
 			# Translators: In the window that makes a portable copy: the second way.
 			_("Straight into a portable NVDA: choose the folder of a portable NVDA, or the drive it is on. VisionClaw "
 				"then starts with that NVDA. To make a portable NVDA first, use the button for NVDA's own window and "
@@ -244,8 +264,20 @@ class PortableDialog(wx.Dialog):
 			_tell(_("That folder is inside VisionClaw itself. Choose another one, such as a flash drive."), title, self)
 			return
 		kind = self.kind.GetSelection()
+		settings = []
 		if kind == INTO_NVDA:
-			nvdaDir, what = portable.findNvda(folder)
+			nvdaDir, what = carried.find(folder) if host.LINUX else portable.findNvda(folder)
+			if host.LINUX and what != portable.PORTABLE:
+				if what == portable.INSTALLED and portable.inside(folder, nvdaDir):
+					# Translators: Reported on Linux when the folder chosen is the one NVDA uses on this computer.
+					_tell(_("That is the folder of this computer's own NVDA settings. Choose another one, such as a flash drive."), title, self)
+					return
+				nvdaDir, what = os.path.join(folder, carried.NAME), None
+				# Translators: Asked before a folder with the user's NVDA settings and VisionClaw is made, on Linux.
+				if not _ask(_("Make the folder {folder}, with a copy of your NVDA settings, dictionaries and add-ons, and "
+					"VisionClaw with everything?").format(folder=nvdaDir), title, self):
+					return
+				settings = carried.settings(os.path.dirname(os.path.dirname(self.plugin.addonDir)))
 			if nvdaDir is None:
 				# Translators: Asked when no portable NVDA was found in the folder chosen for a portable copy.
 				if _ask(_("There is no NVDA in this folder or in the folders just inside it. Open NVDA's own window "
@@ -258,7 +290,7 @@ class PortableDialog(wx.Dialog):
 				_tell(_("The NVDA in {folder} is installed on this computer, not a portable one. Choose the folder "
 					"of a portable NVDA.").format(folder=nvdaDir), title, self)
 				return
-			target = portable.addonFolderOf(nvdaDir)
+			target = os.path.join(nvdaDir, *carried.PLACE.split("/")) if host.LINUX else portable.addonFolderOf(nvdaDir)
 			if portable.inside(target, self.plugin.addonDir) or portable.inside(self.plugin.addonDir, target):
 				# Translators: Reported when the portable NVDA chosen is the one running now.
 				_tell(_("That is the NVDA running now, which has VisionClaw already."), title, self)
@@ -270,6 +302,10 @@ class PortableDialog(wx.Dialog):
 				self.folder.SetFocus()
 				return
 			if os.path.isdir(target) and not _ask(
+				# Translators: Asked, on Linux, when the NVDA folder to carry around has VisionClaw already.
+				_("The NVDA folder {folder} has VisionClaw already. Bring it up to this computer's copy? Its files of the "
+					"same name are replaced by this computer's, and what only it has is kept. Its NVDA settings stay as they "
+					"are.").format(folder=nvdaDir) if host.LINUX else
 				# Translators: Asked when the portable NVDA has VisionClaw already.
 				_("The portable NVDA in {folder} has VisionClaw already. Bring it up to this computer's copy? Its "
 					"files of the same name are replaced by this computer's, and what only it has is kept.").format(
@@ -289,9 +325,12 @@ class PortableDialog(wx.Dialog):
 				# Translators: Asked when the file of a portable copy is there already.
 				_("{path} is there already. Replace it?").format(path=place), title, self):
 				return
-		found = portable.files(self.plugin.addonDir)
+		found = self._files()
 		extras = {
 			f"{portable.DATA}/{portable.SETTINGS_FILE}": portable.settingsText(self.plugin.portableSettings()).encode("utf-8")}
+		if kind == INTO_NVDA and host.LINUX:
+			found, extras = carried.into(found, extras)
+			found, place = settings + found, nvdaDir
 		try:
 			free = shutil.disk_usage(folder).free
 		except OSError:
@@ -386,15 +425,20 @@ class PortableDialog(wx.Dialog):
 				"copied already is skipped.").format(error=error)
 		elif kind == FILE:
 			# Translators: Reported when the file of a portable copy is made. {path} is the file, {size} its size.
-			text = _("Done. {path} holds VisionClaw with everything, {size}. On another computer, open this file "
-				"while NVDA is running, and NVDA asks before it installs it.").format(
+			text = (_("Done. {path} holds VisionClaw with everything, {size}. On another computer, open NVDA's menu, Tools, "
+				"Add-on store, choose Install from external source there, and choose this file: NVDA asks before it installs it.")
+				if host.LINUX else _("Done. {path} holds VisionClaw with everything, {size}. On another computer, open this file "
+				"while NVDA is running, and NVDA asks before it installs it.")).format(
 				path=place, size=portable.sizeText(result))
 			debuglog.log("portable", f"The portable copy {place} was made, {result} bytes")
 		else:
 			copied, skipped = result
 			# Translators: Reported when VisionClaw was copied into a portable NVDA. {folder} is where.
-			text = _("Done. VisionClaw is in the portable NVDA with everything, at {folder}. Start that NVDA with "
-				"nvda.exe in its folder, and VisionClaw starts with it. If it is running now, restart it.").format(
+			text = (_("Done. The folder {folder} holds NVDA settings and VisionClaw with everything. To start NVDA with it, "
+				"on this computer or another that has NVDA, run in a terminal: sh {folder}/start-linda.sh. VisionClaw keeps "
+				"its models and everything else in that folder then.") if host.LINUX else
+				_("Done. VisionClaw is in the portable NVDA with everything, at {folder}. Start that NVDA with "
+				"nvda.exe in its folder, and VisionClaw starts with it. If it is running now, restart it.")).format(
 				folder=place)
 			if skipped:
 				# Translators: Added when files that were there already were skipped. {count} is how many.

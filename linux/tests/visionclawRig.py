@@ -153,17 +153,28 @@ def getModel(session, wanted="Qwen3.5-2B-Q4_K_M.gguf"):
 
 
 class Session:
-	"""One Linda with VisionClaw in it, beside the GTK window of Linda's own tests."""
+	"""One Linda with VisionClaw in it, beside the GTK window of Linda's own tests. ready: a Linda folder with VisionClaw and
+	the driver in it already, which it is started with as it is."""
 
-	def __init__(self, desktop, tmp_path, settings=None, env=None, data=None):
+	def __init__(self, desktop, tmp_path, settings=None, env=None, data=None, ready=None):
 		self.desktop = desktop
 		self.count = 0
-		self.folder = tmp_path / "driver"
+		self.folder = tmp_path / ("driver-again" if ready else "driver")
 		self.folder.mkdir()
 		# In the home folder, as it is for a user: the trash takes files only of the drive it is on itself.
 		self.data = Path(data) if data else Path(tempfile.mkdtemp(prefix=".data-", dir=os.environ["HOME"]))
 		self.data.mkdir(exist_ok=True)
-		config = tmp_path / "config"
+		config = Path(ready) if ready else self._config(tmp_path / "config", settings)
+		self.nvda = ownGuiSession.startAtFixture(desktop, config, {
+			"VISIONCLAW_DRIVER": str(self.folder), "XDG_DATA_HOME": str(self.data), "XDG_CACHE_HOME": str(tmp_path / "cache"), **(env or {})})
+		# Without a model VisionClaw opens the window that offers them, three seconds after it started.
+		self.heard("VisionClaw models", since=0, timeout=40)
+		time.sleep(1)
+		self.desktop.press("Escape")
+		time.sleep(0.5)
+
+	@staticmethod
+	def _config(config, settings):
 		ownGuiSession.sessionConfig(config)
 		if settings:
 			with open(config / "nvda.ini", "a", encoding="utf-8") as f:
@@ -175,13 +186,7 @@ class Session:
 		(driver / "globalPlugins").mkdir(parents=True)
 		(driver / "manifest.ini").write_text(MANIFEST, encoding="utf-8")
 		(driver / "globalPlugins" / "visionClawDriver.py").write_text(DRIVER, encoding="utf-8")
-		self.nvda = ownGuiSession.startAtFixture(desktop, config, {
-			"VISIONCLAW_DRIVER": str(self.folder), "XDG_DATA_HOME": str(self.data), "XDG_CACHE_HOME": str(tmp_path / "cache"), **(env or {})})
-		# Without a model VisionClaw opens the window that offers them, three seconds after it started.
-		self.heard("VisionClaw models", since=0, timeout=40)
-		time.sleep(1)
-		self.desktop.press("Escape")
-		time.sleep(0.5)
+		return config
 
 	@property
 	def log(self):

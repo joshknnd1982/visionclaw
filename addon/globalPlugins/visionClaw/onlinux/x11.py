@@ -243,6 +243,11 @@ def windows(most=60):
 	return found, active
 
 
+def ofTitle(title):
+	"""The number of the window of this title that Linda itself has open, such as VisionClaw's chat, or 0."""
+	return next((ident for ident, said, _minimized in windows()[0] if said == " ".join(str(title).split()) and process(ident) == os.getpid()), 0)
+
+
 def _until(check, seconds):
 	end = time.monotonic() + seconds
 	while True:

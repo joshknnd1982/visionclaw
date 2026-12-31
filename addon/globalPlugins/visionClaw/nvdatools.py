@@ -1076,6 +1076,9 @@ class Screen:
 		What only the real mouse does is done with it on a web page too: a click with the middle button, three
 		clicks, a click at a place on the item (spot, shares of its width and height) and a click with keys held
 		down. Returns False when that was wanted and the item's place on the screen is not known."""
+		if item.get("press"):
+			item["press"](action)  # an icon or a window that is worked through its own program (onlinux/desk.py)
+			return
 		real = spot is not None or bool(keys) or action in (pointer.MIDDLE, pointer.TRIPLE)
 		if real:
 			point = Screen.pointOf(result, item, spot)

@@ -10,6 +10,7 @@ import json
 import os
 import signal
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -24,11 +25,13 @@ YES, NO, CLOSED = ("Return",), ("Down", "Return"), ("Escape",)
 
 @pytest.fixture
 def session(desktop, tmp_path):
-	programs = tmp_path / "data" / "applications"
+	# In the home folder, as it is for a user: the trash takes files only of the drive it is on itself.
+	data = Path(tempfile.mkdtemp(prefix=".data-", dir=os.environ["HOME"]))
+	programs = data / "applications"
 	programs.mkdir(parents=True)
 	(programs / "notebook.desktop").write_text(
 		f"[Desktop Entry]\nType=Application\nName={NOTEBOOK}\nExec={sys.executable} {HERE / 'notebook.py'} {tmp_path / 'notebook.json'}\n", encoding="utf-8")
-	yield Session(desktop, tmp_path)
+	yield Session(desktop, tmp_path, data=data)
 	# A program VisionClaw opened goes on when Linda ends, as it should; the next test begins without it.
 	if (tmp_path / "notebook.json").exists():
 		with contextlib.suppress(ProcessLookupError):

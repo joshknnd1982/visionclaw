@@ -41,7 +41,9 @@ NOT_CARRIED = frozenset(("updateLastCheck",))
 BUNDLE_NAME = "VisionClaw-{version}-portable.nvda-addon"
 # FAT32, used by many flash drives, holds no file of 4 GB or more.
 FAT_LIMIT = 4 * 1024 ** 3 - 1
-FAT_NAMES = frozenset(("FAT", "FAT32", "FAT16", "FAT12"))
+FAT_NAMES = frozenset(("FAT", "FAT32", "FAT16", "FAT12", "VFAT", "MSDOS"))  # the last two are Linux's names
+# What linux/visionclaw-linda-setup.sh leaves in an add-on it installed itself. A copy was not installed by it.
+SETUP_MARKS = frozenset((".visionclaw-linda-setup",))
 # Room left over on the drive, so that it is not filled to the last byte.
 SPARE = 64 * 1024 ** 2
 CHUNK = 4 * 1024 * 1024
@@ -98,9 +100,9 @@ def _move(src, dst):
 		shutil.move(src, dst)
 
 
-def merge(src, dst):
+def merge(src, dst, mine=True):
 	"""Move everything in src into dst. Where both have a file of the same name, src's is kept: src is what this
-	computer had. Folders are merged. src is removed when it is left empty. Gives back (moved, problems): how
+	computer had; with mine False it is dst that is this computer's, and dst's is kept. Folders are merged. src is removed when it is left empty. Gives back (moved, problems): how
 	many things were moved, and (path, error) for each that could not be, which stays where it was."""
 	moved, problems = 0, []
 	try:
@@ -115,9 +117,11 @@ def merge(src, dst):
 				_move(s, d)
 				moved += 1
 			elif os.path.isdir(s) and os.path.isdir(d):
-				more, trouble = merge(s, d)
+				more, trouble = merge(s, d, mine)
 				moved += more
 				problems.extend(trouble)
+			elif not mine:
+				_remove(s)
 			else:
 				_remove(d)
 				_move(s, d)
@@ -131,12 +135,12 @@ def merge(src, dst):
 	return moved, problems
 
 
-def moveIn(oldDir, dataDir):
+def moveIn(oldDir, dataDir, mine=True):
 	"""At start: what an older VisionClaw, or a removed one, kept in oldDir comes into the add-on's data folder.
-	Gives back (moved, problems) as merge does; (0, []) when there is nothing to move."""
+	Gives back (moved, problems) as merge does; (0, []) when there is nothing to move. mine: as merge takes it."""
 	if not os.path.isdir(oldDir) or _same(oldDir, dataDir):
 		return 0, []
-	return merge(oldDir, dataDir)
+	return merge(oldDir, dataDir, mine)
 
 
 def carryOver(addonDir, configDir):
@@ -159,10 +163,15 @@ def carryOver(addonDir, configDir):
 	return target
 
 
-def files(addonDir):
+def files(addonDir, dataDir=None):
 	"""Every file of the add-on, as (full path, name in the copy, size): the data folder with nothing left out,
-	and the rest without Python's compiled files, which NVDA makes again."""
+	and the rest without Python's compiled files, which NVDA makes again. dataDir: where the data is when it is not
+	in the add-on's folder, as on Linux; in the copy it is there."""
 	addonDir = os.path.abspath(addonDir)
+	if dataDir and not inside(dataDir, addonDir):
+		return [
+			item for item in files(addonDir) if item[1] not in SETUP_MARKS and not item[1].startswith(DATA + "/")
+		] + [(full, f"{DATA}/{arc}", size) for full, arc, size in _all(dataDir)]
 	found = []
 	for dirpath, dirnames, names in os.walk(addonDir):
 		rel = os.path.relpath(dirpath, addonDir)
@@ -179,6 +188,19 @@ def files(addonDir):
 			except OSError:
 				continue
 			found.append((full, os.path.relpath(full, addonDir).replace(os.sep, "/"), size))
+	return found
+
+
+def _all(folder):
+	folder, found = os.path.abspath(folder), []
+	for dirpath, dirnames, names in os.walk(folder):
+		dirnames.sort()
+		for name in sorted(names):
+			full = os.path.join(dirpath, name)
+			try:
+				found.append((full, os.path.relpath(full, folder).replace(os.sep, "/"), os.path.getsize(full)))
+			except OSError:
+				continue
 	return found
 
 

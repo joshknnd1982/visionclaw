@@ -1,0 +1,103 @@
+# Copyright (C) 2026 Josh Kennedy
+# This file is licensed under the GNU General Public License, version 2 or later.
+# See LICENSE for the full terms.
+
+"""More of what VisionClaw does in a real Linda without a model: a look at a window by one of its small programs, one finger on
+the screen, the cleaning of the drive, and what is in the system tray. What changes something asks first, and is answered by keys."""
+import json
+import subprocess
+import sys
+
+import desktopSession
+from test_visionclaw_actions import NO, YES, _open, _until, session  # noqa: F401 - session is a fixture
+from visionclawRig import HERE
+
+
+def test_aDeeperLook(session):  # noqa: F811
+	_open(session)
+	words = "run the AT-SPI tree helper on this window and list everything"
+	worked, said = session.ask("native_look", words, "AT-SPI tree helper", "it only looks", answer=NO)
+	assert "You said no" in said, said
+	worked, said = session.ask("native_look", words, "AT-SPI tree helper", "it only looks", answer=YES, timeout=120)
+	assert worked and "Quarterly notebook" in said and "Save the note" in said, said
+	worked, said = session.tool("native_info", "which native helpers do you have")
+	assert worked, said
+
+
+def test_aFinger(session, tmp_path):  # noqa: F811
+	def notebook():
+		return json.loads((tmp_path / "notebook.json").read_text(encoding="utf-8"))
+	_open(session)
+	worked, said = session.does("touch_gesture", "tap the Save the note button with one finger", first=("list_items",))
+	assert worked, said
+	_until(lambda: notebook()["saved"] == 1, f"The finger did not reach the button: {notebook()}", session)
+	# Several fingers are the wheel's work here, and that is said.
+	worked, said = session.does("touch_gesture", "swipe up with two fingers")
+	assert worked and "wheel" in said, said
+	worked, said = session.does("pen_stroke", "press firmly on the Save the note button for one second", first=("list_items",))
+	assert worked and "no pressure" in said, said
+	assert notebook()["saved"] == 2
+
+
+def test_cleaning(session, tmp_path):  # noqa: F811
+	picture = tmp_path / "cache" / "thumbnails" / "normal" / "old.png"
+	picture.parent.mkdir(parents=True)
+	picture.write_bytes(b"x" * 4000)
+	worked, said = session.tool("clean_disk", "delete the old thumbnails")
+	assert worked and "Nothing was deleted" in said and picture.exists(), said
+	# A file that was just made is not old; what counts as old is set to now for this test.
+	session.run("from globalPlugins.visionClaw.claw import diskspace\ndiskspace.DAYS = 0")
+	worked, said = session.ask("clean_disk", "delete the old thumbnails", "pictures of files", answer=NO)
+	assert "You said no" in said and picture.exists(), said
+	worked, said = session.ask("clean_disk", "delete the old thumbnails", "pictures of files", answer=YES)
+	assert worked and not picture.exists() and picture.parent.exists(), said
+
+
+def test_theTray(session, tmp_path):  # noqa: F811
+	"""What is in the system tray, the open windows, the notifications, the menu; and a click on an icon of the tray."""
+	worked, said = session.tool("read_place", "what is in the system tray")
+	assert not worked and "Sona Manager" in said, said
+	clicks = tmp_path / "clicks.txt"
+	tray = subprocess.Popen([sys.executable, str(HERE / "tray.py"), str(clicks)], stdout=subprocess.PIPE, text=True)
+	try:
+		assert tray.stdout.readline().strip() == "ready"
+		worked, said = session.tool("read_place", "what is in the system tray")
+		assert worked and "has 1 icon" in said and "Zoom Workplace" in said and "Super+B" in said, said
+		worked, said = session.does("click_item", "click Zoom Workplace in the system tray", first=("list_items",))
+		assert worked and clicks.read_text(encoding="utf-8").split() == ["Activate"], said
+		worked, said = session.tool("read_place", "read my notifications")
+		assert worked and "2 items" in said and said.index("Mail: New mail. From Ann") < said.index("Clock: Tea is ready"), said
+		worked, said = session.tool("read_place", "what is on the taskbar")
+		assert worked and "Fixture window" in said, said
+		worked, said = session.tool("read_place", "what is in quick settings")
+		assert worked and "Network" in said, said
+		_open(session)
+		worked, said = session.does("click_item", "click the Fixture window on the taskbar", first=("list_items",))
+		assert worked, said
+		_until(lambda: "Fixture window" in desktopSession.activeTopLevelNames(), "The window did not come to the front", session)
+	finally:
+		tray.kill()
+		tray.wait()
+
+
+def test_backToTheChat(session):  # noqa: F811
+	"""After a search in the user's browser the chat comes to the front again, with the focus in its message box."""
+	session.run("onMain(visionClaw().showChat)")
+	name = session.run("""
+		import time
+		import wx
+		found = lambda: next((one.GetTitle() for one in wx.GetTopLevelWindows() if type(one).__name__ == "ChatDialog" and one.IsShown()), "")
+		end = time.monotonic() + 10
+		while not onMain(found) and time.monotonic() < end:
+			time.sleep(0.1)
+		result = onMain(found)
+	""")
+	assert name
+	desktopSession.activate("Fixture window")
+	back = session.run("""
+		import wx
+		from globalPlugins.visionClaw import chatweb
+		dialog = next(one for one in wx.GetTopLevelWindows() if type(one).__name__ == "ChatDialog")
+		result = [chatweb.NvdaBrowser(dialog).back(), onMain(lambda: wx.Window.FindFocus() is dialog.message)]
+	""")
+	assert back == [True, True] and name in desktopSession.activeTopLevelNames(), (back, name, desktopSession.activeTopLevelNames())

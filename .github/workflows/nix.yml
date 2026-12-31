@@ -178,6 +178,8 @@ jobs:
           - tests: test_visionclaw.py -k "loadsAndEnds or keysAndWindows or windowsHaveNames or settings"
           - tests: test_visionclaw.py -k toolsThatLook
           - tests: test_visionclaw_actions.py
+          - tests: test_visionclaw_tools.py
+          - tests: test_visionclaw_portable.py
           # The window of Goose Desktop, as it was read from the real one.
           - tests: test_visionclaw_goosewindow.py
           # A paper in LibreOffice Writer, in the place of Microsoft Word.
@@ -217,7 +219,7 @@ jobs:
       - name: Make Linda ready
         run: |
           cd linda
-          cp ../visionclaw/linux/tests/{visionclawRig,notebook,paper}.py ../visionclaw/linux/tests/test_visionclaw*.py ../visionclaw/tests/goosewindow.json tests/linux/
+          cp ../visionclaw/linux/tests/{visionclawRig,notebook,paper,tray}.py ../visionclaw/linux/tests/test_visionclaw*.py ../visionclaw/tests/goosewindow.json tests/linux/
           cp -r ../visionclaw/linux/tests/goosepage tests/linux/
           nix develop . -c bash -c 'meson setup build -Dcldr_data="$LINDA_NVDA_CLDR_DIR" -Dlouis_tables="$LINDA_LOUIS_TABLES_DIR" -Despeak_library="$LINDA_ESPEAK_LIB" -Despeak_data="$LINDA_ESPEAK_DATA_DIR" -Dicu_lib_dir="$LINDA_ICU_LIB_DIR" -Dmathcat_library="$LINDA_MATHCAT_LIB" -Dmathcat_data="$LINDA_MATHCAT_DIR" -Dopenevv_driver="$LINDA_OPENEVV_DRIVER_DIR" -Drig_tests=enabled && meson compile -C build'
       - name: Goose, of the same packages

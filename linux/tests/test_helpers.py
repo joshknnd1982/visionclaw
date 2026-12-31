@@ -171,7 +171,7 @@ class Built(unittest.TestCase):
 		self.assertIn("They did not pass the checks", written[1])
 		self.assertIn("a name the compiler does not know", written[2])
 		self.assertEqual([node["name"] for node in done.look.of("node")], ["Send", "Send later"])
-		self.assertNotIn("Windows", done.text + "".join(asked))
+		self.assertNotIn("Windows", host.words(done.text + "".join(asked)))
 		self.assertEqual(helpers.look(done.built, window).of("reported")[0]["reported"], 2)
 		self.assertFalse(os.path.exists(os.path.join(folder, nativebuild.BUILD)))
 		self.assertIn("was removed", helpers.remove(done.built))

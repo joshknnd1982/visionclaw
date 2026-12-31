@@ -28,8 +28,8 @@ _WORDS = "It checks sentences and keys word for word as they are on Windows; on 
 _GOOSE = (
 	"It begins with downloading VisionClaw's own Goose for Windows. On Linux Goose comes as a package: test_visionclaw_goose.py works with "
 	"the real one.")
-_TOOLS = "It is about winget and programs for Windows. On Linux tools come through Nix: test_layer.py and test_visionclaw_tools.py."
-_JANAS = "It has the Janas engine downloaded and unpacked for Windows. On Linux it comes in the package: test_visionclaw_tools.py asks the real one."
+_TOOLS = "It is about winget and programs for Windows. On Linux tools come through Nix: test_layer.py and test_nix.py."
+_JANAS = "It has the Janas engine downloaded and unpacked for Windows. On Linux it comes in the package: test_layer.py starts the real one."
 _OPEN = "A file that is open cannot be deleted on Windows; on Linux it can."
 _FONTS = "The pictures it looks at are drawn with Windows' own fonts."
 # Each was read before it was put here: what fails is what the test expects of Windows, not something VisionClaw should do on Linux.
@@ -47,8 +47,8 @@ WINDOWS_ONLY = {
 	"test_goosehints.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
 	"test_attached.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
 	"test_anytool.py": _TOOLS, "test_tools_window.py": _TOOLS, "test_gittool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
-	"test_native.py": "It is about the helpers, which are small Windows programs, and Microsoft's compiler.",
-	"test_proving.py": "The programs it tries play sounds and open windows with Windows' own modules.",
+	"test_native.py": "It is about the helpers as small Windows programs, and Microsoft's compiler. On Linux: test_helpers.py and test_visionclaw_tools.py.",
+	"test_proving.py": "The programs it tries play sounds and open windows with Windows' own modules. On Linux: test_programs.py.",
 	"test_trystart.py": "The programs it tries play sounds and open windows with Windows' own modules.",
 	"test_diskspace.py": "What fills a drive on Windows and may be cleaned there. On Linux: test_layer.py, roomReport.",
 	"test_engine_update.py": "It is about the engine that comes with the add-on for Windows and its updates. On Linux: test_layer.py.",
@@ -77,6 +77,9 @@ DIFFERENT = {
 		'check("update the engine" in offers.overview({}) and "get FFmpeg for video" in offers.overview({"ffmpeg": False}), "the overview names both")',
 		'check("update the engine" not in offers.overview({}) and "get FFmpeg" not in offers.overview({"ffmpeg": False}), "the overview names neither")',
 		"The engine and FFmpeg come with the package on Linux, so neither is offered as a download."),
+	"test_goosewindow.py": (
+		"	spec.loader.exec_module(made)\n", "	here, sys.platform = sys.platform, 'win32'\n	spec.loader.exec_module(made)\n	sys.platform = here\n",
+		"The keys and the speech are tried with stand-ins for NVDA's objects. With Linda's own: test_visionclaw_goosewindow.py."),
 	"test_bestfit.py": (
 		"from visionClaw.claw import bestfit, catalog, janas\n",
 		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n", _ON_WINDOWS),

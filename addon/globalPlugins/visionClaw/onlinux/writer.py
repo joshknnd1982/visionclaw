@@ -20,6 +20,7 @@ import select
 import subprocess
 import time
 
+from ..claw import debuglog
 from ..claw.tools import ToolError
 from . import deeplook
 
@@ -88,6 +89,8 @@ class Side:
 			self.close()
 			raise
 		self.why = "" if ready.get("ready") else str(ready.get("why") or "connection")
+		if ready.get("error"):
+			debuglog.log("document", f"LibreOffice's document was not reached with {self.office.python}: {str(ready['error'])[:300]}")
 		if self.why:
 			self.close()
 			if self.why == "python":
@@ -166,9 +169,25 @@ class Office:
 			raise ToolError(NOT_REACHED) from fault
 		if boxed or not os.access(os.path.join(self.program, "soffice"), os.X_OK):
 			raise ToolError(SHUT_OUT if boxed else NOT_REACHED)
-		self.python = pythonOf(self.program)
-		if not self.python:
+		self.python = _known.get(self.program) or next(filter(self._loads, pythonsOf(self.program)), "")
+		if self.python:
+			_known[self.program] = self.python
+		else:
 			raise ToolError(NO_PYTHON)
+
+	def _loads(self, python):
+		"""Whether this Python loads LibreOffice's interface."""
+		try:
+			done = subprocess.run([python, "-B", SIDE, "--selftest"], env=self.pythonSettings, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=START_SECONDS, cwd="/")
+		except (OSError, subprocess.SubprocessError) as fault:
+			done = None
+			said = str(fault)
+		else:
+			said = done.stderr.strip()[-300:]
+		if done is not None and done.returncode == 0 and "uno: ok" in done.stdout:
+			return True
+		debuglog.log("document", f"{python} does not load LibreOffice's interface: {said}")
+		return False
 
 	@property
 	def pythonSettings(self):
@@ -186,15 +205,20 @@ class Office:
 			raise OSError(f"soffice ended with {done.returncode}")
 
 
-def pythonOf(program):
-	"""The Python that can load LibreOffice's interface: its own, the one its pyuno.so was built with, or the system's."""
+# The Python that loaded LibreOffice's interface, by LibreOffice's folder.
+_known = {}
+
+
+def pythonsOf(program):
+	"""The Pythons that may load LibreOffice's interface: its own, the one its libraries were built with, the system's."""
 	tried = [os.path.join(program, name) for name in ("python", "python.bin")]
-	bridge = os.path.join(program, "pyuno.so")
-	libraries, folders = deeplook.dynamic(bridge)
-	if any(name.startswith("libpython") for name in libraries):
-		tried += [os.path.join(os.path.dirname(folder), "bin", "python3") for folder in folders if any(name.startswith("libpython") and os.path.exists(os.path.join(folder, name)) for name in libraries)]
+	for name in ("libpyuno.so", "pyuno.so", "libpythonloaderlo.so"):
+		libraries, folders = deeplook.dynamic(os.path.join(program, name))
+		for library in libraries:
+			if library.startswith("libpython"):
+				tried += [os.path.join(os.path.dirname(folder), "bin", "python3") for folder in folders if os.path.exists(os.path.join(folder, library))]
 	tried.append("/usr/bin/python3")
-	return next((path for path in tried if os.path.isfile(path) and os.access(path, os.X_OK)), "")
+	return [path for path in dict.fromkeys(tried) if os.path.isfile(path) and os.access(path, os.X_OK)]
 
 
 def _who(screen):

@@ -100,6 +100,10 @@ case $action in
 			say "The VisionClaw in $target was not installed by this command, so it is not removed. Remove it where it was installed: in Sona Manager, or in Linda's add-on store."
 			finish 1
 		fi
+		if [[ -d $target/data ]]; then
+			mkdir -p -- "$data/visionclaw"
+			mv -T -- "$target/data" "$data/visionclaw/from-the-add-on-$(date +%Y%m%d-%H%M%S)"
+		fi
 		rm -rf -- "$target"
 		rm -f -- "$root"
 		say "VisionClaw was taken out of Linda. It is gone when Linda starts the next time. Your models, settings and skills are still in $data/visionclaw."
@@ -131,6 +135,9 @@ printf '%s\n' "$store" >"$new/$mark"
 if [[ -n $kept ]]; then
 	mv -T -- "$target" "$kept"
 elif there; then
+	if [[ -d $target/data ]]; then
+		mv -T -- "$target/data" "$new/data"
+	fi
 	rm -rf -- "$target"
 fi
 mv -T -- "$new" "$target"

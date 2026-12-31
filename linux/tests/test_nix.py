@@ -10,6 +10,7 @@ an install into the user's own profile, the tool at work, and its removal; and a
 STORE_PATH is what package.nix built. It goes online, and installs into the profile of a home folder made for the test.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,9 @@ class Tools(unittest.TestCase):
 		sys.modules.setdefault("visionClaw.nvdatools", types.SimpleNamespace(UserSaidNo=type("UserSaidNo", (Exception,), {})))
 		sys.modules.setdefault("visionClaw.tooltools", types.SimpleNamespace(shelfFor=lambda plugin: anytool.shelf(plugin.tools)))
 		self.plugin.tools, self.plugin.board = self.tools, None
+		# The computers of GitHub have Node, Java, Go and more of their own, about which nothing would be asked.
+		self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
+		os.environ["PATH"] = os.path.dirname(shutil.which("nix"))
 		self.plugin.answers = [1]
 		with self.assertRaises(sys.modules["visionClaw.nvdatools"].UserSaidNo):
 			nixtools.bring(self.plugin, self.task, goose.PACKAGES[goose.GOOSE], "It writes programs for you.", job)

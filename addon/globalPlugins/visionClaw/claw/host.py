@@ -32,6 +32,8 @@ BIN = "trash" if LINUX else "Recycle Bin"
 # Written by the package VisionClaw was installed from (package.nix): {"programs": {name: path}, "python": [folders],
 # "package": what installed it}. Without it, programs are looked for on the PATH and where NixOS keeps them.
 PATHS_FILE = "linux-paths.json"
+# In the data folder inside an add-on: VisionClaw keeps its data there (a Linda folder to carry around, onlinux/carried.py).
+STAYS = "stays-here.txt"
 # For a program somewhere else, or a test: VISIONCLAW_LLAMA_SERVER names llama-server's file, and so on.
 ENVIRONMENT = "VISIONCLAW_"
 _ADDON_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -43,16 +45,38 @@ def flags(value):
 	return 0 if LINUX else value
 
 
+def _written(folder):
+	try:
+		with open(os.path.join(folder, PATHS_FILE), encoding="utf-8") as f:
+			found = json.load(f)
+	except (OSError, ValueError):
+		return {}
+	return found if isinstance(found, dict) else {}
+
+
+def _gone(found):
+	"""Whether not one of the programs the package named is there."""
+	programs = found.get("programs")
+	return bool(programs) and isinstance(programs, dict) and not any(_runs(path) for path in programs.values())
+
+
+def _packages():
+	"""Where VisionClaw's package puts the add-on on this computer: as its setup command keeps it, and where Nix installs."""
+	share = os.path.join("share", "linda", "addons", "visionClaw")
+	return (os.path.join(dataDir(), "nix-package", share), os.path.join(_usualData(), "nix-package", share), *(os.path.join(os.path.dirname(folder), share) for folder in _folders() if folder.endswith("/bin")))
+
+
 def paths(folder=None):
-	"""What the package wrote beside the add-on (PATHS_FILE), or {}. Read once."""
+	"""What the package wrote beside the add-on (PATHS_FILE), or {}. Read once. A copy carried here from another computer
+	names programs that are only there: the package on this computer says where they are here."""
 	folder = folder or _ADDON_DIR
 	if folder not in _paths:
-		try:
-			with open(os.path.join(folder, PATHS_FILE), encoding="utf-8") as f:
-				found = json.load(f)
-		except (OSError, ValueError):
-			found = {}
-		_paths[folder] = found if isinstance(found, dict) else {}
+		found = _written(folder)
+		if LINUX and _gone(found):
+			here = next((one for one in map(_written, _packages()) if one and not _gone(one)), None)
+			if here:
+				found = {**here, **({"looker": found["looker"]} if "looker" in found else {})}  # the helper came with the add-on
+		_paths[folder] = found
 	return _paths[folder]
 
 
@@ -68,7 +92,13 @@ NO_PLACE = r"(?<![\w\"'`\\/:.~$}<])"
 
 def dataDir():
 	"""VisionClaw's data on Linux: $XDG_DATA_HOME/visionclaw, by default ~/.local/share/visionclaw. Not in the add-on's
-	folder, as on Windows: that folder is replaced whole when the system is updated, and the models are many gigabytes."""
+	folder, as on Windows: that folder is replaced whole when the system is updated, and the models are many gigabytes.
+	In a Linda folder to carry around it is in there (STAYS)."""
+	carried = os.path.join(_ADDON_DIR, "data")
+	return carried if os.path.isfile(os.path.join(carried, STAYS)) else _usualData()
+
+
+def _usualData():
 	base = os.environ.get("XDG_DATA_HOME") or ""
 	# "All paths set in these environment variables must be absolute" (XDG Base Directory Specification).
 	if not os.path.isabs(base):
