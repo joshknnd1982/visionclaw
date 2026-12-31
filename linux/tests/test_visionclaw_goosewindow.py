@@ -20,7 +20,7 @@ import chromiumSession
 import pytest
 import webSession
 from test_visionclaw import _ended
-from visionclawRig import ADDON, HERE, Session, plain
+from visionclawRig import ADDON, HERE, Session
 
 # What VisionClaw knows of a window, the same lines for both sides. A mark that says what a thing is stays, what is told by a
 # place of its own (an id) does not.
@@ -180,6 +180,9 @@ def test_everyWindow(goose):
 def test_keysAndSpeech(goose):
 	session, desktop = goose.session, goose.desktop
 	goose.key("alt+0", "Alt+1 goes to the message box")
+	# The focus is in the message box already, where Goose puts it, and Linda says nothing of what does not change.
+	desktop.press("Tab")
+	time.sleep(1)
 	mark = len(goose.done)
 	goose.key("alt+1", "Message to Goose")
 	goose.did("focused dynamic-textarea", since=mark)
@@ -261,7 +264,7 @@ def test_browseMode(goose):
 	_browse(session, desktop)
 	desktop.press("Control+Home")
 	time.sleep(1)
-	heard = [goose.key("d", "") for _time in range(6)]
-	time.sleep(1)
-	assert any(plain("You message") in plain(one) for one in heard) or plain("Tell me something") in plain("".join(desktop.spokenSince(0))), heard
+	goose.key("d", "You message", "Tell me something")
+	goose.key("d", "Goose message", "A heading")
+	goose.key("shift+d", "You message")
 	_ended(session)

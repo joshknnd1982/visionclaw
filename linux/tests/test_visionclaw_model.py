@@ -20,7 +20,7 @@ def session(desktop, tmp_path):
 
 # The models here are the smallest there are, and they often take a plain question for a task, as they do on Windows with the
 # same code. What they make of these is printed and is no part of the test's result.
-QUESTIONS = (("how many legs does a spider have", "8"), ("what is the capital of France", "Paris"))
+QUESTIONS = (("how many legs does a spider have", "eight"), ("what is the capital of France", "Paris"))
 ENDED = "Request ended as"
 
 
@@ -82,12 +82,20 @@ def test_withAModel(session):
 			print(f"{words}: {'answered' if _ask(session, words, part) else 'not answered'}")
 			desktop.press("Escape")
 			time.sleep(1)
-		before = session.run("import config\nresult = config.conf['keyboard']['speakTypedWords']")
-		assert _ask(session, "turn on speak typed words", "typed words"), "the setting was not found"
+		# The setting has three numbers. The request names none of them, so VisionClaw asks before it takes the model's.
+		value = "import config\nresult = config.conf['keyboard']['speakTypedWords']"
+		before = session.run(value)
+		assert _ask(session, "turn on speak typed words", "Change keyboard speak typed words from 0 to", "Yes, do it"), "the setting was not found"
+		time.sleep(1)
+		assert session.run(value) == before == 0, "changed before the answer"
+		mark = desktop.mark()
+		desktop.press("Return")
 		deadline = time.monotonic() + 600
-		while session.run("import config\nresult = config.conf['keyboard']['speakTypedWords']") == before:
+		while session.run(value) == before:
 			assert time.monotonic() < deadline, session.log[-6000:]
 			time.sleep(1)
+		time.sleep(5)
+		print("=== after yes\n" + "\n".join(session.spoken(mark)), flush=True)
 		desktop.press("Escape")
 		time.sleep(1)
 		# The chat, where a question is a question.

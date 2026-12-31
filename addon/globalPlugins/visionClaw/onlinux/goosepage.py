@@ -14,15 +14,18 @@
 # Goose may stop answering while it works. One question that is not answered in time ends the whole look (Reader), so that
 # Linda goes on at once and is not held up again by each part of the window.
 
+import ctypes
 import heapq
 import time
 
 import api
+import NVDAHelper
 from gi.repository import Atspi, GLib
 from linuxPlatform.atspi import batch, handler
 from linuxPlatform.atspi.client import NodeGone
 from NVDAObjects.AtSpi.chromium import ChromiumObject
 from controlTypes import Role
+from virtualBuffers import VBufRemote_nodeHandle_t, VirtualBufferQuickNavItem
 from virtualBuffers.atspi import identifiers
 
 from ..claw import goosewindow as G
@@ -235,25 +238,35 @@ def partOf(document, where):
 _SECTION = [str(Role.SECTION.value)]
 
 
-def _more(document, nodeType, direction, pos):
-	"""The parts of the page that are of a kind for Goose's window only: the areas that only take a click, for the
-	buttons; the messages, for the landmarks."""
-	if nodeType == "button":
-		for item in document._iterNodesByAttribs({"role": _SECTION, "atspi::action_click": ["1"]}, direction, pos, nodeType):
-			node = partOf(document, item.vbufFieldIdentifier)
-			if node is not None and G.clickRole(node.klass):
-				yield item
-	else:
-		root = AtspiNode(document.rootNVDAObject.node.key, Reader(LOOK_SECONDS))
-		messages = {(identifiers.docHandle(bus), identifiers.id(path)) for bus, path in (message.id for message in G.Look(root).messages)}
-		if messages:
-			for item in document._iterNodesByAttribs({"role": _SECTION, "tag": ["div"]}, direction, pos, nodeType):
-				if item.vbufFieldIdentifier in messages:
-					yield item
+def _areas(document, nodeType, direction, pos):
+	"""The areas of Goose's window that only take a click, which are buttons here."""
+	for item in document._iterNodesByAttribs({"role": _SECTION, "atspi::action_click": ["1"]}, direction, pos, nodeType):
+		node = partOf(document, item.vbufFieldIdentifier)
+		if node is not None and G.clickRole(node.klass):
+			yield item
+
+
+def _messages(document, nodeType, direction, pos):
+	"""The messages of the conversation, which are landmarks here. Each is asked for by itself: a search in Linda's copy of the
+	page gives one thing for each place, the outermost, and the first message begins where the box around all of them does."""
+	lib, handle = NVDAHelper.localLib, document.VBufHandle
+	here = pos._startOffset if pos else None
+	items = []
+	for message in G.Look(AtspiNode(document.rootNVDAObject.node.key, Reader(LOOK_SECONDS))).messages:
+		bus, path = message.id
+		node, start, end = VBufRemote_nodeHandle_t(), ctypes.c_int(), ctypes.c_int()
+		lib.VBuf_getControlFieldNodeWithIdentifier(handle, identifiers.docHandle(bus), identifiers.id(path), ctypes.byref(node))
+		if not node:
+			continue
+		lib.VBuf_getFieldNodeOffsets(handle, node, ctypes.byref(start), ctypes.byref(end))
+		if here is None or (start.value > here if direction == "next" else start.value < here if direction == "previous" else start.value <= here < end.value):
+			items.append(VirtualBufferQuickNavItem(nodeType, document, node, start.value, end.value))
+	return items if direction == "next" else items[::-1]
 
 
 def ofKind(document, found, nodeType, direction, pos):
 	"""What browse mode finds of a kind, `found` by Linda, with the parts of Goose's window that are of it too, in order."""
-	if nodeType not in ("button", "landmark"):
+	more = {"button": _areas, "landmark": _messages}.get(nodeType)
+	if more is None:
 		return found
-	return heapq.merge(found, _more(document, nodeType, direction, pos), key=lambda item: item.textInfo._startOffset, reverse=direction != "next")
+	return heapq.merge(found, more(document, nodeType, direction, pos), key=lambda item: item.textInfo._startOffset, reverse=direction != "next")

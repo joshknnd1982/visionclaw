@@ -31,7 +31,7 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
-from visionClaw.claw import computer, engines, errors, gamepad, goose, host, janas, namedpath, planner, tools  # noqa: E402
+from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, planner, tools  # noqa: E402
 from visionClaw.onlinux import appnames, child, commands, facts, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
@@ -187,6 +187,37 @@ class Programs(unittest.TestCase):
 				(("electron", "/nix/store/x/share/claude-desktop/resources/app.asar", "/home/me/goose-desktop"), False), (("electron",), False), (("electron", "--version"), False)):
 			self.assertEqual([space["isGoose"](mark.join(parts).encode() + b"\0") for mark in ("\0", " ")], [goose, goose], parts)
 		self.assertRaises(LookupError, space["getAppNameFromHost"], os.getpid())
+
+	def test_theAttachButtonOfSonasGoose(self):
+		"""Goose on Sona Linux names the button for attaching a file itself; the microphone beside it is not taken for that one."""
+		class Thing(goosewindow.Node):
+			def __init__(self, data, up=None):
+				super().__init__()
+				self.data, self.up = data, up
+
+			def _fact(self, which):
+				return id(self.data) if which == "id" else self.data[("role", "name", "value", "states", "attributes").index(which)]
+
+			def _kids(self):
+				return [Thing(child, self) for child in self.data[5]]
+
+			def _up(self):
+				return self.up
+		with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "goosewindow.json"), encoding="utf-8") as f:
+			windows = json.load(f)
+		bar = "class:flex flex-row items-center gap-2 px-3 py-2 relative"
+		for window, before in (("home", []), ("answer", ["Diagnostics"])):
+			root = Thing(windows[window])
+			row = next(part for part in goosewindow._walk(root, 5000) if bar in part.data[4]).data[5]
+			attach = [one for one in row if one[0] == goosewindow.BUTTON and not one[1]][-1]
+			row.insert(row.index(attach) + 1, [goosewindow.BUTTON, "", "", 0, "tag:button;class:transition-colors;", []])
+
+			def names():
+				toolbar = next(part for part in goosewindow._walk(Thing(windows[window]), 5000) if bar in part.data[4])
+				return [goosewindow.nameOf(part)[0] for part in toolbar.children if part.role == goosewindow.BUTTON and not part.name]
+			self.assertEqual(names(), [*before, "Attach a file", "Dictate"])
+			attach[1] = "Joindre un fichier"
+			self.assertEqual(names(), [*before, "Dictate"])
 
 
 class Words(unittest.TestCase):

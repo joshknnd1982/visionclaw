@@ -334,6 +334,12 @@ def _buttonName(node):
 		# The context window is a button only in a chat that has begun, and so is Diagnostics (ChatInput.tsx).
 		begun = any(other.role == BUTTON and other.klass.startswith("flex h-full cursor-pointer items-center rounded px-1") for other in parent.children)
 		names = (["Diagnostics"] if begun else []) + ["Attach a file", "Dictate"]
+		# The Goose of Sona Linux gives the button for attaching a file a name itself, in the user's language. It stands after the
+		# extensions' menu, and after Diagnostics where that is there.
+		menus = [number for number, other in enumerate(parent.children) if other.role == MENUBUTTON]
+		icons = [other for other in parent.children[menus[-1] + 1:] if other.role == BUTTON and other.name != "Stop"] if menus else []
+		if len(icons) > begun and icons[begun].name:
+			names.remove("Attach a file")
 		return names[at] if at is not None and at < len(names) else ""
 	if after and after[0].role == RADIO:
 		title = titleOf(after[0])
