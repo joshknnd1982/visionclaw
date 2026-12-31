@@ -26,35 +26,67 @@ downloads the models, Linda+Alt+X stops, and so on. Linda's settings have a cate
 
 ## What is different
 
-- The engine is llama.cpp's server from the system's packages, built with Vulkan. VisionClaw does not download or update it.
+VisionClaw does the same things as on Windows, with the same questions before it changes something. Some of them it does by another way:
+
+**The screen reader and the desktop**
+
+- You can say Linda or NVDA when you ask about the screen reader's settings, voices, keys and add-ons.
+- Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
+- "What is in the system tray", "what is on the taskbar" and "read my notifications" are answered from the desktop: the tray and the
+  notification list are those of Sona Linux, and the taskbar is the list of open windows.
+- Windows of other programs can be listed, brought to the front, minimized and closed in an X11 session, which is what Sona starts. In a
+  Wayland session no program may do that, and VisionClaw says so.
+- Touch gestures with one finger and pen strokes are done with the mouse. Swiping with several fingers turns the wheel.
+- A game controller works the pointer as on Windows.
+- Text in pictures is read by Tesseract, and spelling is checked by Hunspell, with American and British English.
+
+**Models, engine and data**
+
+- The engine is llama.cpp's server from the system's packages, built with Vulkan. The second engine, Janas, is in the package too. A
+  newer engine, FFmpeg or VisionClaw comes with a newer package; VisionClaw looks for a newer version of itself and tells you.
 - Models, skills, memories and logs are in ~/.local/share/visionclaw (or in $XDG_DATA_HOME/visionclaw). Linda's add-on folder can be
   deleted without losing them. The models are the same files as on Windows, are asked about before they are downloaded, and are
   checked with SHA-256.
-- Programs come from the system. VisionClaw installs none itself: it says which one is missing and where to get it, which in
-  Sona is Sona Manager, All Software.
-- Opening things goes through the applications menu, the trash and your folders as the desktop knows them.
-- The windows of other programs can be listed, brought to the front, minimized and closed in an X11 session, which is what Sona
-  starts. In a Wayland session no program may do that, and VisionClaw says so.
-- Commands you ask for run in bash. VisionClaw reads you a command word for word and asks before it runs, but cannot explain it as it
-  explains PowerShell on Windows.
-- Goose works with bash too, and VisionClaw asks about every command Goose wants to run. If you let Goose run by itself in the
-  settings, VisionClaw still asks about commands that look as if they delete for good, install, go online, press keys or reach
-  outside your project folder. It looks for words, so it cannot catch every command.
-- Checking spelling uses Hunspell, with American and British English.
-- You can say Linda or NVDA when you ask about the screen reader's settings.
+- A portable copy is one file to install on another computer, or a Linda folder on a flash drive with your settings, your add-ons and
+  VisionClaw with everything. The file start-linda.sh in that folder starts Linda with it. The other computer needs Linda and
+  VisionClaw's package, because programs are not in the copy.
+
+**Commands and programs**
+
+- What VisionClaw does with a PowerShell script on Windows, it does with commands in bash. It reads you a command word for word and asks
+  before it runs, but cannot explain it as it explains PowerShell.
+- Command-line tools you ask for come through Nix, into your own profile, or from the project's releases on GitHub. Both only after a yes.
+  The same holds for the tools that take a program apart, for Git, for the languages your own programs are built with, and for Goose.
+- Goose works with bash, and VisionClaw asks about every command Goose wants to run. If you let Goose run by itself in the settings,
+  VisionClaw still asks about commands that look as if they delete for good, install, go online, press keys or reach outside your
+  project folder. It looks for words, so it cannot catch every command.
+- What VisionClaw adds to the window of Goose Desktop is there: the names, the quick navigation and the reading of answers.
+- A program Goose writes for you is finished when its file start.sh builds it and starts it. It gets an entry in the applications menu.
+  A program with a window is made with GTK, which Linda reads. For Windows it makes an .exe and an installer instead.
+- Android apps are built with Google's packages for Linux, which you are asked about, with their licence.
+
+**Documents**
+
+- Formatting a document and checking its layout are done in LibreOffice Writer, in the place of Microsoft Word. A LibreOffice that was
+  installed as a Flatpak or a Snap keeps other programs out, and VisionClaw says so.
+- PDF files are made pictures with Poppler, and Word, Excel and PowerPoint files are read as on Windows.
+
+**Looking**
+
+- Photos in Telegram are read from the files that Paper Plane keeps, or that you saved from Telegram Desktop, in the place of Unigram's.
+- The native helpers look through AT-SPI, the accessibility interface of Linux, in the place of UI Automation and MSAA.
 
 ## What is not there
 
 VisionClaw says so in words when you ask for one of these; it never tries something else in silence:
 
-- Jobs and scripts for Windows PowerShell.
-- The Janas engine and its best fit.
-- Native helpers, which are small Windows programs.
-- Working with a game controller, fingers on the screen for you, and pen strokes.
-- Changing or checking the formatting of a document inside Microsoft Word.
-- Taking a program apart.
-- Downloading command-line tools, FFmpeg, a voice for Windows' own speech, or a newer VisionClaw or engine.
-- What VisionClaw adds to the window of Goose Desktop. Linda reads that window as it reads any other of its kind.
+- Running or writing a script for Windows PowerShell for this computer.
+- Updating, going back to or removing the engine or FFmpeg, and installing a newer VisionClaw: they belong to the package.
+- Several fingers on the screen at once, and the pressure of a pen: Linux lets no ordinary program make up such a device.
+- Listing, moving or closing other programs' windows in a Wayland session.
+- The clipboard's history: neither Sona's desktop nor MATE keeps one.
+- Photos in the chats of WinZapp, a WhatsApp program for Windows only. A photo that is on the screen, as in WhatsApp in the browser, is
+  described like any other.
 
 ## For developers
 

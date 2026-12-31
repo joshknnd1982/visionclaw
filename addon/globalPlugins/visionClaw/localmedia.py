@@ -11,6 +11,7 @@ import glob
 import os
 import threading
 
+from .claw import host
 from .vclog import log
 
 # App name in NVDA: folders with the app's downloaded photos. Unigram keeps one folder per account.
@@ -18,6 +19,14 @@ _APP_FOLDERS = {
 	"telegram": [r"%LOCALAPPDATA%\Packages\*Unigram*\LocalState\*\photos"],
 	"unigram": [r"%LOCALAPPDATA%\Packages\*Unigram*\LocalState\*\photos"],
 }
+if host.LINUX:
+	# Paper Plane keeps one folder per account, as Unigram does: both are built on Telegram's TDLib (its source, src/model/client.rs
+	# and src/utils.rs, read on 2026-12-31). Telegram Desktop keeps its photos encrypted; what was saved from it is a plain file.
+	_PAPER_PLANE = ["~/.local/share/paper-plane/*/photos", "~/.var/app/app.drey.PaperPlane/data/paper-plane/*/photos"]
+	_TELEGRAM = ["~/Downloads/Telegram Desktop"]
+	_APP_FOLDERS = {
+		"paper-plane": _PAPER_PLANE, "app.drey.paperplane": _PAPER_PLANE,
+		"telegram-desktop": _TELEGRAM, "telegram": _TELEGRAM, "org.telegram.desktop": _TELEGRAM}
 # Width divided by height may differ this much, because the preview's edges are cut to the pixel.
 SHAPE_TOLERANCE = 0.04
 FINGERPRINT_SIDE = 16
@@ -39,7 +48,7 @@ _index = {}
 def folders(appName):
 	found = []
 	for pattern in _APP_FOLDERS.get((appName or "").lower(), ()):
-		found.extend(f for f in glob.glob(os.path.expandvars(pattern)) if os.path.isdir(f))
+		found.extend(f for f in glob.glob(os.path.expanduser(os.path.expandvars(pattern))) if os.path.isdir(f))
 	return found
 
 

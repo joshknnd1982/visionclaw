@@ -2,9 +2,9 @@
 # This file is licensed under the GNU General Public License, version 2 or later.
 # See LICENSE for the full terms.
 
-# VisionClaw on Linux - the tools that work only on Windows. Each stays among the tools, so that a request for it is
-# understood as before; asked for, it says in one or two sentences that this is not there on Linux and what there is in its
-# place, and nothing is tried (nvdatools.build puts gated() around every tool). Never a silent failure.
+# VisionClaw on Linux - the few tools whose work belongs to the package there: the engine and FFmpeg come with it and are
+# updated with it. Each stays among the tools, so that a request for it is understood as before; asked for, it says so in one
+# or two sentences, and nothing is tried (nvdatools.build puts gated() around every tool). Never a silent failure.
 
 import functools
 

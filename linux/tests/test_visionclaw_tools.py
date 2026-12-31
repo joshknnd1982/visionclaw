@@ -101,3 +101,26 @@ def test_backToTheChat(session):  # noqa: F811
 		result = [chatweb.NvdaBrowser(dialog).back(), onMain(lambda: wx.Window.FindFocus() is dialog.message)]
 	""")
 	assert back == [True, True] and name in desktopSession.activeTopLevelNames(), (back, name, desktopSession.activeTopLevelNames())
+
+
+def test_aVoiceOfItsOwn(session):  # noqa: F811
+	"""Linda's Speech settings open for VisionClaw's voice, in a configuration profile of its own, and the user's voice is back
+	when they are closed."""
+	mark = session.desktop.mark()
+	number = session.begin("""
+		from globalPlugins.visionClaw import ownvoice
+		result = [onMain(ownvoice.check), onMain(ownvoice.customise), onMain(ownvoice.profileName)]
+	""")
+	problem, said, name = session.result(number)
+	assert problem == "" and name and "Linda's Speech settings are open" in said, (problem, said, name)
+	session.heard("Speech", since=mark)
+	assert session.run("import config; result = config.conf.profiles[-1].name") == name
+	mark = session.desktop.mark()
+	session.desktop.press("Escape")
+	session.heard("VisionClaw's voice is set", since=mark)
+	assert session.run("import config; result = len(config.conf.profiles)") == 1
+	mark = session.desktop.mark()
+	session.run("from globalPlugins.visionClaw import ownvoice; onMain(ownvoice.say, 'This is VisionClaw speaking.')")
+	session.heard("This is VisionClaw speaking", since=mark)
+	worked, said = session.tool("controller_info", "is a game controller connected")
+	assert worked and "No game controller" in said and "Windows" not in said, said
