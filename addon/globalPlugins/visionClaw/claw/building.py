@@ -31,6 +31,9 @@ import shutil
 
 from . import accessible, goosehints, gooserun, host, languages, pyorder, trystart
 
+if host.LINUX:
+	from ..onlinux import finished as finished_
+
 DIST = "dist"
 # The folder of VisionClaw's work folder in which a build puts what nobody needs afterwards.
 WORK = "vc-build-"
@@ -213,8 +216,8 @@ def typing(folder, ident, program=None):
 
 def finished(folder, name, ident):
 	"""The finished file of a project that is as new as its source, or ""."""
-	path = os.path.join(folder, "build", "app.apk") if ident == languages.ANDROID else distOf(folder, name)
-	if ident == languages.JAVA or ident == languages.CSHARP and not os.path.isfile(path):
+	path = os.path.join(folder, "build", "app.apk") if ident == languages.ANDROID else os.path.join(folder, START) if host.LINUX else distOf(folder, name)
+	if not host.LINUX and (ident == languages.JAVA or ident == languages.CSHARP and not os.path.isfile(path)):
 		path = os.path.join(folder, DIST, fileName(name), fileName(name) + ".exe")
 	try:
 		return path if os.path.getmtime(path) >= newest(folder) else ""
@@ -288,6 +291,9 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 	"""The Plan that builds a project, or None where plain code knows no way (Goose is asked then). name: the project's; work: an empty
 	folder for what is only needed meanwhile; look(program): its path or None; tools: {"cl": the C++ compiler, "target": what its tools
 	build for, "gcc"/"clang", "csc", "oldcsc"}; target: the oldest Windows asked for; program: main()'s, for Python and Node.js."""
+	if host.LINUX and ident != languages.ANDROID:
+		# What builds and starts it is one script (linuxStart).
+		return Plan([Step(host.program("bash"), [START, "--build"], "building the program", at=folder)], os.path.join(folder, START)) if os.path.isfile(os.path.join(folder, START)) else None
 	out = distOf(folder, name)
 	stem = fileName(name)
 	if ident == languages.PYTHON and program is not None:
@@ -354,7 +360,9 @@ def plan(ident, name, folder, work, look, tools, target="", program=None):
 			Step(tool("jpackage"), ["--type", "app-image", "--name", called, "--input", jars, "--main-jar", stem + ".jar", "--main-class", started.main, "--dest", os.path.join(work, "image"),
 				"--java-options", accessible.JAVA_BRIDGE, *([] if started.kind == gooserun.WINDOW else ["--win-console"])], "making a Windows program with Java in it"),
 		], os.path.join(work, "image", called), folder=os.path.join(folder, DIST, stem))
-	if ident == languages.ANDROID and os.path.isfile(os.path.join(folder, "build.cmd")):
+	if ident == languages.ANDROID and os.path.isfile(os.path.join(folder, languages.ANDROID_BUILD)):
+		if host.LINUX:
+			return Plan([Step(host.program("bash"), [languages.ANDROID_BUILD], "building the app")], os.path.join(folder, "build", "app.apk"))
 		shell = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32", "cmd.exe")
 		return Plan([Step(shell, ["/d", "/c", "build.cmd"], "building the app")], os.path.join(folder, "build", "app.apk"))
 	return None
@@ -514,6 +522,7 @@ def onCommandLine(name):
 _ON_LINUX = {
 	languages.PYTHON: ("python3", "Python 3", 'exec python3 "{file}" "$@"'), languages.NODE: ("node", "Node.js", 'exec node "{file}" "$@"'),
 	languages.JAVA: ("javac", "Java's development kit, JDK", 'mkdir -p build && find src . -maxdepth 6 -name "*.java" -not -path "./build/*" | sort -u > build/sources.txt && javac -encoding UTF-8 -d build @build/sources.txt || exit 1\nexec java -cp build {file} "$@"'),
+	**({languages.CSHARP: ("dotnet", "Microsoft's .NET kit", 'dotnet build -c Release --nologo -v quiet || exit 1\nexec dotnet run -c Release --no-build -- "$@"')} if host.LINUX else {}),
 	languages.GO: ("go", "Go", 'go build -o build/program . || exit 1\nexec ./build/program "$@"'), languages.RUST: ("cargo", "Rust", 'cargo build --release || exit 1\nexec cargo run --release --quiet -- "$@"'),
 	languages.C: ("cc", "a C compiler, such as gcc", 'mkdir -p build && if [ -f Makefile ]; then make || exit 1; exec make run; fi\ncc -O2 -o build/program {files} || exit 1\nexec ./build/program "$@"'),
 	languages.CPP: ("c++", "a C++ compiler, such as g++", 'mkdir -p build && if [ -f Makefile ]; then make || exit 1; exec make run; fi\nc++ -O2 -std=c++17 -o build/program {files} || exit 1\nexec ./build/program "$@"')}
@@ -538,9 +547,11 @@ def linuxStart(folder, ident, name):
 		lines = lines.format(file=gooserun.programOf(starts[0], folder).main)
 	else:
 		lines = lines.replace("{files}", " ".join('"' + os.path.relpath(path, folder).replace(os.sep, "/") + '"' for path in _files(folder, ".c", ".cc", ".cpp", ".cxx")))
+	if host.LINUX:
+		lines = finished_.buildsToo(lines)
 	return (
 		"#!/bin/sh\n# Written by VisionClaw. It starts this program on Linux.\n"
-		'cd "$(dirname "$0")" || exit 1\n'
+		'cd "$(dirname "$0")" || exit 1\n' + (finished_.paths(host.languageFolders()) if host.LINUX else "") +
 		f'if ! command -v {needs} >/dev/null 2>&1; then\n	echo "This program needs {called}, and it is not on this computer. Install it with the software manager of your Linux, then start this again."\n'
 		'	printf "Press Enter to close. "; read -r _ignored\n	exit 1\nfi\n' + lines + "\n")
 
@@ -550,7 +561,7 @@ def onLinux(folder, there):
 	if host.LINUX:
 		return (
 			f"The program is in the folder {folder}. " + (f"The file {START} in it starts it. " if there else "")
-			+ f"To start it now, say: run my {os.path.basename(folder)} program. VisionClaw did not test it by itself: that works only on Windows.")
+			+ f"To start it now, say: run my {os.path.basename(folder)} program.")
 	return (
 		f"The program for Linux is ready in the folder {folder}. " + (
 			f"Copy the whole folder to the Linux computer and start the file {START} in it; it says in plain words what is still missing there. " if there else "Copy the whole folder to the Linux computer. ")
@@ -677,6 +688,8 @@ def setupOf(folder, name):
 
 
 def installed(path, target=""):
+	if host.LINUX:
+		return finished_.installed(path)
 	return (
 		f"The installer is {path}, {size(path)}. Whoever opens it is asked whether to install the program. It goes into C:\\Program Files, for everyone who uses that computer, so Windows may ask for permission; it is then in the Start menu "
 		"and in Windows' list of installed apps, where it is also removed. Because it is not signed, Windows may warn about an unknown publisher the first time.")

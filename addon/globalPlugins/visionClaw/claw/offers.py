@@ -23,7 +23,7 @@ import json
 import os
 import re
 
-from . import lookup, meaning, training
+from . import host, lookup, meaning, training
 
 GUIDES, TRAINING, OVERVIEW = "guides", "training", "overview"
 # Not a download: that VisionClaw can do a thing itself, through a command on this computer, where a question asked
@@ -106,13 +106,13 @@ def overview(have):
 		f"A speech model, so that you can speak your requests. {speechLine} Say: {ASK_VOICE}.",
 		"A model of 610 MB that finds answers in files attached to the chat, NVDA+Alt+Q, by their meaning. "
 		+ ("It is on this computer." if have.get("meaning") else f"Type it there: {meaning.ASK}."),
-		"Command-line tools such as grep, as Microsoft Coreutils for Windows. " + (
+		*(() if host.LINUX else ("Command-line tools such as grep, as Microsoft Coreutils for Windows. " + (
 			"They are on this computer." if have.get("tools")
 			else "They are not on this computer; VisionClaw's own tools search and count without them.")
-		+ f" Say: {ASK_TOOLS}.",
+		+ f" Say: {ASK_TOOLS}.",)),
 		f"Any other command-line tool that winget has, such as adb, yt-dlp or Pandoc. Say: {ASK_TOOL}, or install and its name.",
-		f"A newer engine for the models, tested before it is used, and FFmpeg for video. Say: {ASK_ENGINE}, or: {ASK_FFMPEG}.",
-		f"Goose, a free AI agent that writes programs for you with VisionClaw's own model; about 600 MB. Say: {ASK_GOOSE}.",
+		*(() if host.LINUX else (f"A newer engine for the models, tested before it is used, and FFmpeg for video. Say: {ASK_ENGINE}, or: {ASK_FFMPEG}.",)),
+		"Goose, a free AI agent that writes programs for you with VisionClaw's own model" + ("" if host.LINUX else "; about 600 MB") + f". Say: {ASK_GOOSE}.",
 		"To hear what is on this computer already, say: which developer guides do I have, or: which training material "
 		"do I have.",
 	))

@@ -32,7 +32,7 @@ package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
 from visionClaw import net, psrun  # noqa: E402
-from visionClaw.claw import anytool, gittool, host, revtools, task, toolpacks, tools  # noqa: E402
+from visionClaw.claw import anytool, gittool, goose, host, languages, revtools, task, toolpacks, tools  # noqa: E402
 from visionClaw.onlinux import archives, nixtools  # noqa: E402
 
 
@@ -125,7 +125,32 @@ class Tools(unittest.TestCase):
 		self.assertTrue(kit.remove(revtools.RIZIN)[0])
 		self.assertEqual(kit.find(revtools.RIZIN), "")
 
-	def test_5_fromGitHub(self):
+	def test_5_whatAJobNeeds(self):
+		"""What Goose, Git and a language are installed with: the same question, a no that ends the job, and all that a package needs beside it."""
+		sys.modules.setdefault("visionClaw.nvdatools", types.SimpleNamespace(UserSaidNo=type("UserSaidNo", (Exception,), {})))
+		sys.modules.setdefault("visionClaw.tooltools", types.SimpleNamespace(shelfFor=lambda plugin: anytool.shelf(plugin.tools)))
+		self.plugin.tools, self.plugin.board = self.tools, None
+		self.plugin.answers = [1]
+		with self.assertRaises(sys.modules["visionClaw.nvdatools"].UserSaidNo):
+			nixtools.bring(self.plugin, self.task, goose.PACKAGES[goose.GOOSE], "It writes programs for you.", job)
+		question = self.plugin.asked[-1][0]
+		print(question, flush=True)
+		self.assertIn("Install Goose, version ", question)
+		self.assertFalse(self.shelf.nix.elements())
+		for ident in (languages.NODE, languages.JAVA, languages.GO, languages.CSHARP, languages.RUST, languages.C):
+			self.plugin.answers = [1]
+			with self.assertRaises(sys.modules["visionClaw.nvdatools"].UserSaidNo):
+				nixtools.bring(self.plugin, self.task, languages.PACKAGES[ident], "", job)
+			print(self.plugin.asked[-1][0].splitlines()[0], flush=True)
+		self.plugin.answers = [0]
+		said = nixtools.bring(self.plugin, self.task, languages.PACKAGES[languages.GO], "", job)
+		print(said)
+		self.assertIn("go version", subprocess.run([host.program("go"), "version"], capture_output=True, text=True).stdout)
+		entry = self.shelf.oursOf("go")
+		self.assertTrue(self.shelf.remove(entry)[0])
+		self.assertFalse(self.shelf.nix.elements())
+
+	def test_6_fromGitHub(self):
 		"""A tool from the maker's releases page: the file for Linux, checked and unpacked, starts; one that needs another system's loader is not kept."""
 		def fetch(url, limit):
 			return net.fetchText(url, limit=limit, hosts=gittool.HOSTS)

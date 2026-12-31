@@ -23,6 +23,9 @@ from .claw.catalog import CODER, GEMMA, VISION, displayName
 from .claw.task import DETAIL, TALK, THINK
 from .claw.tools import ToolError
 
+if host.LINUX:
+	from .onlinux import pyenv
+
 FOLDER = "goose"
 # The folder for new projects, in the user's Documents.
 PROJECTS = "Projects"
@@ -55,10 +58,16 @@ def free():
 	return str(_conf("gooseAsk", "task")) == "free"
 
 
+def surroundings():
+	"""What Goose's commands find: on Linux the Python that has windows and the libraries VisionClaw installed is the first there."""
+	found = psrun.childEnvironment()
+	if host.LINUX:
+		found["PATH"] = os.pathsep.join([*pyenv.folders(), found.get("PATH", "")])
+	return found
+
+
 def tests():
 	"""Whether new and changed programs are tested before the user gets them."""
-	if host.LINUX:
-		return False  # the test works the program's window on a desktop of Windows that nobody sees (prover.py)
 	return bool(_conf("gooseTests", True))
 
 
@@ -223,7 +232,7 @@ class Bridge:
 			if not os.path.isfile(bash):
 				raise ToolError("Git Bash, which you chose as Goose's shell, is not on this computer. Choose PowerShell in VisionClaw's settings.")
 			chosen = bash
-		return goose.environment(psrun.childEnvironment(), goosehome.MODEL, chosen)
+		return goose.environment(surroundings(), goosehome.MODEL, chosen)
 
 	def checker(self, folder, cancel=None):
 		"""A command read by PowerShell's own parser, as it stands in the project folder, or None."""

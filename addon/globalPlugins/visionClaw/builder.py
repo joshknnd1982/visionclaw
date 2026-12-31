@@ -18,7 +18,7 @@ import tempfile
 import time
 
 from . import psrun
-from .claw import accessible, building, debuglog, gooserun, languages, libraries, proving, safewrite, trystart
+from .claw import accessible, building, debuglog, gooserun, host, languages, libraries, proving, safewrite, trystart
 from .claw.tools import ToolError
 
 SECONDS = 600
@@ -153,7 +153,8 @@ class Builder:
 					# The user's no (agree raises it): said once, and the task itself goes on without the .exe.
 					self.refused = True
 					raise
-			os.makedirs(os.path.join(folder, building.DIST), exist_ok=True)
+			if not host.LINUX:
+				os.makedirs(os.path.join(folder, building.DIST), exist_ok=True)
 			for path, text in plan.writes.items():
 				with open(path, "w", encoding="utf-8", newline="") as f:
 					f.write(text)
@@ -195,6 +196,8 @@ class Builder:
 
 	def _tried(self, python, folder, program, work, cancel, say):
 		"""A Python program with a window started for a few seconds where nobody sees it, from a copy (claw/trystart.py). Returns what it reported, or ""."""
+		if host.LINUX:
+			return self._seen(folder, program, cancel, say)
 		if not trystart.mayTry(folder, program):
 			return ""
 		target, launcher = os.path.join(work, "try"), os.path.join(work, "vc_try.py")
@@ -208,6 +211,20 @@ class Builder:
 		fault = trystart.wrong(done.err, done.exit, target)
 		debuglog.log("build", f"Started unseen: it ended with {done.exit} {done.ended or ''}. {fault}")
 		return fault
+
+	def _seen(self, folder, program, cancel, say):
+		"""The same on Linux, by the driver that tests programs there (prover.py)."""
+		if program is None or program.kind != gooserun.WINDOW:
+			return ""
+		from .prover import NotTried, Prover
+		say("VisionClaw starts the program for a moment, where nobody sees it.")
+		try:
+			with Prover(self.tongues.look, self._work, self._framework) as made:
+				fault = made.stage(folder, languages.PYTHON, os.path.basename(folder)).comes(cancel)
+		except NotTried as e:
+			debuglog.log("build", f"The program was not started for a trial: {e}.")
+			return ""
+		return trystart.STARTED + f"it stopped with this error:\n{fault}" if fault else ""
 
 	def _kept(self, plan, project, folder, started):
 		"""What a build made, put where the finished program belongs and looked at again."""
@@ -278,6 +295,15 @@ class Builder:
 
 	def installer(self, name, folder, program, whole="", target="", cancel=None, say=lambda text: None):
 		"""An installer around a finished program. whole: the folder that belongs to it. Returns (the installer or "", why not)."""
+		if host.LINUX:
+			from .onlinux import finished
+			ident = (languages.ofFiles(gooserun.sourcesOf(folder)) or [""])[0]
+			started = building.main(folder, name) if ident in (languages.PYTHON, languages.NODE) else None
+			window = started.kind == gooserun.WINDOW if started is not None else any(gooserun.programOf(path, folder).kind == gooserun.WINDOW for path in gooserun.sourcesOf(folder))
+			path = os.path.join(folder, finished.INSTALL)
+			with safewrite.atomic(path, encoding="utf-8", newline="\n") as f:
+				f.write(finished.installScript(name, building.fileName(name), building.START, window))
+			return path, ""
 		csc = (self._framework("v3.5") if target else "") or self._framework("v4.0.30319")
 		if not csc:
 			return "", "Windows' own C# compiler, which makes the installer, is not on this computer"

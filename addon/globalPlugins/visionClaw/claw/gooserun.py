@@ -15,7 +15,10 @@ import os
 import re
 import sys
 
-from . import goose
+from . import goose, host
+
+if host.LINUX:
+	from ..onlinux import finished as finished_
 
 # How a program is worked.
 SAYS, TYPED, WINDOW, PAGE, SCRIPT, NODE = "says", "typed", "window", "page", "script", "node"
@@ -34,7 +37,7 @@ OFFERED = 6
 _TEST = re.compile(r"^(?:test_.*|.*_tests?|.*\.test|.*\.spec|conftest|setup|__init__)$", re.IGNORECASE)
 _MAIN = re.compile(r"^(?:main|__main__|app|run|start|game|program|index)$", re.IGNORECASE)
 _TYPED = frozenset(("msvcrt", "curses", "getpass", "readline", "cmd", "prompt_toolkit", "keyboard", "pynput"))
-_WINDOWS = frozenset(("tkinter", "wx", "pygame", "PyQt5", "PyQt6", "PySide2", "PySide6", "turtle", "pyglet", "arcade", "kivy", "customtkinter"))
+_WINDOWS = frozenset(("tkinter", "wx", "pygame", "PyQt5", "PyQt6", "PySide2", "PySide6", "turtle", "pyglet", "arcade", "kivy", "customtkinter") + (("gi",) if host.LINUX else ()))
 # Runs a program in a window of its own and keeps that window until Enter, so that its last words can be read. A fixed text:
 # the program's file is an argument, never part of it.
 STARTER = (
@@ -147,6 +150,9 @@ def programOf(path, folder):
 		# With VisionClaw's window around it (claw/building.py) it writes its words into a pipe where it is started with one, and waits for typing in that window.
 		around, typed = _wrapped(path), _WAITS.search(_sources(folder)) is not None
 		return Program(path, name, WINDOW if (typed if around else windowed(path)) else TYPED if typed else SAYS, starts=True)
+	if host.LINUX and finished_.isBuilt(path):
+		text = _sources(folder)
+		return Program(path, name, WINDOW if finished_.shows(text) else TYPED if _WAITS.search(text) else SAYS, starts=True)
 	if ending == ".java":
 		text = _text(path)
 		package = re.search(r"^\s*package\s+([\w.]+)\s*;", text, re.MULTILINE)
@@ -212,6 +218,11 @@ def windowed(path):
 		return False
 
 
+def isBuilt(path):
+	"""Whether a file is a built program: an .exe, and on Linux also the script VisionClaw wrote to start one (building.linuxStart), and what a compiler made."""
+	return path.lower().endswith(".exe") or host.LINUX and finished_.isBuilt(path)
+
+
 def _walk(folder, endings, deep=6):
 	for at, folders, names in os.walk(folder):
 		folders[:] = sorted(name for name in folders if name not in _NOT_BUILT) if os.path.relpath(at, folder).count(os.sep) < deep else []
@@ -245,6 +256,9 @@ def _finished(path, folder):
 
 def built(folder):
 	"""The programs of a project that were built: of each name the newest .exe, and Java's classes with a start of their own."""
+	if host.LINUX:
+		found = finished_.built(folder) if next(_walk(folder, SOURCES), None) else ""
+		return [programOf(found, folder)] if found else []
 	newest = {}
 	for path in _walk(folder, (".exe",)):
 		stem = os.path.basename(path).lower()
@@ -396,7 +410,7 @@ def question(program, project, folder, given=""):
 	"""What is asked before a program runs. project: "" for a file in no project. given: the options the user typed for it."""
 	reason = ""
 	if program.kind != PAGE:
-		reason = goose.reaches(_sources(folder) if program.path.lower().endswith(".exe") else _text(program.path), folder)
+		reason = goose.reaches(_sources(folder) if isBuilt(program.path) else _text(program.path), folder)
 	first = (
 		f"Open {program.name}, the web page of your project {project}?" if program.kind == PAGE else f"Run {program.name}, the program of your project {project}?") if project else (
 		f"{'Open' if program.kind == PAGE else 'Run'} {program.name}, the file you named, in {folder}?")

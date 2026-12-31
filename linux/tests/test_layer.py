@@ -290,7 +290,7 @@ class Things(unittest.TestCase):
 			os.utime(os.path.join(cache, name), (old, old))
 		os.utime(kept, (old, old))
 		with open(paths["open.png"], "rb"):
-			found = room.leftovers(room.places(), os.environ["HOME"])
+			found = room.leftovers(room.places(), BASE)
 		listed = [path for group in found for path, _size in group.items]
 		self.assertIn(paths["old.png"], listed)
 		for path in (paths["new.png"], paths["open.png"], kept, os.path.join(cache, "link.png"), os.path.join(cache, "pipe")):
@@ -314,7 +314,8 @@ class Things(unittest.TestCase):
 		self.assertEqual(now.buttons, {gamepad.A, gamepad.Y, gamepad.UP})
 		self.assertEqual((round(now.lx), round(now.ly), round(now.lt), round(now.rt)), (1, -1, 0, 1))
 		self.assertEqual(moves((0, 1, 0), (0, 1, 3), (0, 2, 7), (0, 2, 0)).buttons, frozenset())
-		self.assertIsNone(joystick.find(), "there is no controller on this computer")
+		self.assertTrue(pad.controller)
+		self.assertIsNone(joystick.find(), "there is no controller on this computer, only what the kernel calls one")
 
 	def test_spelling(self):
 		self.assertEqual(speller.realWords(["house", "hause", "colour", "color"]), {"house": True, "hause": False, "colour": True, "color": True})

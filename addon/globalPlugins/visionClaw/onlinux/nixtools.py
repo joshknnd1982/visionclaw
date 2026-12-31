@@ -29,16 +29,19 @@ NO_NIX = "Nix, the package manager of NixOS, is not on this computer, and it is 
 # What the packages are called there: by the name winget has for the same tool, and by the command where the package is called otherwise.
 _BY_SOURCE = {
 	"Google.PlatformTools": "android-tools", "Genymobile.scrcpy": "scrcpy", "yt-dlp.yt-dlp": "yt-dlp", "eSpeak-NG.eSpeak-NG": "espeak-ng", "MediaArea.MediaInfo": "mediainfo",
+	"OpenJS.NodeJS.LTS": "nodejs", "Microsoft.OpenJDK.21": "jdk21", "GoLang.Go": "go", "Microsoft.DotNet.SDK.10": "dotnet-sdk_10", "Rustlang.Rustup": "cargo", "MartinStorsjo.LLVM-MinGW.UCRT": "clang",
 	"JohnMacFarlane.Pandoc": "pandoc", "UB-Mannheim.TesseractOCR": "tesseract", "QPDF.QPDF": "qpdf", "OliverBetz.ExifTool": "exiftool", "7zip.7zip": "p7zip",
 	"BurntSushi.ripgrep.MSVC": "ripgrep", "jqlang.jq": "jq", "SQLite.SQLite": "sqlite", "Rclone.Rclone": "rclone", "Git.Git": "git", "GitHub.cli": "gh",
 }
 _BY_COMMAND = {
 	"grep": "gnugrep", "sed": "gnused", "awk": "gawk", "gawk": "gawk", "tar": "gnutar", "find": "findutils", "xargs": "findutils", "make": "gnumake", "patch": "gnupatch", "dig": "dnsutils",
 	"nslookup": "dnsutils", "convert": "imagemagick", "magick": "imagemagick", "ssh": "openssh", "scp": "openssh", "ps": "procps", "top": "procps", "node": "nodejs", "npm": "nodejs",
-	"npx": "nodejs", "java": "jdk", "javac": "jdk", "dotnet": "dotnet-sdk", "clang": "clang", "clang++": "clang", "cargo": "rustup", "rustc": "rustup", "python": "python3", "ffprobe": "ffmpeg",
+	"npx": "nodejs", "java": "jdk", "javac": "jdk", "dotnet": "dotnet-sdk", "clang++": "clang", "rustc": "cargo", "goose": "goose-cli", "python": "python3", "ffprobe": "ffmpeg",
 	"7z": "p7zip", "rg": "ripgrep", "sqlite3": "sqlite", "adb": "android-tools", "fastboot": "android-tools", "http": "httpie", "pdftotext": "poppler-utils", "pdftoppm": "poppler-utils",
 	"whois": "whois", "traceroute": "traceroute", "netstat": "nettools", "ifconfig": "nettools", "ip": "iproute2", "fd": "fd", "bat": "bat", "lame": "lame", "sox": "sox",
 }
+# What has to come with a package for it to be of use: a program in Rust is finished by a C compiler.
+_WITH = {"cargo": (("rustc", "rustc"), ("clang", "cc"))}
 _COREUTILS = frozenset(toolpacks.COMMANDS)
 _LINE = re.compile(r"\bcli\b|\bcommand[- ]line\b|\bterminal\b|\bconsole\b|\btools?\b|\butilit(?:y|ies)\b|\bconverter\b|\bcompiler\b|\binterpreter\b|\bdownloader\b|\bprocessor\b", re.IGNORECASE)
 
@@ -111,6 +114,7 @@ class Nix:
 		if not _ATTR.match(attr or ""):
 			return None
 		ref = f"{self.locked(cancel)}#{attr}"
+		more = [name for name, command in _WITH.get(attr, ()) if not host.program(command)]
 		try:
 			said = self._json(["eval", "--json", ref, "--apply", _FACTS], cancel)
 		except NixError as e:
@@ -121,11 +125,11 @@ class Nix:
 			return None
 		found = {
 			"id": attr, "name": said["name"], "version": str(said["version"]), "publisher": "", "licence": str(said.get("licence") or ""), "homepage": str(said.get("homepage") or ""),
-			"about": str(said.get("about") or ""), "type": "nix", "url": "", "sha256": "", "brings": [], "ref": ref, "main": str(said.get("main") or ""),
+			"about": str(said.get("about") or ""), "type": "nix", "url": "", "sha256": "", "brings": more, "refs": [ref] + [f"{self.locked()}#{name}" for name in more], "main": str(said.get("main") or ""),
 			"unfree": bool(said.get("unfree")), "broken": bool(said.get("broken")), "insecure": bool(said.get("insecure")), "download": 0.0, "unpacked": 0.0, "built": 0}
 		found["line"] = _LINE.search(found["about"]) is not None
 		if not (found["unfree"] or found["broken"] or found["insecure"]):
-			done = self.ask(["build", "--dry-run", "--no-link", ref], cancel)
+			done = self.ask(["build", "--dry-run", "--no-link", *found["refs"]], cancel)
 			if getattr(done, "exit", 1) != 0:
 				raise NixError(_last(done) or "Nix could not say what it would download.")
 			found.update(readDry(done.err))
@@ -143,21 +147,24 @@ class Nix:
 		found = self._json(["profile", "list", "--json"], cancel).get("elements")
 		return found if isinstance(found, dict) else {str(number): one for number, one in enumerate(found or ())}
 
-	def add(self, ref, cancel=None):
-		"""Install a package. (its name in the profile, the folders it is in). Raises NixError."""
+	def add(self, refs, cancel=None):
+		"""Install packages. (their names in the profile, the folders they are in). Raises NixError."""
 		before = self.elements(cancel)
-		done = self.ask(["profile", "add", ref], cancel, INSTALL_SECONDS)
+		done = self.ask(["profile", "add", *refs], cancel, INSTALL_SECONDS)
 		if getattr(done, "exit", 1) != 0 and re.search(r"'?add'? is not a recognised command|unrecognised", str(done.err)):
-			done = self.ask(["profile", "install", ref], cancel, INSTALL_SECONDS)  # its name until Nix 2.31
+			done = self.ask(["profile", "install", *refs], cancel, INSTALL_SECONDS)  # its name until Nix 2.31
 		if getattr(done, "ended", "") or getattr(done, "exit", 1) != 0:
 			raise NixError({"stopped": "You stopped it.", "timeout": "It did not finish in time and was ended."}.get(getattr(done, "ended", ""), "") or _last(done) or "Nix did not say why.")
 		after = self.elements()
-		name = next((one for one in after if one not in before), "")
-		return name, list((after.get(name) or {}).get("storePaths") or ())
+		names = [one for one in after if one not in before]
+		return names, [path for name in names for path in after[name].get("storePaths") or ()]
 
-	def remove(self, name, cancel=None):
-		done = self.ask(["profile", "remove", name], cancel, REMOVE_SECONDS)
-		if name in self.elements():
+	def remove(self, names, cancel=None):
+		there = [name for name in names if name in self.elements(cancel)]
+		if not there:
+			return
+		done = self.ask(["profile", "remove", *there], cancel, REMOVE_SECONDS)
+		if set(there) & set(self.elements()):
 			raise NixError(_last(done) or "It is still in your profile.")
 
 
@@ -191,12 +198,13 @@ def question(facts, tool=None, why="", old=""):
 			+ (f"There it is described so: {anytool._begin(facts['about']).rstrip('.')}. " if facts["about"] else ""))
 		+ (f"Its website is {anytool._site(facts['homepage'])}, and " if facts["homepage"] else "") + (f"its licence is {facts['licence']}." if facts["licence"] else "the list names no licence."),
 		f"Nix, the package manager of NixOS, gets it from the servers its settings name, and checks the signature: {sizes(facts)}. That shows where it comes from, and not what it does.",
+		f"With it {'comes' if len(facts['brings']) == 1 else 'come'} {' and '.join(facts['brings'])}, which it needs." if facts["brings"] else "",
 		"It goes into your own profile: no password is needed, and nothing of the system or of other users is changed.",
 	]
 	if tool is not None and tool.online:
 		lines.append(tool.online)
 	lines.append(f"To remove it again, say: remove {called(facts, tool)}.")
-	text = "\n".join(" ".join(line.split()) for line in lines)
+	text = "\n".join(" ".join(line.split()) for line in lines if line)
 	return text.replace("\nits licence", "\nIts licence").replace("\nthe list names", "\nThe list names")
 
 
@@ -239,12 +247,12 @@ class Shelf(anytool.Shelf):
 		name, old = tool.name if tool is not None else facts["name"], self.oursOf(facts["id"]) if update else None
 		try:
 			if old is not None:
-				self.nix.remove(old.get("element") or facts["id"], cancel)
-			element, folders = self.nix.add(facts["ref"], cancel)
+				self.nix.remove(old["elements"], cancel)
+			elements, folders = self.nix.add(facts["refs"], cancel)
 		except NixError as e:
 			if old is not None:
 				try:
-					old["element"] = self.nix.add(old["ref"])[0]
+					old["elements"] = self.nix.add(old["refs"])[0]
 				except (NixError, KeyError):
 					return False, f"{name} was not updated, and version {old.get('version')} is no longer here. Nix said: {e}"
 				self.tools.save()
@@ -256,7 +264,7 @@ class Shelf(anytool.Shelf):
 		path = self.find(commands[0], tool) if commands else ""
 		self.tools.data()["tools"].append({
 			"id": anytool.PREFIX + facts["id"], "name": name, "version": facts["version"], "route": NIX, "source": tool.source if tool is not None else facts["id"], "when": self.tools.today(),
-			"request": request, "commands": commands, "path": path or "", "element": element, "ref": facts["ref"], "size": round(facts["unpacked"] * 1048576), "state": toolpacks.INSTALLED})
+			"request": request, "commands": commands, "path": path or "", "elements": elements, "refs": facts["refs"], "size": round(facts["unpacked"] * 1048576), "state": toolpacks.INSTALLED})
 		self.tools.save()
 		self.tell()
 		if update:
@@ -279,7 +287,7 @@ class Shelf(anytool.Shelf):
 
 	def remove(self, entry, cancel=None):
 		try:
-			self.nix.remove(entry.get("element") or str(entry["id"])[len(anytool.PREFIX):], cancel)
+			self.nix.remove(entry.get("elements") or [], cancel)
 		except NixError as e:
 			return False, f"{entry['name']} is still on this computer. {e}"
 		self.tools.forget()
@@ -314,12 +322,12 @@ def _may(facts):
 	return f"The package {name} does not work now, as nixpkgs itself says. Nothing was downloaded." if facts["broken"] else ""
 
 
-def get(plugin, task, shelf, name, request="", why="", update=False, guess=False, job=None):
-	"""tooltools.getAny on Linux: the same questions and refusals, with Nix. Returns (the path of its program or None, what is said)."""
+def get(plugin, task, shelf, name, request="", why="", update=False, guess=False, job=None, tool=None):
+	"""tooltools.getAny on Linux: the same questions and refusals, with Nix. Returns (the path of its program or None, what is said). tool: what plain code knows of it, where it is none of anytool.KNOWN."""
 	from ..claw import scrub
 	from ..claw.task import TALK
 	from ..claw.tools import ToolError
-	tool = anytool.known(name)
+	tool = tool or anytool.known(name)
 	said = tool.name if tool is not None else name
 	path, entry = shelf.find(tool.commands[0] if tool is not None else name, tool), shelf.oursOf(name)
 	if path and not update:
@@ -422,7 +430,7 @@ class Kit(revtools.Kit):
 				raise ValueError(f"nixpkgs has no {entry['name']}")
 			if _may(facts):
 				raise ValueError(_may(facts))
-			element, _folders = self.nix.add(facts["ref"], cancel)
+			elements, _folders = self.nix.add(facts["refs"], cancel)
 		except NixError as e:
 			raise OSError(str(e))
 		self._java.clear()
@@ -430,7 +438,7 @@ class Kit(revtools.Kit):
 		data["tools"] = [item for item in data["tools"] if item.get("id") != ident]
 		data["tools"].append({
 			"id": ident, "name": entry["name"], "version": facts["version"], "route": NIX, "source": facts["id"], "when": self.tools.today(), "request": request,
-			"size": round(facts["unpacked"] * 1048576), "commands": [], "lastUsed": "", "state": toolpacks.INSTALLED, "element": element, "ref": facts["ref"]})
+			"size": round(facts["unpacked"] * 1048576), "commands": [], "lastUsed": "", "state": toolpacks.INSTALLED, "elements": elements, "refs": facts["refs"]})
 		self.tools.save()
 
 	def remove(self, ident):
@@ -439,7 +447,7 @@ class Kit(revtools.Kit):
 			here = self.find(ident)
 			return False, (f"{entry['name']} is on this computer, at {here}, but VisionClaw did not put it there, so it does not remove it." if here else f"{entry['name']} is not on this computer.") + " Nothing was removed."
 		try:
-			self.nix.remove(found.get("element") or found.get("source"))
+			self.nix.remove(found.get("elements") or [])
 		except NixError as e:
 			return False, f"{entry['name']} could not be removed. {e}"
 		found["state"], found["removed"] = toolpacks.REMOVED, self.tools.today()
@@ -470,3 +478,21 @@ def apartQuestion(idents, here=(), lead=""):
 		+ f" Nix, the package manager of NixOS, gets {'it' if len(entries) == 1 else 'them'} as packages, about {revtools.megabytes(sum(entry['size'] for entry in entries))} to download and "
 		f"{revtools.megabytes(sum(entry['unpacked'] for entry in entries))} on the drive or more, and checks their signatures. They go into your own profile; nothing of the system is changed. "
 		f"To remove {'it' if len(entries) == 1 else 'one'} later, say: remove {entries[0]['words'][0]}.")
+
+
+# --- What a job of VisionClaw's needs ---
+
+_JOBS = {
+	"AgenticAIFoundation.gooseDesktop": anytool.Tool("AgenticAIFoundation.gooseDesktop", "Goose", ("goose",), "write and change programs in a folder of yours, with your own model"),
+}
+
+
+def bring(plugin, task, package, why, job, update=False):
+	"""A program that a job of VisionClaw's needs, such as Goose or a language (goosetools.install), after the same question. What is said; raises what a no raises."""
+	from ..nvdatools import UserSaidNo
+	from .. import tooltools
+	tool = _JOBS.get(package["source"]) or anytool.known(package["source"])
+	path, said = get(plugin, task, tooltools.shelfFor(plugin), tool.commands[0], str(getattr(task, "request", "") or ""), why, update, job=job, tool=tool)
+	if path is None and said == anytool.SAID_NO and not update:
+		raise UserSaidNo()
+	return said

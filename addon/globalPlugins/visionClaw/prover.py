@@ -13,13 +13,17 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 
 from . import psrun
-from .claw import accessible, building, debuglog, gooserun, languages, proving, trystart
+from .claw import accessible, building, debuglog, gooserun, host, languages, proving, trystart
 
 PREFIX = "vc-test-"
+# On Linux: the driver, and what makes the display nobody sees (onlinux/drive.py).
+DRIVE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "onlinux", "drive.py")
+SERVERS = ("Xvfb", "dbus-daemon", "at-spi2-registryd")
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claw")
 TEXT_SECONDS, PAGE_SECONDS, COMES_UP, MOST_STARTS, OWN_SECONDS = 8, 40, 12, 4, 150
 MAX_REPORT = 24 * 1024 * 1024
@@ -92,7 +96,9 @@ class Prover:
 
 	def _env(self, home=True):
 		"""What a tested program finds as its surroundings: a made-up home folder, so that what it keeps in Documents or for its settings never lands in the user's real files. home=False: as it is, for the browser."""
-		env = dict(psrun.childEnvironment(), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", VISIONCLAW_TRY="1")
+		env = dict(psrun.childEnvironment(host.languageFolders() if host.LINUX else ()), PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", VISIONCLAW_TRY="1")
+		if home and host.LINUX:
+			return self._here(env)
 		if home:
 			real = {name.upper(): value for name, value in env.items()}
 			made = os.path.join(self.folder, "home")
@@ -107,8 +113,27 @@ class Prover:
 				env.setdefault("PYTHONUSERBASE", os.path.join(real["APPDATA"], "Python"))  # the libraries installed for this user only
 		return env
 
+	def _here(self, env):
+		"""The same on Linux: folders of its own, and neither the user's desktop nor its message bus or sound."""
+		made = os.path.join(self.folder, "home")
+		for place in ("Documents", "Desktop", "Downloads"):
+			os.makedirs(os.path.join(made, place), exist_ok=True)
+		# What a compiler already has for the user is found where it is.
+		for name, place in (("CARGO_HOME", ".cargo"), ("RUSTUP_HOME", ".rustup"), ("GOPATH", "go"), ("NUGET_PACKAGES", ".nuget/packages")):
+			real = env.get(name) or os.path.expanduser("~/" + place)
+			if os.path.isdir(real):
+				env[name] = real
+		for name in [name for name in env if name in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "AT_SPI_BUS_ADDRESS", "SESSION_MANAGER") or name.startswith("XDG_") and name.endswith("_HOME")]:
+			del env[name]
+		none = os.path.join(self.folder, "none")
+		return dict(
+			env, HOME=made, XDG_CONFIG_HOME=os.path.join(made, ".config"), XDG_DATA_HOME=os.path.join(made, ".local", "share"), XDG_CACHE_HOME=os.path.join(made, ".cache"), XDG_STATE_HOME=os.path.join(made, ".local", "state"),
+			XDG_RUNTIME_DIR=self.folder, PULSE_SERVER="unix:" + none, PIPEWIRE_REMOTE=none, ALSA_CONFIG_PATH=none, SDL_AUDIODRIVER="dummy", CARGO_NET_OFFLINE="true", GOPROXY="off", GOFLAGS="-mod=mod", GOTOOLCHAIN="local")
+
 	def driver(self, cancel=None):
 		"""The driver's program, compiled once for this task. "" where Windows' compiler is not here or does not do it."""
+		if host.LINUX:
+			return (self.look("python3") or "") if all(host.program(name) for name in SERVERS) else ""
 		if not self._driver:
 			csc = self.framework("v4.0.30319")
 			if not csc:
@@ -127,6 +152,8 @@ class Prover:
 
 	def browser(self):
 		"""Edge, which every Windows of today has, or Chrome."""
+		if host.LINUX:
+			return next(filter(None, map(host.program, ("microsoft-edge-stable", "microsoft-edge", "google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave", "vivaldi"))), "")
 		for name in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe"):
 			for place in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
 				path = os.path.join(self.environ.get(place) or "", name)
@@ -139,7 +166,7 @@ class Prover:
 		if ident in (languages.ANDROID, languages.IOS):
 			raise NotTried("an app for a phone runs on the phone and not here")
 		found = gooserun.find(folder, project=project)
-		program = next((item for item in found if not item.path.lower().endswith(".exe")), None) if ident in (languages.PYTHON, languages.WEB, languages.NODE, languages.SHELL, "") else None
+		program = next((item for item in found if not gooserun.isBuilt(item.path)), None) if ident in (languages.PYTHON, languages.WEB, languages.NODE, languages.SHELL, "") else None
 		if program is None and finished:
 			program = gooserun.programOf(finished, folder)
 		if program is None:
@@ -156,6 +183,11 @@ class Prover:
 		if not trystart.copy(folder, target):
 			raise NotTried("its files are too large to be copied for a test")
 		path = os.path.join(target, os.path.relpath(program.path, folder))
+		if host.LINUX and os.path.isfile(path) and os.path.basename(path) == building.START:
+			done = psrun.native(host.program("bash"), [path, "--build"], timeout=OWN_SECONDS, cwd=target, env=self._env())
+			if done.exit != 0:
+				debuglog.log("build", f"The copy was not built: {str(done.err or done.out or done.problem or '')[-600:]}")
+				raise NotTried("a copy of it could not be built for a test")
 		if not os.path.isfile(path):
 			# What was built is left out of the copy, and is put beside it.
 			whole = os.path.dirname(finished) if finished and os.path.basename(os.path.dirname(finished)).lower() != building.DIST else ""
@@ -214,7 +246,7 @@ class Stage:
 			return [self.prover.look("python") or self.prover.look("py"), quiet, self.path]
 		if ending in gooserun.JAVASCRIPT:
 			return [self.prover.look("node"), self.path]
-		return [self.path]
+		return [host.program("bash"), self.path] if ending == ".sh" else [self.path]
 
 	def comes(self, cancel=None):
 		"""The program started once: "" where it comes up as it should, else the error, or NotTried where nothing in it can be worked. Fills there."""
@@ -233,7 +265,7 @@ class Stage:
 		if not looks:
 			code = report.get("ended")
 			if code:
-				return f"it was over at once, and Windows gave the number {code}"
+				return f"it was over at once: {_signal(code)}" if host.LINUX and code < 0 else f"it was over at once, and Windows gave the number {code}"
 			raise NotTried("no window of it came up where it was started for a test")
 		self.there = proving.window(looks[0].get("things"))
 		if not self.there.buttons:
@@ -264,7 +296,7 @@ class Stage:
 		said = [line.strip() for line in gooserun.readable(str(done.out or "")).split("\n") if line.strip()]
 		wrong = proving.fault(str(done.err or "") or str(done.out or ""), typed=True)
 		if not wrong and done.exit is not None and done.exit & 0xFFFFFFFF >= 0xC0000000 and not done.ended:
-			wrong = f"it crashed, and Windows gave the number {done.exit & 0xFFFFFFFF:X}"
+			wrong = f"it crashed: {_signal(done.exit)}" if host.LINUX else f"it crashed, and Windows gave the number {done.exit & 0xFFFFFFFF:X}"
 		return proving.Result(check, said, wrong, True, said)
 
 	def _drive(self, steps, cancel):
@@ -278,9 +310,11 @@ class Stage:
 			os.remove(report)
 		command = self._command()
 		with open(plan, "w", encoding="utf-8") as f:
-			json.dump({"program": command[0], "arguments": subprocess.list2cmdline(command[1:]), "folder": os.path.dirname(self.path), "seconds": COMES_UP, "steps": steps}, f)
-		seconds = COMES_UP + 6 + 3 * len(steps)
-		done = psrun.native(driver, [plan, report, str(seconds)], cancel=cancel, timeout=seconds + 5, cwd=self.prover.folder, env=self.prover._env())
+			json.dump(dict(
+				{"program": command[0], "arguments": command[1:] if host.LINUX else subprocess.list2cmdline(command[1:]), "folder": os.path.dirname(self.path), "seconds": COMES_UP, "steps": steps},
+				**({"programs": {name: host.program(name) for name in SERVERS}} if host.LINUX else {})), f)
+		seconds = COMES_UP + 6 + 3 * len(steps) + (10 if host.LINUX else 0)
+		done = psrun.native(driver, [DRIVE, plan, report] if host.LINUX else [plan, report, str(seconds)], cancel=cancel, timeout=seconds + 5, cwd=self.prover.folder, env=self.prover._env())
 		try:
 			with open(report, encoding="utf-8") as f:
 				found = json.load(f)
@@ -307,13 +341,20 @@ class Stage:
 		profile = os.path.join(self.prover.folder, "browser")
 		done = psrun.native(browser, [
 			"--headless=new", "--dump-dom", "--virtual-time-budget=120000", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
-			"--disable-component-update", "--mute-audio", "--disable-gpu", "--host-resolver-rules=MAP * ~NOTFOUND", "file:///" + page.replace(os.sep, "/").replace("%", "%25").replace("#", "%23").replace(" ", "%20")],
+			"--disable-component-update", "--mute-audio", "--disable-gpu", "--host-resolver-rules=MAP * ~NOTFOUND", ("file://" if host.LINUX else "file:///") + page.replace(os.sep, "/").replace("%", "%25").replace("#", "%23").replace(" ", "%20")],
 			cancel=cancel, timeout=PAGE_SECONDS, cwd=self.folder, env=self.prover._env(home=False), maxOutput=MAX_REPORT)
 		found = re.search(r"id=\"visionclaw-report\">([A-Za-z0-9+/=]+)<", str(done.out or ""))
 		if not found:
 			debuglog.log("build", f"The page gave no report: the browser ended with {done.exit} {done.ended or ''}.")
 			return {"problem": "no report"}
 		return json.loads(base64.b64decode(found.group(1)).decode("utf-8", "replace"))
+
+
+def _signal(code):
+	try:
+		return signal.strsignal(-code) or f"signal {-code}"
+	except ValueError:
+		return f"signal {-code}"
 
 
 def _files(folder):

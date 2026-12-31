@@ -24,6 +24,9 @@ from .claw.llm import LLM, clip
 from .claw.task import TALK
 from .claw.tools import ToolError
 
+if host.LINUX:
+	from .onlinux import pyenv
+
 ANDROID_FOLDER = "android"
 INCOMING = "incoming-"
 ADDON_FILE = "addon.py"
@@ -49,6 +52,8 @@ class Languages:
 
 	def look(self, program):
 		"""A program's path: what Windows finds, else where its installer puts it."""
+		if host.LINUX and program in ("python", "python3", "py"):
+			return pyenv.python() or None
 		path = psabilities.programPath(program)
 		if host.LINUX:
 			return path
@@ -237,10 +242,10 @@ class Languages:
 		raise ToolError(f"What a program in {name} needs is still not all here, so nothing was started.")
 
 	def place(self, kit, folder):
-		"""The first files of an app, written where they are not there yet; build.cmd always, because its places can change."""
+		"""The first files of an app, written where they are not there yet; the build script always, because its places can change."""
 		for name, text in kit.files.items():
 			path = os.path.join(folder, name.replace("/", os.sep))
-			if os.path.isfile(path) and name != "build.cmd":
+			if os.path.isfile(path) and name != languages.ANDROID_BUILD:
 				continue
 			os.makedirs(os.path.dirname(path), exist_ok=True)
 			with open(path, "w", encoding="utf-8", newline="") as f:

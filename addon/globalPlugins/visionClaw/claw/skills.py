@@ -854,7 +854,7 @@ class Skills:
 		if not missing:
 			return READY, ()
 		from . import toolpacks
-		blocked = any(toolpacks.packOf(name) is None for name in missing)
+		blocked = any(toolpacks.known(name) is None for name in missing)
 		return (BLOCKED if blocked else NEEDS_SETUP), tuple(missing)
 
 	def fitting(self, where=None, onlyUsable=True):

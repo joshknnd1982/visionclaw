@@ -17,17 +17,38 @@
   stdenvNoCC,
   fetchFromGitHub,
   python3,
+  runCommand,
+  writeText,
   makeDesktopItem,
   makeWrapper,
   llama-cpp-vulkan,
+  alsa-lib,
+  at-spi2-core,
   bash,
   coreutils,
+  dbus,
   ffmpeg-headless,
+  gdk-pixbuf,
   git,
   glib,
   glslang,
   gnused,
+  gobject-introspection-unwrapped,
+  graphene,
+  gsettings-desktop-schemas,
+  gtk3,
+  gtk4,
+  harfbuzz,
   hunspell,
+  libglvnd,
+  libpulseaudio,
+  libx11,
+  libxcursor,
+  libxext,
+  libxi,
+  libxkbcommon,
+  libxrandr,
+  pango,
   poppler-utils,
   pulseaudio,
   vulkan-headers,
@@ -36,6 +57,8 @@
   wl-clipboard,
   xclip,
   xdg-utils,
+  xvfb,
+  zlib,
 }:
 
 let
@@ -86,9 +109,60 @@ let
       mainProgram = "janas-server";
     };
   });
+  # The Python that runs the programs Goose writes for the user: with GTK, whose
+  # windows a screen reader reads.
+  windowPython = python3.withPackages (packages: [ packages.pygobject3 ]);
+  windowEnvironment = {
+    GI_TYPELIB_PATH = lib.makeSearchPathOutput "out" "lib/girepository-1.0" [
+      at-spi2-core
+      gdk-pixbuf
+      glib
+      gobject-introspection-unwrapped
+      graphene
+      gtk3
+      gtk4
+      harfbuzz
+      pango
+    ];
+    XDG_DATA_DIRS = lib.concatMapStringsSep ":" (package: "${package}/share/gsettings-schemas/${package.name}") [
+      gsettings-desktop-schemas
+      gtk3
+      gtk4
+    ];
+  };
+  programPython = runCommand "visionclaw-program-python" { nativeBuildInputs = [ makeWrapper ]; } ''
+    makeWrapper ${windowPython}/bin/python3 $out/bin/python3 ${
+      lib.concatStringsSep " " (lib.mapAttrsToList (name: value: "--prefix ${name} : ${value}") windowEnvironment)
+    }
+    ln -s python3 $out/bin/python
+  '';
+  # For what pip brings: the libraries with machine code look for these where
+  # NixOS has nothing (onlinux/pyenv.py).
+  pythonFacts = {
+    path = "${programPython}/bin/python3";
+    base = lib.getExe python3;
+    sites = [ "${windowPython}/${python3.sitePackages}" ];
+    environment = windowEnvironment;
+    libraries = lib.mapAttrsToList (name: package: "${lib.getLib package}/lib/${name}") {
+      "libGL.so.1" = libglvnd;
+      "libX11.so.6" = libx11;
+      "libXcursor.so.1" = libxcursor;
+      "libXext.so.6" = libxext;
+      "libXi.so.6" = libxi;
+      "libXrandr.so.2" = libxrandr;
+      "libasound.so.2" = alsa-lib;
+      "libpulse.so.0" = libpulseaudio;
+      "libstdc++.so.6" = stdenv.cc.cc;
+      "libxkbcommon.so.0" = libxkbcommon;
+      "libz.so.1" = zlib;
+    };
+  };
   # What VisionClaw calls, by the name it asks for (claw/host.py, program).
   programs = {
+    Xvfb = lib.getExe' xvfb "Xvfb";
+    at-spi2-registryd = "${at-spi2-core}/libexec/at-spi2-registryd";
     bash = lib.getExe bash;
+    dbus-daemon = lib.getExe' dbus "dbus-daemon";
     ffmpeg = lib.getExe' ffmpeg-headless "ffmpeg";
     ffprobe = lib.getExe' ffmpeg-headless "ffprobe";
     gio = lib.getExe' glib "gio";
@@ -158,6 +232,7 @@ stdenvNoCC.mkDerivation {
     python3 linux/make_addon.py $addon --package Nix \
       --engine ${lib.getExe' llama-cpp-vulkan "llama-server"} \
       --janas ${janas}/bin \
+      --program-python ${writeText "program-python.json" (builtins.toJSON pythonFacts)} \
       ${lib.concatStringsSep " " (lib.mapAttrsToList (name: path: "--program ${name}=${path}") programs)}
     install -m755 linux/visionclaw-linda-setup.sh $out/bin/visionclaw-linda-setup
     substituteInPlace $out/bin/visionclaw-linda-setup \
@@ -195,6 +270,15 @@ stdenvNoCC.mkDerivation {
     test ! -e $HOME/.config/linda/addons/visionClaw
     runHook postInstallCheck
   '';
+
+  # What the tests of the programs Goose writes need of it (linux/tests/test_programs.py), without the engines.
+  passthru.paths = writeText "linux-paths.json" (
+    builtins.toJSON {
+      package = "Nix";
+      inherit programs;
+      programPython = pythonFacts;
+    }
+  );
 
   meta = {
     description = "Add-on for the screen reader Linda that carries out plain-language requests with AI models on your own computer";

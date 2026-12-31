@@ -25,7 +25,7 @@ import sys
 from ..claw import host, safewrite
 
 # Raised when what is changed, or how, changes.
-VERSION = b"2"
+VERSION = b"3"
 _TRANSLATED = ("_", "gettext", "ngettext", "pgettext", "npgettext")
 _PATTERN = re.compile(r"\\[bswdBSWD]|\(\?|\[\^|\.\*|\]\+|\w\|\w")
 _KEYS = re.compile(r"^(?:NVDA|Windows)\+[A-Z]")
@@ -54,7 +54,7 @@ class _Sentences(ast.NodeTransformer):
 
 	def visit_Constant(self, node):
 		if isinstance(node.value, str) and ("NVDA" in node.value or "Windows" in node.value or "Recycle Bin" in node.value or (
-				"File Explorer" in node.value or "Start menu" in node.value)) and changes(node.value):
+				"File Explorer" in node.value or "Start menu" in node.value or "winget" in node.value)) and changes(node.value):
 			said = host.asOnLinux(node.value)
 			if said != node.value:
 				return ast.copy_location(ast.Constant(said, node.kind), node)

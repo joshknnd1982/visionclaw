@@ -268,9 +268,13 @@ def checkEntry(entry):
 
 def packOf(name):
 	"""The catalog entry that has a tool of this name, or whose own name it is, or None."""
+	# On Linux: a program for Windows, with what every Linux has; any tool comes through Nix (onlinux/nixtools.py).
+	return None if host.LINUX else known(name)
+
+
+def known(name):
+	"""The same entry on every system: whether a word is the name of a tool VisionClaw can get."""
 	low = psalike._bare(name)
-	if host.LINUX:
-		return None  # a program for Windows, with what every Linux has; any tool comes through Nix (onlinux/nixtools.py)
 	for entry in CATALOG:
 		if low in entry["tools"] or low in (entry["short"].lower(), entry["id"], entry["source"].lower(), entry["name"].lower()):
 			return entry

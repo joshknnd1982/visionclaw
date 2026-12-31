@@ -80,6 +80,25 @@ jobs:
           nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
             python3 linux/tests/run_existing.py ${{ matrix.share }}
 
+  # The programs Goose writes: the Python with windows, libraries from pip,
+  # finished programs, and the tests that work them unseen. Only the parts of
+  # the package that are for them, so that it need not wait for the engines.
+  programs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Try them
+        run: |
+          nix build --impure --out-link paths --expr '
+            let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") { };
+            in (pkgs.callPackage ./package.nix { }).paths'
+          cp -r addon /tmp/addon
+          cp "$(readlink -f paths)" /tmp/addon/linux-paths.json
+          python=$(python3 -c 'import json; print(json.load(open("/tmp/addon/linux-paths.json"))["programs"]["python3"])')
+          "$python" -B linux/tests/test_programs.py /tmp/addon
+
   # The platform layer and the package's own programs and setup command, on a
   # computer that has never seen the package.
   layer:

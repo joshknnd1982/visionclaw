@@ -42,7 +42,8 @@ from .claw.task import DETAIL, TALK
 from .claw.tools import FILE, STATE, VERBATIM, WORDS, Result, ToolError, notChosen
 
 if host.LINUX:
-	from .onlinux import goosehere, terminal
+	from . import tooltools
+	from .onlinux import goosehere, nixtools, pyenv, terminal
 
 CHANGE = "goose:"
 HINT = "hint:"  # behind it: a hint of the user's for Goose, by its file
@@ -101,7 +102,7 @@ def _job(plugin, task, doing, activity, work):
 
 def pythonFor(folder):
 	"""The Python that runs a project's programs: the project's own, else the one Windows finds, seen to be one; "" for none."""
-	for path in (os.path.join(folder, ".venv", "bin", "python"), os.path.join(folder, "venv", "bin", "python"), host.program("python3")) if host.LINUX else (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
+	for path in (os.path.join(folder, ".venv", "bin", "python"), os.path.join(folder, "venv", "bin", "python"), pyenv.python()) if host.LINUX else (os.path.join(folder, ".venv", "Scripts", "python.exe"), os.path.join(folder, "venv", "Scripts", "python.exe"),
 			psabilities.programPath("python"), psabilities.programPath("py")):
 		# Windows has a python.exe of its own that only opens its Store: it does not say a version.
 		if path and os.path.isfile(path):
@@ -132,7 +133,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		git = bridge.git()
 		if git is None:
 			if host.LINUX:
-				raise ToolError(f"Git is not on this computer, and it is what keeps the state of a project. {goosehere.GET_GIT}")
+				raise ToolError("Git is not on this computer, and it is what keeps the state of a project. Say: install git.")
 			raise ToolError("Git is not on this computer, and it is what keeps the state of a project. Say: set up Goose, and VisionClaw offers to install it.")
 		return git
 
@@ -188,7 +189,12 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def install(task, package, question, there):
 		if host.LINUX:
-			raise ToolError(f"{package['name']} is not on this computer. On this system programs come from its own packages: in Sona Manager, All Software, look for it. Nothing was downloaded.")
+			why = question if package["id"] == goose.GOOSE else {goose.GIT: goose.GIT_WHY, goose.GH: goose.GH_WHY}.get(package["id"], "")
+			said = nixtools.bring(plugin, task, package, why, lambda what, work: _job(plugin, task, busy.INSTALL.format(what=what), "Waiting for Nix to download and install it; that can take a few minutes", lambda _job_: work()))
+			if not there():
+				raise ToolError(f"{said} But VisionClaw does not find it on this computer.")
+			task.emit(TALK, said)
+			return
 		mustAgree(question)
 		worked, said = _job(
 			plugin, task, busy.INSTALL.format(what=package["name"]), "Waiting for winget to download and install it; that can take a few minutes",
@@ -205,7 +211,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		# A library was installed or removed: what is remembered about this computer's Python is read again.
 		tongues._wx = None
 		tongues._python.clear()
-	make.libraries = librarytools.Libraries(plugin, onInstalled=pythonChanged)
+	make.libraries = (pyenv if host.LINUX else librarytools).Libraries(plugin, onInstalled=pythonChanged)
 
 	def usersOf(items):
 		"""The user's own programs whose source imports one of these libraries, for the question before they go."""
@@ -214,11 +220,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			sources = [path for path in gooserun.sourcesOf(folder) if os.path.splitext(path)[1].lower() in gooserun.PYTHON and not gooserun.ours(path)]
 			used = libraries.usedBy({os.path.relpath(path, folder): accessible.read(path) for path in sources}, items) if sources else []
 			if used:
-				found.append((nameOf(folder), used, bool(building.finished(folder, nameOf(folder), languages.PYTHON))))
+				found.append((nameOf(folder), used, not host.LINUX and bool(building.finished(folder, nameOf(folder), languages.PYTHON))))
 		return found
 	make.libraries.programs = usersOf
-	if host.LINUX:
-		make.libraries = None  # a Python of the system's packages takes no libraries from pip; what is missing is said by the program itself
 	make.clean()
 	prover.clean(os.path.join(plugin.dataDir, "work"))
 
@@ -298,7 +302,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				if start:
 					with open(os.path.join(self.folder, building.START), "w", encoding="utf-8", newline="\n") as f:
 						f.write(start)
-				if self.linux == "only":
+				if self.linux == "only" and not host.LINUX:
 					return ""
 			if self.kit is not None and self.kit.what == "":
 				return ""
@@ -332,7 +336,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				self.left -= 1
 				say("The program stops with an error; Goose corrects it." if trystart.STARTED in self.why else "The finished program could not be built yet; Goose corrects what keeps it from that.")
 				return building.failed(name, self.why)
-			if self.path and ident == languages.PYTHON and self.tests is not None:
+			if self.path and ident == languages.PYTHON and self.tests is not None and not host.LINUX:
 				# What the user gets is the finished file, and the tests ran the source: one step more says that it works too.
 				fault = self.tests.packed(nameOf(self.folder), self.path, say, task.cancel)
 				if fault:
@@ -351,7 +355,9 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			if ident == languages.IOS:
 				return languages.onMac(self.folder)
 			there = building.onLinux(self.folder, os.path.isfile(os.path.join(self.folder, building.START))) if self.linux and gooserun.sourcesOf(self.folder) else ""
-			if self.linux == "only":
+			if host.LINUX and not self.why:
+				return " ".join(part for part in (there, building.installed(self.setup) if self.setup else "", "It only works with something typed after its name on a command line, and Goose did not change that." if self.given else "") if part)
+			if self.linux == "only" and not host.LINUX:
 				return there
 			if self.path:
 				old = make.tools(ident, self.target)[0].get("target", "") if self.target else ""
@@ -418,8 +424,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		works = home.works(task.cancel)
 		task.check()
 		if host.LINUX and not works:
-			raise ToolError(("Goose is on this computer but does not start." if home.present() else "Goose is not on this computer.") + " " + goosehere.GET)
-		if not works:
+			if home.present():
+				raise ToolError("Goose is on this computer but does not start. " + goosehere.BROKEN)
+			install(task, package, lead + goosehere.WHOSE, lambda: home.works(task.cancel))
+			parts.append(f"Goose {home.version(task.cancel) or 'of an unknown version'} is installed.")
+		elif not works:
 			fork = goosefork.FORK
 			free = shutil.disk_usage(os.path.dirname(goose.folder()) if os.path.isdir(os.path.dirname(goose.folder())) else os.path.expanduser("~")).free
 			if free < goosefork.UNPACKED_BYTES + fork["size"] + 500 * 2 ** 20:
@@ -434,9 +443,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			parts.append(f"Goose {home.version(task.cancel) or 'of an unknown version'} is installed" + (", from the fork that puts accessibility first." if done else "."))
 		elif not home.ready():
 			mustAgree(lead + goose.connectQuestion(home.version(task.cancel)))
-		if not git and host.LINUX:
-			parts.append(f"Git is not on this computer, so what Goose changes cannot be put back, and VisionClaw asks before each change. {goosehere.GET_GIT}")
-		elif not git:
+		if not git:
 			try:
 				uac = psrun.uacWords()
 			except Exception:
@@ -492,7 +499,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 	def info(task, asked):
 		if not home.present():
 			if host.LINUX:
-				return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. " + goosehere.GET
+				return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. To have VisionClaw install it through Nix and set it up, say: set up Goose."
 			return "Goose is not on this computer. Goose is an AI agent that writes programs in a folder of yours. To have VisionClaw install it and set it up, say: set up Goose."
 		version = home.version(task.cancel)
 		parts = [f"Goose {version or 'of an unknown version'} is on this computer" + (f", from github.com/{goosefork.SOURCES[home.unpacked()['from']]['repo']}, put here by VisionClaw." if home.unpacked() else ", installed by VisionClaw." if home.ours() else ".")]
@@ -518,6 +525,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		if not home.present():
 			raise ToolError("Goose is not on this computer. Say: set up Goose.")
 		if host.LINUX:
+			if tooltools.shelfFor(plugin).oursOf("goose"):
+				return nixtools.bring(plugin, task, goose.PACKAGES[goose.GOOSE], "", lambda _what, work: _job(plugin, task, busy.INSTALL.format(what="Goose"), "Waiting for Nix to download and install it", lambda _job_: work()), update=True)
 			return f"Goose {home.version(task.cancel) or 'of an unknown version'} is on this computer. {goosehere.UPDATES}"
 		if not bridge.can():
 			raise ToolError("Goose is made for Windows on x64 processors, and this computer has an ARM processor, so there is no newer Goose for it.")
@@ -583,13 +592,17 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				return "Goose is not on this computer any more. " + said
 			return "Goose is not on this computer, so there is nothing to remove."
 		if host.LINUX:
-			mustAgree("Take out of Goose's settings what VisionClaw set there? Goose itself stays: it came with the system's own packages, and the same place removes it. "
-				"Your project folders stay too.")
+			shelf = tooltools.shelfFor(plugin)
+			own = shelf.oursOf("goose")
+			mustAgree("Remove Goose from this computer? What VisionClaw set in its settings is taken out first, then Nix takes it out of your profile. Your project folders stay, and so does Goose's own record of its sessions."
+				if own else "Take out of Goose's settings what VisionClaw set there? Goose itself stays: VisionClaw did not install it, and the place it came from removes it. Your project folders stay too.")
 			said = home.unconfigure()
 			home.data().pop("tested", None)
 			home.save()
 			bridge.close()
 			bridge.refresh()
+			if own:
+				return f"{said} {_job(plugin, task, 'removing Goose', 'Goose is being removed', lambda _job_: shelf.remove(own, task.cancel))[1]}"
 			return f"{said} Goose itself is still here. To remove it, use Sona Manager, Installed Programs, or have whoever looks after this computer take the package out."
 		mustAgree(
 			"Remove Goose from this computer? "
@@ -610,7 +623,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			home.point(bridge.relay().port, bridge.context())
 			env = bridge.environment()
 		if host.LINUX and not goose.desktop():
-			raise ToolError("Goose's own window is a program of its own, Goose Desktop, and it is not on this computer. " + goosehere.GET.split(". Then say")[0] + ".")
+			raise ToolError("Goose's own window is a program of its own, Goose Desktop, and it is not on this computer. " + goosehere.DESKTOP)
 		confirm("Open Goose's own window?")
 		before = onMain(computertools.frontNow)
 		try:
@@ -1273,8 +1286,6 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def compileIt(task, wish):
 		"""A program built into a finished one: a project of the user's, the one worked on last, or a source file they named."""
-		if host.LINUX:
-			raise ToolError(host.notHere("making a finished program or an installer for Windows", "A program of yours runs here as it is: say, run my, and its name."))
 		path = wish.get("path") or (fileNamed(task, wish["file"]) if wish.get("file") else "")
 		if path:
 			if not os.path.isfile(path):
@@ -1319,7 +1330,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				bridge.git().init(folder, task.cancel)
 		except gitjobs.GitError as e:
 			debuglog.log("goose", f"Git could not be told of the finished programs: {e}")
-		finish = Finish(folder, kit, target, installer, wanted=True, console=console, linux="too" if linux == "only" and not building.linuxWanted(wants) else linux)
+		finish = Finish(folder, kit, target, installer, wanted=True, console=console, linux="only" if host.LINUX else "too" if linux == "only" and not building.linuxWanted(wants) else linux)
 		fault = _job(plugin, task, f"building {nameOf(folder)}", "Building the finished program", lambda job: finish.build(
 			task, lambda step: (job.now(step) if job is not None else None, task.emit(TALK, step))))
 		if finish.path or not fault and finish.why != "VisionClaw knows no way to build it by itself":
@@ -1331,7 +1342,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 				task.emit(TALK, lead)
 				before = onMain(computertools.frontNow)
 				try:
-					computertools.shellOpen(finish.setup)
+					terminal.start([host.program("bash"), finish.setup], folder) if host.LINUX else computertools.shellOpen(finish.setup)
 				except OSError as e:
 					raise ToolError(f"The installer {finish.setup} did not open: {e}")
 				_changed, front = readback.openedText(before, computertools.watchFront(before, onMain, task.cancel))
@@ -1346,7 +1357,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 			return run(task, mine, {"folder": folder, "what": fault, "shown": mine, "again": None, "after": None, "enough": None, "plain": False, "kit": kit, "finish": finish})
 		out = run(task, mine, {"folder": folder, "what": languages.compileTask(kit.ident, kit.name), "shown": mine, "again": None, "after": None, "enough": None, "plain": False, "kit": kit})
 		apk = os.path.join(folder, "build", "app.apk")
-		made = [item.path for item in gooserun.built(folder) if item.path.lower().endswith(".exe") and os.path.getmtime(item.path) >= started]
+		made = [item.path for item in gooserun.built(folder) if gooserun.isBuilt(item.path) and os.path.getmtime(item.path) >= started]
 		if kit.ident == languages.ANDROID and os.path.isfile(apk) and os.path.getmtime(apk) >= started:
 			lead = languages.onPhone(folder)
 		elif made:
@@ -1373,8 +1384,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		ending = os.path.splitext(program.path)[1].lower()
 		if ending in gooserun.PYTHON:
 			return [python(folder), program.path]
-		if ending == ".exe":
-			return [program.path]
+		if gooserun.isBuilt(program.path):
+			return [host.program("bash"), program.path] if ending == ".sh" else [program.path]
 		tool, language = ("java", "Java") if ending == ".java" else ("node", "Node.js")
 		path = tongues.look(tool)
 		if not path:
@@ -1494,7 +1505,7 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 		lacking = make.libraries.lacks(which, sorted(libraries.imported(texts)), cancel=task.cancel)
 		if not lacking:
 			return program
-		made = building.finished(folder, name, languages.PYTHON)
+		made = "" if host.LINUX else building.finished(folder, name, languages.PYTHON)  # there it is the script that starts this very source
 		if made:
 			inside = gooserun.programOf(made, folder)
 			inside.called, inside.kind = program.called or inside.called, program.kind if program.kind == gooserun.WINDOW or not building.wrapped(made) else gooserun.WINDOW
@@ -1603,8 +1614,6 @@ def register(add, plugin, text, onMain, confirm, mustAgree):
 
 	def testProgram(task, asked):
 		"""A program of the user's tested when they ask for it, or what the last test found handed to Goose."""
-		if host.LINUX:
-			raise ToolError(host.notHere("testing a program where nobody sees it", "To try it yourself, say: run my, and its name. What is wrong then you can hand to Goose."))
 		wanted = wished(task, asked, goose.TEST)
 		folder, facts = coding()[0] if wanted.get("last") and coding() else pick(wanted.get("project") or "", "Which project's program do you mean?")
 		name = nameOf(folder)

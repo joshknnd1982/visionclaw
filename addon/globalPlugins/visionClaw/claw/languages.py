@@ -157,6 +157,11 @@ PACKAGES = {
 		"why": "They let this computer talk to an Android phone."},
 }
 PACKAGES[CPP] = PACKAGES[C]
+if host.LINUX:
+	# As nixpkgs has them (onlinux/nixtools.py).
+	PACKAGES[JAVA]["name"] = "OpenJDK 21"
+	PACKAGES[RUST].update(name="Rust", why="It turns Rust into programs.")
+	PACKAGES[C]["name"] = "Clang"
 # The program that shows that a language's package is here.
 PROGRAMS = {NODE: "node", JAVA: "javac", GO: "go", CSHARP: "dotnet", RUST: "cargo", C: "clang", CPP: "clang"}
 # Google's own packages for building an Android app: size and SHA-1 as Google's list gives them.
@@ -167,6 +172,10 @@ ANDROID_PARTS = (
 	{"id": "platform", "name": "Android's platform 36", "file": "platform-36_r02.zip", "size": 65878410, "sha1": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576", "holds": "android.jar"},
 	{"id": "build-tools", "name": "Android's build tools 36", "file": "build-tools_r36_windows.zip", "size": 58699878, "sha1": "f16ccffd34de8790dede813a6c7d8e2c11a27b50", "holds": "aapt2.exe"},
 )
+if host.LINUX:
+	from ..onlinux import android as _android
+	ANDROID_PARTS = (ANDROID_PARTS[0], _android.BUILD_TOOLS)
+ANDROID_BUILD = _android.SCRIPT if host.LINUX else "build.cmd"
 ANDROID_LICENCE = "android-sdk-license"
 ANDROID_MB = 120
 
@@ -280,9 +289,7 @@ def kit(ident, name, look, sdks=lambda: False, compiler=lambda: None, android=la
 		javac, parts = look("javac"), android()
 		if not javac or not parts:
 			return None
-		if host.LINUX:
-			return None  # its build is a script for the Windows command prompt
-		return Kit(ident, name, ANDROID_SAYS + _ALWAYS, "Java and Google's build tools", [os.path.dirname(javac)], files=androidFiles(os.path.dirname(javac), parts[0], parts[1]))
+		return Kit(ident, name, (_android.said(ANDROID_SAYS) if host.LINUX else ANDROID_SAYS) + _ALWAYS, "Java and Google's build tools", [os.path.dirname(javac)], files=androidFiles(os.path.dirname(javac), parts[0], parts[1]))
 	if ident in (OTHER, KOTLIN):
 		program = next((item[1] for item in OTHERS if item[2] == name), "")
 		path = look(program) if program else None
@@ -320,11 +327,13 @@ def androidFiles(java, jar, tools):
 		"src/app/mine/MainActivity.java": (
 			"package app.mine;\n\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.widget.TextView;\n\npublic class MainActivity extends Activity {\n\t@Override\n"
 			"\tprotected void onCreate(Bundle state) {\n\t\tsuper.onCreate(state);\n\t\tTextView text = new TextView(this);\n\t\ttext.setText(R.string.app_name);\n\t\tsetContentView(text);\n\t}\n}\n"),
-		"build.cmd": buildScript(java, jar, tools)}
+		ANDROID_BUILD: buildScript(java, jar, tools)}
 
 
 def buildScript(java, jar, tools):
 	"""The build of an Android app as a batch file: a fixed text with three places plain code found. Each step is said, and the first that fails ends it."""
+	if host.LINUX:
+		return _android.script(java, jar, tools, ANDROID_LEAST, ANDROID_API)
 	return "\r\n".join((
 		"@echo off", "rem Written by VisionClaw. It builds this Android app without Gradle and without the internet.", "setlocal EnableDelayedExpansion", "cd /d \"%~dp0\"",
 		f"set \"JAVA={java}\"", f"set \"PLATFORM={jar}\"", f"set \"TOOLS={tools}\"",

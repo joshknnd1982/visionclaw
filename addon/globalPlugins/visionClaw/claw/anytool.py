@@ -74,7 +74,7 @@ KNOWN = (
 	Tool("jqlang.jq", "jq", ("jq",), "read and change data files in the form called JSON", 1, suits=r"\bjson\b"),
 	Tool("SQLite.SQLite", "SQLite", ("sqlite3",), "read and change databases kept in one file", 5, r"sqlite ?3?(?: tools?)?", suits=r"\bsqlite\b|\.sqlite3?\b"),
 	Tool("Rclone.Rclone", "rclone", ("rclone",), "copy files to and from cloud storage that you set up yourself", 30, online="When it is used it goes online, to the storage you set up in it."),
-	Tool("Git.Git", "Git for Windows", ("git",), "keep every version of a folder's files, so that a change can be put back", 0, r"git(?: for windows)?", places=(r"{programs}\Git\cmd", r"{local}\Programs\Git\cmd")),
+	Tool("Git.Git", "Git" if host.LINUX else "Git for Windows", ("git",), "keep every version of a folder's files, so that a change can be put back", 0, r"git(?: for windows)?", places=(r"{programs}\Git\cmd", r"{local}\Programs\Git\cmd")),
 	Tool("GitHub.cli", "GitHub's program", ("gh",), "work with projects on GitHub", 0, r"(?:the )?git ?hub(?:'s)? (?:cli|command[- ]line(?: tool| program)?|program)", online="When it is used it goes online, to github.com, where you sign in yourself.",
 		places=(r"{programs}\GitHub CLI",)),
 ) + tuple(
@@ -85,7 +85,7 @@ KNOWN = (
 		(languages.PACKAGES[languages.JAVA], ("java", "javac"), r"(?:open ?)?jdk(?: ?21)?|java(?: 21)?"),
 		(languages.PACKAGES[languages.GO], ("go",), r"golang|go(?: language| compiler)"),
 		(languages.PACKAGES[languages.CSHARP], ("dotnet",), r"(?:the )?(?:dot ?net|\.net)(?: ?10)?(?: sdk| kit)?"),
-		(languages.PACKAGES[languages.RUST], ("rustup", "cargo", "rustc"), r"rust(?:up)?"),
+		(languages.PACKAGES[languages.RUST], ("rustup", "cargo", "rustc")[1 if host.LINUX else 0:], r"rust(?:up)?"),
 		(languages.PACKAGES[languages.C], ("clang", "clang++"), r"llvm(?:[- ]mingw)?|clang"),
 	))
 _WHY = {package["source"]: package["why"] for package in languages.PACKAGES.values()}

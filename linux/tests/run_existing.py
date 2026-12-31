@@ -46,13 +46,13 @@ WINDOWS_ONLY = {
 	"test_goose_timer.py": _GOOSE, "test_goose_tools.py": _GOOSE,
 	"test_goosehints.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
 	"test_attached.py": "A file's name in capitals is the same file on Windows, and another one on Linux.",
-	"test_anytool.py": _TOOLS, "test_gittool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
+	"test_anytool.py": _TOOLS, "test_tools_window.py": _TOOLS, "test_gittool.py": _TOOLS, "test_building.py": _TOOLS, "test_gitjobs.py": _TOOLS, "test_takeapart.py": _TOOLS,
 	"test_native.py": "It is about the helpers, which are small Windows programs, and Microsoft's compiler.",
 	"test_proving.py": "The programs it tries play sounds and open windows with Windows' own modules.",
 	"test_trystart.py": "The programs it tries play sounds and open windows with Windows' own modules.",
 	"test_diskspace.py": "What fills a drive on Windows and may be cleaned there. On Linux: test_layer.py, roomReport.",
 	"test_engine_update.py": "It is about the engine that comes with the add-on for Windows and its updates. On Linux: test_layer.py.",
-	"test_enginekinds.py": _JANAS, "test_janas.py": _JANAS, "test_janas_runtime.py": _JANAS,
+	"test_enginekinds.py": _JANAS, "test_janas.py": _JANAS, "test_janas_runtime.py": _JANAS, "test_janas_update.py": _JANAS,
 	"test_pace.py": "The paths of its models are those of Windows.",
 	"test_guides.py": _OPEN, "test_training.py": _OPEN,
 	"test_ten.py": _FONTS, "test_ten_tools.py": _FONTS,
@@ -63,35 +63,41 @@ WINDOWS_ONLY = {
 }
 
 
-# Where one line of a test is about Windows and the rest is not: {test: (what it says, what is checked here, why)}.
+_ON_WINDOWS = "The computers it is about run Windows. On Linux the package says whether the Janas engine is there."
+# Where one line or two of a test are about Windows and the rest is not: {test: (what it says, what is checked here, ..., why)}.
 DIFFERENT = {
 	"test_intent.py": (
 		'"adb pull /sdcard/a.jpg", "adb shell wm size"):', '"adb shell wm size"):',
 		"/sdcard/a.jpg may be a file of this computer on Linux, outside the project folder, so VisionClaw asks about it."),
 	"test_updates.py": (
 		"You have 0.7.0. It is a download of 31 MB. What is new", "You have 0.7.0. What is new",
+		'"0.7.0").endswith("It is a download of 31 MB.")', '"0.7.0").endswith("You have 0.7.0.")',
 		"On Linux the package brings the new version, so no size of a download is said."),
 	"test_bestfit.py": (
 		"from visionClaw.claw import bestfit, catalog, janas\n",
-		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n",
-		"The computers it is about run Windows. On Linux the package says whether the Janas engine is there."),
+		"from visionClaw.claw import bestfit, catalog, janas\nimport types\nbestfit.host = types.SimpleNamespace(LINUX=False)\n", _ON_WINDOWS),
+	"test_bestfit_window.py": (
+		"from visionClaw.claw import catalog  # noqa: E402\n",
+		"from visionClaw.claw import bestfit, catalog  # noqa: E402\nbestfit.host = types.SimpleNamespace(LINUX=False)\n", _ON_WINDOWS),
 }
 
 
 def lines(name):
-	"""The file that is run: the test itself, or a copy beside it with its one line as it is on Linux."""
+	"""The file that is run: the test itself, or a copy beside it with those lines as they are on Linux."""
 	path = os.path.join(TESTS, name)
 	if name not in DIFFERENT:
 		return path
-	said, here, why = DIFFERENT[name]
+	*changes, why = DIFFERENT[name]
 	with open(path, encoding="utf-8") as f:
 		text = f.read()
-	if text.count(said) != 1:
-		raise ValueError(f"{name} does not say once: {said}")
+	for said, here in zip(changes[::2], changes[1::2]):
+		if text.count(said) != 1:
+			raise ValueError(f"{name} does not say once: {said}")
+		text = text.replace(said, here)
 	changed = os.path.join(TESTS, f"linux_{name}")
 	with open(changed, "w", encoding="utf-8", newline="\n") as f:
-		f.write(text.replace(said, here))
-	print(f"{name}: one line is as it is on Linux: {why}", flush=True)
+		f.write(text)
+	print(f"{name}: {len(changes) // 2} of its lines as on Linux: {why}", flush=True)
 	return changed
 
 

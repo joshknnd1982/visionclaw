@@ -9,7 +9,7 @@ import re
 import time
 
 import pytest
-from visionclawRig import MODEL, Session, getModel
+from visionclawRig import MODEL, Session, getModel, plain
 
 
 @pytest.fixture
@@ -25,11 +25,21 @@ def _ask(session, words, *parts, timeout=900):
 	session.heard("Ask VisionClaw", since=mark)
 	time.sleep(1)
 	session.desktop.typeText(words)
-	started = time.monotonic()
+	started, chose = time.monotonic(), False
 	mark = session.desktop.mark()
 	session.desktop.press("Return")
 	try:
-		said = session.heard(*parts, since=mark, timeout=timeout)
+		deadline = time.monotonic() + timeout
+		while not all(plain(part) in plain("\n".join(session.spoken(mark))) for part in parts):
+			if not chose and "waiting for your choice" in "\n".join(session.spoken(mark)).lower():
+				# A small model may read a request in two ways, and VisionClaw asks then. The first choice is taken.
+				chose = True
+				time.sleep(2)
+				session.desktop.press("Return")
+			assert session.nvda.process.poll() is None, session.nvda.describe()
+			assert time.monotonic() < deadline, f"not heard within {timeout} s: {parts}\n{session.log[-5000:]}"
+			time.sleep(0.2)
+		said = "\n".join(session.spoken(mark))
 	finally:
 		print(f"=== {words} ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark)), flush=True)
 	return said

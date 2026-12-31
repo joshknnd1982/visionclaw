@@ -18,6 +18,8 @@ import datetime
 import json
 import re
 
+from . import host
+
 PRESS, FILL = "press", "fill"
 # Before what Goose is asked next, where builder.py hands it on in place of a compiler's error.
 MARK = "VisionClaw tested: "
@@ -552,15 +554,17 @@ _OUTSIDE = re.compile(
 # Places Windows itself names, which a start with a home of its own (prover.py) does not lead elsewhere, and a whole path in quotes.
 _PLACES = re.compile(r"\b(?:GetFolderPath|SpecialFolder|SHGetKnownFolderPath|SHGetFolderPath\w*|StandardPaths|user\.home)\b|[\"'][A-Za-z]:(?:\\|/)")
 _SOUND = re.compile(r"\b(?:Beep|MessageBeep|PlaySound\w*|SoundPlayer|SystemSounds|SpeechSynthesizer|SAPI\.SpVoice|mciSendString\w*|AudioContext|new Audio|speechSynthesis|javax\.sound|AudioTrack|pygame\.mixer|sounddevice|playsound)\b")
+# The same on Linux: a whole path in quotes, and what reaches other programs over GLib, GTK or the message bus.
+_HERE = re.compile(r"[\"'](?:/(?!dev/null\b|usr/bin/env\b)\w[\w.-]*(?:/|[\"'])|~/)|\bget_user_special_dir\b")
+_BUS = re.compile(r"\bGio\.(?:Subprocess|AppInfo|DBus|bus_|Socket|Network|Resolver)|\bGLib\.spawn|\b(?:show_uri|UriLauncher|FileLauncher|LaunchContext)\b|\b(?:dbus|pydbus|dasbus|Soup|WebKit|Xlib|evdev)\b|\bos\.(?:exec\w*|spawn\w*|posix_spawn\w*|kill|killpg|fork)\b")
 _BLIND = re.compile(r"\b(?:tkinter|customtkinter|javax\.swing|java\.awt|pygame|turtle|pyglet|arcade|kivy)\b")
 
 
 def notTried(text, quiet=False):
 	"""Why a program is not tried by plain code, as the end of a sentence, or "". quiet: VisionClaw's own start keeps its sounds away (Python)."""
-	found = _OUTSIDE.search(text)
-	if found:
+	if _OUTSIDE.search(text) or host.LINUX and _BUS.search(text):
 		return "it can reach other programs, files or the internet, and a test could do that for real"
-	if _PLACES.search(text):
+	if _PLACES.search(text) or host.LINUX and _HERE.search(text):
 		return "it names a folder of yours outside its own, and a test could change your real files there"
 	if not quiet and _SOUND.search(text):
 		return "it makes sounds of its own, which you would hear in the middle of your work"

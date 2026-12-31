@@ -110,6 +110,12 @@ def program(name):
 	return ""
 
 
+def languageFolders():
+	"""Where the Python for the user's programs and the compilers are, for the PATH of what builds and starts them."""
+	from ..onlinux import pyenv
+	return list(dict.fromkeys(pyenv.folders() + [os.path.dirname(path) for path in map(program, ("node", "javac", "go", "cargo", "cc", "dotnet")) if path]))
+
+
 def addPython():
 	"""Put the Python packages VisionClaw needs and Linda's own Python lacks, as Pillow, where Python finds them: the
 	folders the package names. At the end of the path, so that Linda's own come first."""
@@ -165,6 +171,7 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	# Not the titles of NV Access's own guides.
 	(r"(?<![A-Za-z0-9_])[Aa]n NVDA(?![A-Za-z0-9_])", "a Linda"),
 	(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_]| (?:Developer|User|Add-on Development) Guide)", "Linda"),
+	(r"(?<![\w.])winget(?![\w.])", "Nix"),
 	# What the models are told first: they know NVDA, and nobody told them of Linda.
 	(r"\bthe Linda screen reader\b", "the screen reader Linda, NVDA for Linux"),
 ))

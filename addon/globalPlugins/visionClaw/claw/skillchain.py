@@ -1473,7 +1473,7 @@ def toolIn(text):
 			return named
 		for word in re.findall(r"[A-Za-z][\w.+-]{1,30}", text):
 			low = word.lower()
-			if low not in psalike.AMBIGUOUS and toolpacks.packOf(low) is not None and low not in ("coreutils", "microsoft"):
+			if low not in psalike.AMBIGUOUS and toolpacks.known(low) is not None and low not in ("coreutils", "microsoft"):
 				return low
 	except Exception as e:
 		debuglog.error("chain", "The tool a request names could not be read", e)

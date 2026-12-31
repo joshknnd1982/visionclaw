@@ -78,7 +78,17 @@ def janasFacts(folder):
 		sys.exit(str(e))
 
 
-def make(out, programs, engine="", package="", janas=""):
+def pythonFacts(path):
+	"""What package.nix says of the Python for the user's own programs (onlinux/pyenv.py), each part of it seen to be there."""
+	with open(path, encoding="utf-8") as f:
+		facts = json.load(f)
+	gone = [name for name in [facts["path"], facts["base"], *facts["sites"], *facts["libraries"], *(part for value in facts["environment"].values() for part in value.split(":"))] if not os.path.exists(name)]
+	if gone:
+		sys.exit("Not there: " + ", ".join(gone))
+	return facts
+
+
+def make(out, programs, engine="", package="", janas="", python=""):
 	if os.path.exists(out):
 		sys.exit(f"{out} is there already.")
 	for name, path in programs.items():
@@ -102,6 +112,8 @@ def make(out, programs, engine="", package="", janas=""):
 		paths["engine"] = engineFacts(engine)
 	if janas:
 		paths["janas"] = janasFacts(janas)
+	if python:
+		paths["programPython"] = pythonFacts(python)
 	with open(os.path.join(out, plain("host").PATHS_FILE), "w", encoding="utf-8", newline="\n") as f:
 		f.write(json.dumps(paths, indent=1, sort_keys=True) + "\n")
 
@@ -112,9 +124,10 @@ def main():
 	parser.add_argument("--program", action="append", default=[], metavar="NAME=PATH")
 	parser.add_argument("--engine", default="")
 	parser.add_argument("--janas", default="", help="the folder of janas-server, vkcheck and jns_check")
+	parser.add_argument("--program-python", default="", help="a file of JSON: the Python for the user's own programs")
 	parser.add_argument("--package", default="")
 	asked = parser.parse_args()
-	make(asked.out, dict(one.split("=", 1) for one in asked.program), asked.engine, asked.package, asked.janas)
+	make(asked.out, dict(one.split("=", 1) for one in asked.program), asked.engine, asked.package, asked.janas, asked.program_python)
 
 
 if __name__ == "__main__":

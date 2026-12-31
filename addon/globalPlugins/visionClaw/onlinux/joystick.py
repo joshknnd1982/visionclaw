@@ -64,6 +64,8 @@ class Pad:
 		buttonMap, axisMap = _ask(self.fd, 0x34, 1024), _ask(self.fd, 0x32, 64)
 		self.buttonCodes = struct.unpack("=512H", buttonMap)[:buttons[0]] if buttonMap and buttons else _USUAL_BUTTONS
 		self.axisCodes = tuple(axisMap)[:axes[0]] if axisMap and axes else _USUAL_AXES
+		# The kernel also gives a tablet or the mouse of a virtual computer as a joystick: only what has a controller's buttons is one.
+		self.controller = any(0x120 <= code < 0x140 or 0x220 <= code < 0x224 or 0x2C0 <= code < 0x2E8 for code in self.buttonCodes)
 		self.byPlace = any(word in self.name.lower() for word in _BY_PLACE)
 		self.pressed, self.axes = set(), {}
 
@@ -135,6 +137,9 @@ def find():
 					pad = Pad(path)
 				except OSError as e:
 					debuglog.log("computer", f"The controller {path} could not be opened: {e}")
+					continue
+				if not pad.controller:
+					pad.close()
 					continue
 				close()
 				_open = pad
