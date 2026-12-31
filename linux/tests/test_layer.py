@@ -171,6 +171,14 @@ class Words(unittest.TestCase):
 		exec(sentences.compiled(source, "x.py"), names)
 		self.assertEqual((names["A"].pattern, names["B"], names["C"], names["D"]), ("NVDA on Windows", "Linda on the system", "Windows", "NVDA on Windows"))
 
+	def test_writerInTheModulesAboutDocuments(self):
+		source = b'A = "Word refused it, or choose Enable Editing if Word offers it"\nB = "a Word file, open it in Word"\n'
+		names = {}
+		exec(sentences.compiled(source, "claw/docformat.py"), names)
+		self.assertEqual((names["A"], names["B"]), ("LibreOffice Writer refused it, or choose Edit Mode in the Edit menu", "a Word file, open it in LibreOffice Writer"))
+		exec(sentences.compiled(source, "claw/other.py"), names)
+		self.assertEqual(names["B"], "a Word file, open it in Word")
+
 	def test_translations(self):
 		said = wording.Translations(gettext.NullTranslations())
 		self.assertEqual(said.gettext("Restart NVDA now"), "Restart Linda now")
@@ -281,16 +289,16 @@ class Things(unittest.TestCase):
 	def test_whatMayBeDeleted(self):
 		"""Old files in the fixed places, and nothing that is new, in use, a way programs talk, or a link to somewhere else."""
 		cache = os.path.join(os.environ["XDG_CACHE_HOME"], "thumbnails", "normal")
-		old = time.time() - 30 * 86400
+		# Nobody can set the moment a file was made, so it is looked at from a month later.
+		later = time.time() + 30 * 86400
 		paths = {name: write(os.path.join(cache, name), "x" * 5000) for name in ("old.png", "new.png", "open.png")}
 		kept = write(os.path.join(folder(), "mine.txt"), "x" * 5000)
 		os.symlink(kept, os.path.join(cache, "link.png"))
 		os.mkfifo(os.path.join(cache, "pipe"))
-		for name in ("old.png", "open.png", "pipe"):
-			os.utime(os.path.join(cache, name), (old, old))
-		os.utime(kept, (old, old))
+		os.utime(paths["new.png"], (later, later))
 		with open(paths["open.png"], "rb"):
-			found = room.leftovers(room.places(), BASE)
+			self.assertEqual([group for group in room.leftovers(room.places(), BASE) if group.place.path == cache], [], "what was just made is not old")
+			found = room.leftovers(room.places(), BASE, now=later)
 		listed = [path for group in found for path, _size in group.items]
 		self.assertIn(paths["old.png"], listed)
 		for path in (paths["new.png"], paths["open.png"], kept, os.path.join(cache, "link.png"), os.path.join(cache, "pipe")):

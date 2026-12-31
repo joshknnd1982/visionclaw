@@ -171,6 +171,21 @@ _EVERYDAY = frozenset((
 	"clear kill install link touch watch yes nice timeout env expr fold comm patch diff tar strings script sync stat tee view reset expect pr zip unzip new old big small first last quick describe explain summarize summarise fix save undo redo keep finish lock restart node java").split())
 
 
+if host.LINUX:
+	# Programs that many Linux computers have and whose names are everyday words: "browse mode", "take me to", "display the next one".
+	_EVERYDAY |= frozenset((
+		"accept access alert align animate appear apply arrow ask assign attach banner batch bind bounce box browse build bundle calculator calendar cancel capture card check "
+		"clean code collect color column combine compose composite control count crop cycle date deep delay deliver detach dir disable display domain draw eject emerge enable "
+		"enter equation erase evaluate exchange exit export factor file filter finger flash flip flock follow fortune free game games get gather group grow guide hash help hello host "
+		"identify images import info insert inspect install invert join last launch lead learn letter light line list listen load lock log login look loop mail make mark match "
+		"measure melt merge message mix modify money monitor montage mount move music name nap network next nice notes number object open options order pack page pager paint part pass "
+		"password patch pick picture pin pinky place plain plan plot pop post pressure primes print probe process profile project pull push quote random rank rate reach read "
+		"reader reboot recall record recover red reduce relay relocate rename render repeat report resize resolve rest restore return rev review revoke rotate round safe sample scale scan schedule "
+		"scroll see seed select send sending serve service session shape shift short shred shuffle sign simple single size skill slide snap snapshot solve songs spell spin spread stack standby "
+		"start state steer strip study style submit suspend swap swipe switch table take talk task teach three title top toggle toilet trace train transform translate trim troff "
+		"tune twist two unite unpack update upload users value verify view visual wait walk wall web weather widget window wipe word words worm wrap zoom").split())
+
+
 def wish(text, chosen=False, locate=_locate):
 	"""What a request asks of the command line: {"job": DO or HELP, "tool", "what"}, or None. chosen: a model chose the job, so
 	the words need not be sure."""

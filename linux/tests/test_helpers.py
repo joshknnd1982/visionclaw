@@ -47,7 +47,7 @@ def show(app):
 	label = Gtk.Label(label="Your name")
 	name = Gtk.Entry()
 	name.set_text("typed in private")
-	name.update_relation([Gtk.AccessibleRelation.LABELLED_BY], [label])
+	label.set_mnemonic_widget(name)
 	many = Gtk.SpinButton.new_with_range(1, 25, 1)
 	many.set_value(7)
 	many.update_property([Gtk.AccessibleProperty.LABEL], ["Pieces"])
@@ -75,11 +75,12 @@ def setUpModule():
 	with open(program, "w", encoding="utf-8") as f:
 		f.write(WINDOW)
 	shown = subprocess.Popen([pyenv.python(), program])
-	number, end = "", time.monotonic() + 30
-	while not number and time.monotonic() < end and shown.poll() is None:
+	found, end = None, time.monotonic() + 30
+	while not (found and found.out.strip()) and time.monotonic() < end and shown.poll() is None:
 		time.sleep(0.3)
-		number = psrun.native(pyenv.python(), ["-c", FIND]).out.strip()
-	window = deeplook.Window(shown.pid, int(number.split()[0]), "Order")
+		found = psrun.native(pyenv.python(), ["-c", FIND])
+	assert found and found.out.strip(), ("the window did not come", shown.poll(), found and found.err)
+	window = deeplook.Window(shown.pid, int(found.out.split()[0]), "Order")
 
 
 def tearDownModule():

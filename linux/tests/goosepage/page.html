@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!-- Copyright (C) 2026 Josh Kennedy. Licensed under the GNU General Public License, version 2 or later. See LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Goose</title>
+<script>
+// Makes a window again from what Chromium's accessibility tree said of it: [kind, name, value, states, attributes, children].
+const UNAVAILABLE = 0x1, FOCUSED = 0x4, PRESSED = 0x8, CHECKED = 0x10, EXPANDED = 0x200, COLLAPSED = 0x400, FOCUSABLE = 0x100000;
+const RADIO = 45, CHECKBOX = 44, SPIN = 52, MENUBUTTON = 57, SWITCH = 0x42A;
+
+function facts(text) {
+	const found = {};
+	let key = null, part = "";
+	for (let at = 0; at < text.length; at++) {
+		const sign = text[at];
+		if (sign === "\\") part += text[++at] ?? "";
+		else if (sign === ":" && key === null) { key = part; part = ""; }
+		else if (sign === ";") { if (key !== null) found[key] = part; key = null; part = ""; }
+		else part += sign;
+	}
+	return found;
+}
+
+function named(element) {
+	return element.getAttribute("aria-label") || element.id || element.textContent.trim().slice(0, 60);
+}
+
+let focus = null;
+
+function made(node) {
+	const [kind, name, value, states, attributes, children] = node;
+	const said = facts(attributes);
+	if (!said.tag) return document.createTextNode(name);
+	if (said.tag === "::marker") return null;
+	const tag = said.tag === "#document" || said.tag === "body" ? "div" : said.tag;
+	const element = tag === "svg" ? document.createElementNS("http://www.w3.org/2000/svg", "svg") : document.createElement(tag);
+	if (said.class) element.setAttribute("class", said.class);
+	if (said.id) element.id = said.id;
+	if (said["xml-roles"] && tag !== "form") element.setAttribute("role", said["xml-roles"]);
+	if (tag === "svg") { element.setAttribute("role", "img"); element.setAttribute("width", 16); element.setAttribute("height", 16); }
+	if (said.live) element.setAttribute("aria-live", said.live);
+	const from = said["name-from"];
+	if (name && kind !== 15) {
+		if (from === "placeholder") element.setAttribute("placeholder", name);
+		else if (from === "tooltip") element.setAttribute("title", name);
+		else if (from !== "contents") element.setAttribute("aria-label", name);
+	}
+	if (tag === "input") element.type = { [RADIO]: "radio", [CHECKBOX]: "checkbox", [SPIN]: "number" }[kind] ?? "text";
+	if (kind === RADIO || kind === CHECKBOX) element.checked = Boolean(states & CHECKED);
+	else if (kind === SWITCH) element.setAttribute("aria-checked", states & CHECKED ? "true" : "false");
+	else if (tag === "button" && states & PRESSED) element.setAttribute("aria-pressed", "true");
+	if (kind === SPIN) element.step = "any";
+	if (tag === "select") element.append(new Option(value));
+	else if ((tag === "input" || tag === "textarea") && kind !== RADIO && kind !== CHECKBOX) element.value = value;
+	if (kind === MENUBUTTON) element.setAttribute("aria-haspopup", "menu");
+	if (kind === MENUBUTTON && states & (EXPANDED | COLLAPSED)) element.setAttribute("aria-expanded", states & EXPANDED ? "true" : "false");
+	if (states & UNAVAILABLE && "disabled" in element) element.disabled = true;
+	if (states & FOCUSABLE && !/^(a|button|input|select|textarea)$/.test(tag)) element.tabIndex = 0;
+	if (tag === "a") element.href = "#";
+	if (states & FOCUSED && kind !== 15) focus = element;
+	if (tag === "button" || /\bcursor-pointer\b/.test(said.class ?? "") && tag !== "input")
+		element.onclick = (event) => { event.stopPropagation(); event.preventDefault(); console.log("pressed " + named(element)); };
+	element.onfocus = () => console.log("focused " + named(element));
+	for (const child of children) {
+		const inner = made(child);
+		if (inner) element.append(inner);
+	}
+	return element;
+}
+
+function show(name, windows) {
+	focus = null;
+	const page = made(JSON.parse(windows)[name]);
+	document.body.replaceChildren(page);
+	if (focus) focus.focus();
+	console.log("shown " + name);
+}
+</script>
+</head>
+<body></body>
+</html>

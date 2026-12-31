@@ -1,0 +1,7 @@
+{
+	"name": "goose-desktop",
+	"version": "1.64.0",
+	"description": "The windows of Goose Desktop as they were read from it, for VisionClaw's test in Linda",
+	"main": "main.js",
+	"private": true
+}

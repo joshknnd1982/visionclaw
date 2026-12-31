@@ -47,7 +47,6 @@ class Twice(Gtk.ApplicationWindow):
 		label = Gtk.Label(label="_Number", use_underline=True)
 		self.number = Gtk.Entry()
 		label.set_mnemonic_widget(self.number)
-		self.number.update_relation([Gtk.AccessibleRelation.LABELLED_BY], [label])
 		self.many = Gtk.SpinButton.new_with_range(1, 25, 1)
 		self.many.update_property([Gtk.AccessibleProperty.LABEL], ["Times"])
 		self.loud = Gtk.CheckButton(label="Loud")

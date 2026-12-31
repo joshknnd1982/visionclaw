@@ -38,12 +38,14 @@
 # Word is not installed where this was written: it was tried against tests/wordstandin.py, which was written
 # from the same pages. Nothing here has run in Word.
 
+import contextlib
+import functools
 import re
 
 import addonHandler
 import api
 
-from .claw import docformat
+from .claw import docformat, host
 from .claw.tools import PASSED_ON, PASSED_ON_KINDS, STATE, VERBATIM, ToolError
 
 addonHandler.initTranslation()
@@ -640,10 +642,18 @@ def layoutOf(document, run=_direct, check=lambda: None):
 
 def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 	"""Add the two tools for a document. The arguments are the helpers of nvdatools.build."""
+	inFront = lambda: contextlib.nullcontext(onMain(front, screen))  # noqa: E731
+	if host.LINUX:
+		# The document is LibreOffice Writer's there, another program that is asked beside NVDA's main thread.
+		from .onlinux import writer
+		inFront, onMain = functools.partial(writer.inFront, onMain, front, screen), _direct
 
 	def formatDocument(task, asked):
+		with inFront() as found:
+			return formatFound(task, asked, *found)
+
+	def formatFound(task, asked, kind, title, document, application):
 		words = asked or task.request
-		kind, title, document, application = onMain(front, screen)
 		if kind == OTHER:
 			raise ToolError(docformat.NOT_A_DOCUMENT)
 		if kind == DOCS:
@@ -679,8 +689,11 @@ def register(add, plugin, text, onMain, confirm, mustAgree, screen):
 		changes=True, title="Formatting the document", tell=VERBATIM, readback=STATE)
 
 	def checkLayout(task, asked):
+		with inFront() as found:
+			return checkFound(task, asked, *found)
+
+	def checkFound(task, asked, kind, _title, document, _application):
 		words = asked or task.request
-		kind, _title, document, _application = onMain(front, screen)
 		if kind == OTHER:
 			raise ToolError(docformat.NOT_A_DOCUMENT)
 		if kind == DOCS:

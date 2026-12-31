@@ -25,13 +25,20 @@ import sys
 from ..claw import host, safewrite
 
 # Raised when what is changed, or how, changes.
-VERSION = b"3"
+VERSION = b"4"
 _TRANSLATED = ("_", "gettext", "ngettext", "pgettext", "npgettext")
 _PATTERN = re.compile(r"\\[bswdBSWD]|\(\?|\[\^|\.\*|\]\+|\w\|\w")
 _KEYS = re.compile(r"^(?:NVDA|Windows)\+[A-Z]")
 # The part of the add-on this package is in is what is changed: globalPlugins.visionClaw.
 _PACKAGE = __name__.rsplit(".", 2)[0]
 _OWN = tuple(f"{_PACKAGE}.{name}" for name in ("onlinux", "claw.host"))
+# The document program whose documents are formatted and measured is LibreOffice Writer (onlinux/writer.py). Only in the
+# modules about that: elsewhere "a Word file" is one, whatever opens it.
+_WRITER_IN = ("docformat.py", "doctools.py", "planner.py")
+_WRITER = tuple((re.compile(pattern), said) for pattern, said in (
+	(r"choose Enable Editing if Word offers it", "choose Edit Mode in the Edit menu"),
+	(r"\b(?:Microsoft )?Word\b(?! files?\b)", "LibreOffice Writer"),
+))
 
 
 def changes(value):
@@ -41,7 +48,17 @@ def changes(value):
 	return bool(re.search(r"\S\s|\s\S", value)) and not value.startswith("kb:") and not _PATTERN.search(value)
 
 
+def _writer(text):
+	for pattern, said in _WRITER:
+		text = pattern.sub(said, text)
+	return text
+
+
 class _Sentences(ast.NodeTransformer):
+	def __init__(self, path=""):
+		super().__init__()
+		self._documents = os.path.basename(path) in _WRITER_IN
+
 	def visit_Call(self, node):
 		name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr if isinstance(node.func, ast.Attribute) else ""
 		if name in _TRANSLATED or (isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "re"):
@@ -53,6 +70,8 @@ class _Sentences(ast.NodeTransformer):
 		return node if isinstance(node.value, ast.Constant) else self.generic_visit(node)
 
 	def visit_Constant(self, node):
+		if self._documents and isinstance(node.value, str) and "Word" in node.value and changes(node.value):
+			node = ast.copy_location(ast.Constant(_writer(node.value), node.kind), node)
 		if isinstance(node.value, str) and ("NVDA" in node.value or "Windows" in node.value or "Recycle Bin" in node.value or (
 				"File Explorer" in node.value or "Start menu" in node.value or "winget" in node.value)) and changes(node.value):
 			said = host.asOnLinux(node.value)
@@ -63,7 +82,7 @@ class _Sentences(ast.NodeTransformer):
 
 def compiled(data, path):
 	"""The code of a module, from its source as bytes, with its sentences as they are said on Linux."""
-	return compile(_Sentences().visit(ast.parse(data, path)), path, "exec", dont_inherit=True)
+	return compile(_Sentences(path).visit(ast.parse(data, path)), path, "exec", dont_inherit=True)
 
 
 def _folder():

@@ -26,9 +26,10 @@ import types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "addon")
 PLUGIN = os.path.join(SOURCE, "globalPlugins", "visionClaw")
-# The engine and the helpers are Windows programs, and what appModules/goose.py does for Goose's window is written on NVDA's
-# objects for MSAA and IAccessible2, which Linda has not: Linda reads that window in its own way for Chromium's programs.
-LEFT_OUT = ("engine", "native", "appModules", "data", "__pycache__")
+# The engine and the helpers in these folders are programs for Windows (the package has its own), "data" is a user's.
+LEFT_OUT = ("engine", "native", "data", "__pycache__")
+# Linda looks for the module of a program by the program's name: Goose Desktop is goose.exe on Windows and goose-desktop here.
+SAME_PROGRAM = {"goose-desktop": "goose"}
 PLATFORMS = "platforms = windows, linux"
 
 
@@ -100,6 +101,9 @@ def make(out, programs, engine="", package="", janas="", python=""):
 	left = [os.path.join(folder, name) for folder, _folders, names in os.walk(out) for name in names if name.lower().endswith((".exe", ".dll", ".pyd"))]
 	if left:
 		sys.exit("Programs for Windows are in the add-on: " + ", ".join(left))
+	for name, module in SAME_PROGRAM.items():
+		with open(os.path.join(out, "appModules", name + ".py"), "w", encoding="utf-8", newline="\n") as f:
+			f.write(f"from .{module} import *  # noqa: F401,F403\n")
 	path = os.path.join(out, "manifest.ini")
 	with open(path, encoding="utf-8") as f:
 		text = f.read()

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -52,8 +53,11 @@ class Servers:
 		"""The surroundings of whatever is to be on that display and that bus."""
 		cookie = os.path.join(self.folder, "display")
 		with open(os.open(cookie, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
-			# For any computer and any display (FamilyWild): what may come to this display must know the number in it.
-			f.write(struct.pack(">HHHH", 0xFFFF, 0, 0, 18) + b"MIT-MAGIC-COOKIE-1" + struct.pack(">H", 16) + os.urandom(16))
+			# What may come to this display must know the number in it. For any computer and any display (FamilyWild), and for
+			# this computer by its name (FamilyLocal), which is the only kind Python's own X library looks for.
+			number, computer = os.urandom(16), socket.gethostname().encode()
+			for family, name in ((0xFFFF, b""), (0x100, computer)):
+				f.write(struct.pack(">HH", family, len(name)) + name + struct.pack(">HH", 0, 18) + b"MIT-MAGIC-COOKIE-1" + struct.pack(">H", 16) + number)
 		read, write = os.pipe()
 		self._start([self.programs["Xvfb"], "-displayfd", str(write), "-screen", "0", "1280x1024x24", "-nolisten", "tcp", "-noreset", "-auth", cookie], pass_fds=(write,))
 		os.close(write)

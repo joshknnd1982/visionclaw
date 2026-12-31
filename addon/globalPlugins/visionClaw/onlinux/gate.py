@@ -15,13 +15,11 @@ from . import commands, picture, sound, x11
 OF_SYSTEM = (
 	"The engine, llama.cpp's server, comes with the system's packages here, so VisionClaw does not download, update or remove it itself. "
 	"A newer one comes with a newer VisionClaw package or with the system's updates.")
-_WORD = "It works inside Microsoft Word, which is a Windows program. Say: proofread this document, for one that you attach in the VisionClaw chat."
 
 # {tool: (what it would do, what is said besides)}; or {tool: a whole sentence} where nothing is missing.
 WINDOWS_ONLY = {
 	"check_engine": OF_SYSTEM, "engine_back": OF_SYSTEM, "remove_engine": OF_SYSTEM,
 	"get_ffmpeg": "FFmpeg is on this computer already: it came with VisionClaw's package, and a newer one comes with that.",
-	"format_document": ("changing the formatting of a document in Word", _WORD), "check_layout": ("checking the layout of a document in Word", _WORD),
 }
 
 

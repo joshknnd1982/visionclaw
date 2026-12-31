@@ -251,6 +251,33 @@ _ALLOWED = re.compile(
 	r"|_Zn[wa]m\w*|_Zd[la]Pv\w*|_ZSt\d+__(?:throw_|glibcxx_assert_fail)\w+|_ZSt9terminatev|_ZNK?St(?:7__cxx11|3__1)?12basic_string\w*")
 
 
+def dynamic(path):
+	"""(the libraries a program or a library needs, the folders it looks for them in), from its dynamic section (elf(5))."""
+	try:
+		with open(path, "rb") as f:
+			data = f.read()
+		if data[:6] != b"\x7fELF\x02\x01":
+			return [], []
+		libraries, folders = [], []
+		at, size, many = struct.unpack_from("<Q", data, 40)[0], *struct.unpack_from("<HH", data, 58)
+		sections = [struct.unpack_from("<IIQQQQIIQQ", data, at + number * size) for number in range(many)]
+		for section in sections:
+			if section[1] != 6:  # SHT_DYNAMIC
+				continue
+			for place in range(section[4], section[4] + section[5], section[9] or 16):
+				tag, value = struct.unpack_from("<qQ", data, place)
+				if tag == 0:
+					break
+				if tag in (1, 15, 29):  # DT_NEEDED, DT_RPATH, DT_RUNPATH
+					begins = sections[section[6]][4] + value
+					said = data[begins:data.index(b"\0", begins)].decode("utf-8", "replace")
+					libraries += [said] if tag == 1 else []
+					folders += said.replace("$ORIGIN", os.path.dirname(path)).split(":") if tag != 1 else []
+	except (OSError, struct.error, ValueError, IndexError):
+		return [], []
+	return libraries, folders
+
+
 def imports(path):
 	"""{library: [what the program uses that is not in it]}, read from the program itself: its dynamic section and symbols
 	(elf(5)). The names are not told apart by library in such a file, so all of them stand with the first."""

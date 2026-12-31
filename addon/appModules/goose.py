@@ -16,8 +16,11 @@
 #   _searchableAttribsForNodeType which parts are of a kind.
 # - Goose tells nobody when an answer comes, so the window is looked at while Goose is in front or at work, on NVDA's main
 #   thread, a short look at a time.
+# In Linda, on Linux, the same window is read through AT-SPI: globalPlugins/visionClaw/onlinux/goosepage.py has the parts
+# that differ there. The rest of this file is the same on both.
 # Nothing here may let an error reach NVDA: a fault is logged and NVDA's own way is used.
 
+import sys
 import time
 
 import addonHandler
@@ -26,17 +29,23 @@ import config
 import controlTypes
 import core
 import gui
-import IAccessibleHandler
 import speech
 import ui
 import wx
 from logHandler import log
-from NVDAObjects.IAccessible.chromium import Document
-from NVDAObjects.IAccessible.ia2Web import Ia2Web
 from scriptHandler import script
 from virtualBuffers import VBufStorage_findMatch_notEmpty, VBufStorage_findMatch_word
 
 from globalPlugins.visionClaw.claw import goosewindow as G
+
+LINUX = sys.platform.startswith("linux")
+if LINUX:
+	from globalPlugins.visionClaw.onlinux import goosepage as P
+	Document, Ia2Web = P.Document, P.ChromiumObject
+else:
+	import IAccessibleHandler
+	from NVDAObjects.IAccessible.chromium import Document
+	from NVDAObjects.IAccessible.ia2Web import Ia2Web
 
 addonHandler.initTranslation()
 
@@ -57,19 +66,23 @@ NAMED = (Role.EDITABLETEXT, Role.COMBOBOX, Role.SPINBUTTON, Role.SWITCH, Role.RA
 CHILDID_SELF, OBJID_CLIENT = 0, -4
 
 
-def _children(acc):
-	return G.comChildren(acc, IAccessibleHandler.IA.IAccessible)
+if LINUX:
+	nodeOf = P.nodeOf
+else:
+	def _children(acc):
+		return G.comChildren(acc, IAccessibleHandler.IA.IAccessible)
+
+	def _parent(acc):
+		return G.comParent(acc, IAccessibleHandler.IA.IAccessible)
+
+	NEAR = (_children, _parent, IAccessibleHandler.normalizeIAccessible)
+
+	def nodeOf(obj):
+		return G.ComNode(obj.IAccessibleObject, NEAR)
 
 
-def _parent(acc):
-	return G.comParent(acc, IAccessibleHandler.IA.IAccessible)
-
-
-NEAR = (_children, _parent, IAccessibleHandler.normalizeIAccessible)
-
-
-def nodeOf(obj):
-	return G.ComNode(obj.IAccessibleObject, NEAR)
+def _attributes(obj):
+	return P.attributesOf(obj) if LINUX else obj.IA2Attributes
 
 
 def _fault(what):
@@ -93,7 +106,7 @@ class GooseThing(Ia2Web):
 
 	def _get__gooseClass(self):
 		try:
-			return self.IA2Attributes.get("class", "")
+			return _attributes(self).get("class", "")
 		except Exception:
 			return ""
 
@@ -202,6 +215,8 @@ def _pageClass(base):
 
 		def _searchableAttribsForNodeType(self, nodeType):
 			found = super()._searchableAttribsForNodeType(nodeType)
+			if LINUX:
+				return found  # what is added there is found by _iterNodesByType
 			extra = None
 			if nodeType == "button":
 				extra = {
@@ -212,6 +227,10 @@ def _pageClass(base):
 			if extra is None or not found:
 				return found
 			return (list(found) if isinstance(found, (list, tuple)) else [found]) + [extra]
+
+		if LINUX:
+			def _iterNodesByType(self, nodeType, direction="next", pos=None):
+				return P.ofKind(self, super()._iterNodesByType(nodeType, direction, pos), nodeType, direction, pos)
 
 	_pages[base] = GoosePage
 	return GoosePage
@@ -229,13 +248,27 @@ def _named(document, attrs):
 	if known is None or now - known[0] > KEEP_SECONDS:
 		if len(_names) > 300:
 			_names.clear()
-		obj = document.getNVDAObjectFromIdentifier(*where)
-		known = _names[where] = (now, nodeOf(obj) if obj is not None else None, {})
+		if LINUX:
+			node = P.partOf(document, where)
+		else:
+			obj = document.getNVDAObjectFromIdentifier(*where)
+			node = nodeOf(obj) if obj is not None else None
+		known = _names[where] = (now, node, {})
 	return known[1], known[2]
 
 
+def _classOf(document, attrs):
+	"""The class names of a control of NVDA's copy of the page. Linda's copy has them not, so there Goose is asked."""
+	if not LINUX:
+		return attrs.get("IAccessible2::attribute_class") or ""
+	if attrs.get("role") != Role.SECTION and attrs.get("role") not in NAMED:
+		return ""
+	node = _named(document, attrs)[0]
+	return node.klass if node is not None else ""
+
+
 def _field(document, attrs):
-	klass = attrs.get("IAccessible2::attribute_class") or ""
+	klass = _classOf(document, attrs)
 	role = attrs.get("role")
 	states = attrs.get("states")
 	if role == Role.SECTION:
@@ -247,7 +280,7 @@ def _field(document, attrs):
 				if "title" not in kept:
 					kept["title"] = G.overlayTitle(node)
 				attrs.update(role=Role.DIALOG, name=kept["title"], alwaysReportName=True)
-		elif G.clickRole(klass, "IAccessibleAction_click" in attrs):
+		elif G.clickRole(klass, ("atspi::action_click" if LINUX else "IAccessibleAction_click") in attrs):
 			attrs["role"] = Role.BUTTON
 			states.discard(State.CLICKABLE)
 			if G.isOpen(_Klass(klass)):
@@ -306,13 +339,13 @@ class AppModule(appModuleHandler.AppModule):
 
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
 		try:
-			if Ia2Web not in [part for cls in clsList for part in cls.__mro__]:
+			if not P.isPart(clsList) if LINUX else Ia2Web not in [part for cls in clsList for part in cls.__mro__]:
 				return
-			if any(issubclass(cls, Document) for cls in clsList):
+			if P.isPage(obj, clsList) if LINUX else any(issubclass(cls, Document) for cls in clsList):
 				clsList.insert(0, GooseDocument)
 				return
 			clsList.insert(0, GooseThing)
-			if obj.role == Role.EDITABLETEXT and obj.IA2Attributes.get("id") == G.MESSAGE_BOX:
+			if obj.role == Role.EDITABLETEXT and _attributes(obj).get("id") == G.MESSAGE_BOX:
 				clsList.insert(0, GooseBox)
 		except Exception:
 			_fault("choosing how an object is read")
@@ -321,8 +354,9 @@ class AppModule(appModuleHandler.AppModule):
 
 	def event_gainFocus(self, obj, nextHandler):
 		try:
-			if isinstance(obj, Ia2Web) and obj.windowHandle != self.window:
-				self.window = obj.windowHandle
+			window = (P.pageOf(obj) if LINUX else obj.windowHandle) if isinstance(obj, Ia2Web) else None
+			if window is not None and window != self.window:
+				self.window = window
 				self.watch = G.Watch()
 				self.lookSoon()
 		except Exception:
@@ -376,6 +410,15 @@ class AppModule(appModuleHandler.AppModule):
 
 	def look(self, whole=True):
 		"""What the window shows now, or None. The looks made by themselves are quick ones (goosewindow.Look)."""
+		if LINUX:
+			page, root = P.rootOf(self.window, self)
+			if page is None:
+				return None
+			if page != self.window:
+				self.window = page
+				self.watch = G.Watch()
+			look = G.Look(root, whole=whole)
+			return look if P.isWhole(root) else None
 		if not self.window:
 			return None
 		found = IAccessibleHandler.accessibleObjectFromEvent(self.window, OBJID_CLIENT, CHILDID_SELF)
