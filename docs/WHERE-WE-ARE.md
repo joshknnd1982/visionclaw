@@ -42,10 +42,11 @@ The same session then corrected, at his word ("Fix both"), what a question about
 | What | State |
 |---|---|
 | Released, marked Latest | 1.35.2 (`v1.35.2`, from commit 83c1d39) |
-| Released for Linux | 1.35.2 (`linux-v1.35.2`, from commit 255df19 of `sona-linux`), and in Sona Manager |
+| Released for Linux | 1.35.2 (`linux-v1.35.2-1`, from commit b5995b3 of `sona-linux`), offered to Sona Manager in pull request 34 of sona-linux/sona-community |
 | In the owner's NVDA | 1.35.0, unless he took a newer one himself since (NVDA+Alt+U) |
 | Walk in `docs/TESTPLAN.md` | as below; SH1 to SH3 (1.35.1) and SI1 to SI3 (1.35.2) are new, and need 1.35.2 |
 
+- **Corrected for Linux alone** (`linux-v1.35.2-1`), at his word (everything made for Sona is to follow Sona's rules, and what does not is corrected and released again): on Sona "lock the computer" did nothing and VisionClaw said that it had told the computer to lock; "sign out" ended everything at once. Both now go Sona's own way, and VisionClaw looks whether the screen is locked before it says so (`onlinux/computerside.py`). Nothing of it concerns Windows.
 - **Do this first**: that session worked in a folder of its own, so the owner's working folder is behind. Run `git pull` there before anything else.
 - **The branch `sona-linux`** holds the edition for Linda, the screen reader of Sona Linux, with its own notes in `docs/linda.md`. It is merged from main, never the other way. A full release for Linux is never marked Latest.
 
