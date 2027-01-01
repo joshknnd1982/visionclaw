@@ -84,7 +84,8 @@ def process(pid, name, path, parent=1, megabytes=10, state="S"):
 	place = os.path.join(ROOT, "proc", str(pid))
 	write(os.path.join(place, "stat"), f"{pid} ({name[:15]}) {state} {parent} 1 1 0 -1 4194304 0 0 0 0 5 5 0 0 20 0 1 0 6000 0 0 0")
 	write(os.path.join(place, "statm"), f"100 {megabytes * 256} 1 1 0 1 0")
-	link(os.path.join(place, "exe"), path)
+	if path:
+		link(os.path.join(place, "exe"), path)
 
 
 def makeSystem():
@@ -648,9 +649,8 @@ class Doings(Made):
 		for stubborn in (False, True):
 			name = f"vcgarden{int(stubborn)}"
 			path = os.path.join(self.home, name)
-			shutil.copy(os.path.realpath(sys.executable), path)
-			one = subprocess.Popen([path, "-c", f"import signal, time\nif {stubborn}: signal.signal(signal.SIGTERM, signal.SIG_IGN)\nprint('ready', flush=True)\ntime.sleep(60)"], stdout=subprocess.PIPE,
-				env=dict(os.environ, PYTHONHOME=sys.base_prefix))
+			shutil.copy(os.path.realpath(shutil.which("bash")), path)
+			one = subprocess.Popen([path, "-c", ("trap '' TERM; " if stubborn else "") + "echo ready; sleep 30 > /dev/null & wait"], stdout=subprocess.PIPE)
 			self.assertEqual(one.stdout.readline(), b"ready\n")
 			self.questions.clear()
 			said = self.run_(f"force close {name}", "end-program")

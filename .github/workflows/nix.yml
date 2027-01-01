@@ -87,9 +87,19 @@ jobs:
           # -noreset: the display would start afresh each time its last window is gone, and refuse whoever comes at that moment.
           nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
             python3 linux/tests/run_existing.py ${{ matrix.share }}
-      # What is done on Windows through PowerShell, and the notes on the system's keys; with Sona's own settings.
+
+  # What VisionClaw does by itself in the place of PowerShell, and the notes on
+  # the system's keys; with Sona's own settings.
+  abilities:
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ github.ref_name == 'sona-linux' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: ${{ env.SONA_CACHE }}
       - name: VisionClaw's abilities
-        if: ${{ !cancelled() && matrix.share == '1/3' }}
         run: |
           mkdir schemas
           curl -fsSL --retry 5 "https://raw.githubusercontent.com/sona-linux/Sona/$SONA_REV/sona-tools/org.sona.desktop.gschema.xml" -o schemas/org.sona.desktop.gschema.xml
