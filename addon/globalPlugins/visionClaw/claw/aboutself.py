@@ -78,6 +78,8 @@ def abilityPassages(question, abilities, here=None):
 	words = psabilities._wordsOf(text)
 	hits = []
 	for ability in abilities.sources():
+		if ability.linux == "windows":
+			continue  # only there on Windows
 		hit = max((len(psabilities._wordsOf(phrase)) for phrase in ability.when if len(psabilities._wordsOf(phrase)) >= 2 and psabilities.phraseIn(phrase, words)), default=0)
 		if hit:
 			hits.append((-hit, ability.name, ability))

@@ -143,8 +143,8 @@ def startUp(plugin):
 	folder = os.path.join(plugin.dataDir, pskeep.FOLDER)
 	# VisionClaw's own abilities and the user's (data/powershell/abilities); what PowerShell on this computer knows,
 	# which is asked only when a request needs it; and the abilities by where they apply, as a file to open.
-	# On Linux there are none: a request that one would fit is then done by what works there, or answered.
-	plugin.psAbilities = psabilities.Abilities([] if host.LINUX else [
+	# On Linux each is done without PowerShell (onlinux/abilities.py); one of the user's that is a PowerShell text is not used.
+	plugin.psAbilities = psabilities.Abilities([
 		(psabilities.BUILT_IN, psabilities.OURS), (os.path.join(folder, "abilities"), psabilities.YOURS)])
 	psabilities.use(plugin.psAbilities)
 	# How each ability went on this computer puts one that went badly behind one the words fit as well (2026-11-24).
@@ -258,12 +258,18 @@ def runnerFor(plugin, onMain, mustAgree):
 	def here():
 		return whereUserIs(plugin, state["task"], onMain)
 
+	def places():
+		return psabilities.Places(ownFolders(), whereNow(plugin))
+
+	doer = None
+	if host.LINUX:
+		from .onlinux import abilities as onLinux
+		doer = onLinux.Doer(plugin, onMain, mustAgree, places)
 	runner = plugin.psRunner = psabilities.Runner(
-		plugin.psAbilities, lambda: flowFor(plugin, mustAgree),
-		lambda: psabilities.Places(ownFolders(), whereNow(plugin)),
+		plugin.psAbilities, lambda: flowFor(plugin, mustAgree), places,
 		llm=lambda task: LLM(plugin.runtime, task) if getattr(plugin, "runtime", None) is not None else None,
-		small=small, ask=lambda question, choices: plugin.clawAsk(question, choices), facts=plugin.psFacts, here=here, role=VISION,
-		tools=toolsOf(plugin), getTool=lambda task, tool, request, closest: tooltools.getTool(plugin, task, tool, request, closest))
+		small=small, ask=lambda question, choices: plugin.clawAsk(question, choices),
+		facts=None if host.LINUX else plugin.psFacts, here=here, role=VISION, linux=doer, tools=toolsOf(plugin), getTool=lambda task, tool, request, closest: tooltools.getTool(plugin, task, tool, request, closest))
 	runner.state = state
 	return runner
 
@@ -364,6 +370,10 @@ def register(add, plugin, text, onMain, confirm, mustAgree, nameIn=None):
 	if getattr(plugin, "psKeep", None) is None:
 		startUp(plugin)
 	plugin.undoers[changes.PS] = lambda owner, change, confirm: undoPs(owner, change, confirm, mustAgree)
+	if host.LINUX:
+		from .onlinux import commands, doings
+		add = commands.named(add)
+		plugin.undoers[doings.KIND] = lambda owner, change, confirm: doings.undo(owner, change, confirm, mustAgree)
 	asked = text("what the user asked for, in their own words", maxLength=300, auto=True)
 
 	def attempt(task, script, said, lookOnly):
@@ -377,10 +387,30 @@ def register(add, plugin, text, onMain, confirm, mustAgree, nameIn=None):
 		return Result(
 			words, dict(outcome.data, kind=outcome.kind, category=outcome.category), outcome.changed, outcome.made)
 
+	def itself(task, said, lookOnly):
+		"""On Linux: through an ability, chosen and filled in as on Windows and done by onlinux/abilities.py. Raises
+		psabilities.NoAbility where none does it; then it is done on the command line (onlinux/commands.py)."""
+		runner = runnerFor(plugin, onMain, mustAgree)
+		runner.state["task"] = task
+		try:
+			words, data, changed, made = runner.run(task, said or getattr(task, "request", ""), lookOnly)
+		except psabilities.NoAbility:
+			raise
+		except psabilities.AbilityError as e:
+			if getattr(e, "tried", ""):
+				wentFor(plugin).keep(e.tried, False)
+			raise ToolError(str(e))
+		finally:
+			runner.state["task"] = None
+		wentFor(plugin).keep(data["ability"], True)
+		return Result(words, data, changed, made)
+
 	def through(task, said, lookOnly, write=False):
 		"""Through the loop (claw/psloop.py): an ability chosen, filled in and rendered by plain code; where none does
 		it and the model may write PowerShell, a script written one piece at a time; tried again where it did not
 		work, by the stop rules. Every script goes the flow's one way: checked, said, asked about, run."""
+		if host.LINUX:
+			return itself(task, said, lookOnly)
 		loop = loopFor(plugin, task, onMain, mustAgree)
 		runner = runnerFor(plugin, onMain, mustAgree)
 		pruned, plugin.psPruned = getattr(plugin, "psPruned", ""), ""

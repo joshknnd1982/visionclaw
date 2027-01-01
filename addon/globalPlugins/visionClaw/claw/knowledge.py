@@ -9,6 +9,7 @@
 import os
 import re
 
+from . import host
 from .llm import clip
 from .memory import score, words
 
@@ -124,8 +125,7 @@ class Knowledge:
 				names = []
 			for name in names:
 				if name.endswith(".md"):
-					with open(os.path.join(self._folder, name), encoding="utf-8") as f:
-						self._sections += sections(f.read(), name[:-3])
+					self._sections += sections(host.note(os.path.join(self._folder, name)), name[:-3])
 		for name, loader in list(self._lazy.items()):
 			del self._lazy[name]
 			try:

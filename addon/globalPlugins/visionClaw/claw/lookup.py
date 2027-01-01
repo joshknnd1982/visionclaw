@@ -33,8 +33,10 @@ RANK = ORDER + (TRAINING, LIBRARY, MINE, PAD)
 ORIGINS = {
 	NVDA: "NVDA", APP: "this program", WINDOW: "this window", SYSTEM: "Windows", LIBRARY: "your library",
 	MINE: "what you asked VisionClaw to remember", TRAINING: "the training material", PAD: "your scratchpads"}
+# Who the keys of the desktop and the file manager are from in the notes for Linux (onlinux/knowledge).
+SONA = "Sona"
 if host.LINUX:
-	ORIGINS[NVDA] = "Linda"
+	ORIGINS[NVDA], ORIGINS[SYSTEM] = "Linda", host.THE_SYSTEM
 TOOL = "look_up"
 # Questions about the interfaces through which programs tell screen readers what is on the screen. Notes on
 # them would answer everyday questions with how a program is made ("button" is an ARIA role), so they are
@@ -266,6 +268,11 @@ NOTES.update({
 		SYSTEM, "VisionClaw's notes on the settings of Windows it can read and change", _knowledge.GATED["powershell-settings"]),
 })
 # Written for people who write add-ons. Left out unless the question is about that.
+if host.LINUX:
+	for _name in ("windows-keyboard", "windows-accessibility", "app-explorer"):
+		NOTES[_name] = (SYSTEM, SONA)
+	NOTES["powershell-settings"] = (SYSTEM, "VisionClaw's notes on the settings of the desktop it can read and change", _knowledge.GATED["powershell-settings"])
+	NOTES["visionclaw-powershell"] = (NVDA, "VisionClaw's notes on commands and its abilities", _POWERSHELL)
 DEVELOPER_NOTES = frozenset(("addon-development", "objects-and-events", "nvda-inside", "guides"))
 _DEVELOPER = re.compile(
 	r"\b(add-?ons?|plug-?ins?|code|coding|script(s|ing)?|python|function|method|class|module|api|develop\w*|"
@@ -312,7 +319,7 @@ _ASKS_KEY = re.compile(
 	r"\b(what|which) (key|shortcut|command|hot ?key|gesture)s?\b|\bpress\b"
 	r"|\b(key|shortcut|command|hot ?key|gesture)s? (for|to|that|do i|does|is used|are used)\b", re.IGNORECASE)
 # A key written out, like NVDA+T or control+alt+n.
-_MODIFIER = r"(?:nvda|control|ctrl|alt|shift|windows|win|insert|caps ?lock)"
+_MODIFIER = r"(?:nvda|control|ctrl|alt|shift|windows|win|insert|caps ?lock" + ("|super|linda)" if host.LINUX else ")")
 _KEY = re.compile(rf"\b(?:{_MODIFIER}\s*\+\s*)+[a-z0-9]+\b", re.IGNORECASE)
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+")
 
@@ -324,6 +331,8 @@ _SAME = {
 	"focu": "focus",
 	"pc": "comput", "laptop": "comput", "tray": "notific", "erase": "delet", "remov": "delet",
 }
+if host.LINUX:
+	_SAME["linda"] = "nvda"  # the screen reader, by the name it has there
 
 
 def root(word):
@@ -595,7 +604,8 @@ def isWhatIs(question):
 
 def _key(text):
 	text = re.sub(r"\s*\+\s*", "+", text.lower())
-	return text.replace("ctrl+", "control+").replace("win+", "windows+").replace("insert+", "nvda+")
+	text = text.replace("ctrl+", "control+").replace("win+", "windows+").replace("insert+", "nvda+")
+	return text.replace("super+", "windows+").replace("linda+", "nvda+") if host.LINUX else text
 
 
 def keysIn(question):
@@ -837,6 +847,6 @@ def quoted(result, pick=""):
 	if lines[0].startswith(_HERE_LINES):
 		# Where the user is: the program, the window and the control with the focus belong together.
 		return " ".join(line for line in lines[:4] if line.startswith(_HERE_LINES))
-	windows = f"From {ORIGINS[SYSTEM]}:"
+	windows = (f"From {ORIGINS[SYSTEM]}:", f"From {SONA}:")
 	second = next((line for line in lines[1:] if line.startswith(windows)), "")
 	return lines[0] if lines[0].startswith(windows) or not second else f"{lines[0]} {second}"

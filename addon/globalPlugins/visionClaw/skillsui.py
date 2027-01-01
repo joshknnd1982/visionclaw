@@ -58,7 +58,7 @@ def views():
 		# Translators: A way of showing the skills in the skills window.
 		(TOOLS, _("Skills that need a tool")),
 		# Translators: A way of showing the skills window's list: VisionClaw's PowerShell abilities instead of skills.
-		(ABILITIES, _("PowerShell abilities, by kind of job")),
+		(ABILITIES, "VisionClaw's abilities, by kind of job" if host.LINUX else _("PowerShell abilities, by kind of job")),
 		# Translators: A way of showing the skills window's list: VisionClaw's chains of steps instead of skills.
 		(CHAINS, _("Chains of steps")),
 		# Translators: A way of showing the skills window's list: the skills and chains VisionClaw learned by itself.
@@ -90,6 +90,8 @@ def abilityText(ability):
 	lines.append("Yours." if ability.source == "yours" else "Comes with VisionClaw.")
 	if getattr(ability, "isStage", False):
 		lines.append("It works on what another ability found; it is not asked for alone.")
+	if ability.linux == "windows":
+		return f"{ability.name}\n{ability.about}"  # it is only there on Windows, and says so
 	lines.append("It only looks and changes nothing." if ability.looks else
 		"It changes something: what it would do is said in plain words and asked about first, every time.")
 	kind = ability.scope.type

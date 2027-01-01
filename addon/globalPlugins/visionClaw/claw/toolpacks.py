@@ -487,7 +487,7 @@ class Tools:
 			return self._found[low]
 		if host.LINUX:
 			path = host.program(low)
-			self._found[low] = Found(path, "path") if path else None
+			self._found[low] = Found(path, "windows" if path.startswith(host.SYSTEMS_OWN) else "path") if path else None
 			return self._found[low]
 		found = None
 		for entry in CATALOG:
@@ -522,6 +522,8 @@ class Tools:
 				else f"It is one of the tools of {entry['name']}, which was on this computer already; VisionClaw did not install it.")
 		if found.how == "windows":
 			return "It comes with Windows."
+		if host.LINUX:
+			return "It is not a part of the system: someone put it on this computer, as VisionClaw does when you have it get a tool."
 		return "It did not come from VisionClaw: someone put it into a folder Windows looks in for programs."
 
 	def packFacts(self, name):

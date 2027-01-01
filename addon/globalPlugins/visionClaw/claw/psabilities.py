@@ -92,14 +92,22 @@ class Ability:
 		# (WANTS): a file, two files, a folder, a command's name, a tool; so that "how big is" alone means nothing.
 		self.lead, self.wants = "", ""
 		self.native, self.needs, self.nativeLead = "", [], ""
+		# On Linux, what does it there in the place of PowerShell (onlinux/abilities.py): "look", "do", "end", or "windows" for
+		# something that is only there on Windows.
+		self.linux = ""
 
 	@property
 	def isStage(self):
-		return bool(self.stage) or self.pocket in pocket.STAGES
+		return bool(self.stage) or self.pocket in pocket.STAGES or self.linux == "end"
 
 	@property
 	def looks(self):
 		return self.risk in R.LOOKING
+
+	@property
+	def own(self):
+		"""Whether VisionClaw can do it without a tool the user names."""
+		return bool(self.pocket or self.powershell or self.linux)
 
 	def words(self):
 		"""Everything that says what it is for, as one text, for ranking."""
@@ -313,7 +321,7 @@ def check(ability):
 		wrong.append(f"It needs a type, one of: {', '.join(scope.TYPES)}.")
 	if ability.risk not in R.CLASSES or ability.risk in R.REFUSED:
 		wrong.append(f"Its risk must be a class VisionClaw runs after a yes; {ability.risk} is not.")
-	if not (ability.pocket or ability.powershell or ability.facts or ability.stage or ability.native):
+	if not (ability.own or ability.facts or ability.stage or ability.native):
 		wrong.append("It has no implementation: no pocket tool, no PowerShell text, no tool and no fact.")
 	wrong += nativeProblems(ability)
 	if ability.pocket and ability.pocket not in pocket.SOURCES and ability.pocket not in pocket.STAGES:
@@ -441,6 +449,11 @@ _FORGET = re.compile(
 	r"\b(?:forget|delete|clear|erase|wipe|remove|throw away)\b.{0,30}\b(?:power\s?shell|scripts?)\s+(?:history|runs?|records?)\b"
 	r"|\b(?:forget|delete|clear|erase|wipe|remove)\b.{0,20}\bhistory of (?:the |your |all )?(?:power\s?shell|scripts)\b"
 	r"|\b(?:forget|delete|erase)\b.{0,12}\b(?:the |that )?last (?:power\s?shell )?(?:run|script)\b", re.IGNORECASE)
+if host.LINUX:
+	# There the list is one of commands (onlinux/commands.py).
+	_FORGET = re.compile(_FORGET.pattern
+		+ r"|^\W*(?:please\s+)?(?:forget|delete|clear|erase)\s+(?:all\s+)?(?:the\s+)?(?:last\s+command|(?:whole\s+)?list\s+of\s+(?:the\s+)?commands|commands)(?:\s+(?:that\s+)?you\s+(?:ran|have\s+run))?\W*$",
+		re.IGNORECASE)
 _KEEP = re.compile(
 	r"\b(?:keep|save|store|hold on to)\b.{0,12}\b(?:that|the|this)\b.{0,12}\b(?:last\s+)?(?:power\s?shell\s+)?script\b"
 	r"|\b(?:keep|save|store)\b.{0,12}\b(?:that|the|this)\s+(?:last\s+)?power\s?shell\s+(?:command|run|script)\b", re.IGNORECASE)
@@ -536,6 +549,12 @@ class Abilities:
 				if wrong:
 					self.problems[slug] = wrong
 					continue
+				if host.LINUX:
+					from ..onlinux import abilities as onLinux
+					ability, why = onLinux.fit(ability)
+					if ability is None:
+						self.problems[slug] = [why]
+						continue
 				self.byName[slug] = ability
 		return self
 
@@ -714,6 +733,9 @@ class Abilities:
 
 	def infoText(self, here=None):
 		"""What VisionClaw can do with PowerShell, in sentences, for the user who asks."""
+		if host.LINUX:
+			from ..onlinux import abilities as onLinux
+			return onLinux.infoText(self, here)
 		sources = self.sources()
 		looking = sorted(ability.name for ability in sources if ability.looks)
 		changing = sorted(ability.name for ability in sources if not ability.looks)
@@ -767,7 +789,12 @@ def computerFacts(config="", data="", addon="", environ=None):
 			facts["own logs"] = os.path.normpath(os.path.join(data, "logs"))
 	if addon and os.path.isdir(addon):
 		facts["own addon"] = os.path.normpath(addon)
-	settings = tuple(os.path.normpath(folder) for folder in (environ.get("APPDATA"), environ.get("LOCALAPPDATA")) if folder and os.path.isdir(folder))
+	if host.LINUX:
+		facts["nvda program"], home = "linda", os.path.expanduser("~")
+		places = (environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share"))
+	else:
+		places = (environ.get("APPDATA"), environ.get("LOCALAPPDATA"))
+	settings = tuple(os.path.normpath(folder) for folder in places if folder and os.path.isdir(folder))
 	if settings:
 		facts["app settings"] = settings
 	return facts
@@ -1115,8 +1142,8 @@ def runPocket(links, cancel=None):
 
 def pocketCan(links, request):
 	"""Whether VisionClaw's own pocket tools do the whole chain: every link has one, none is an end that writes,
-	and the user did not ask for PowerShell by name."""
-	if _BY_PS.search(request or ""):
+	and the user did not ask for PowerShell by name, which on Linux changes nothing."""
+	if _BY_PS.search(request or "") and not host.LINUX:
 		return False
 	return all(link.ability.pocket and not link.ability.sink for link in links) and links[0].ability.pocket in pocket.SOURCES
 
@@ -1151,6 +1178,11 @@ def chooseSchema(names, none=True):
 
 def formSchema(ability, names, fields=()):
 	return {"type": "object", "properties": {name: ability.params[name].schema(fields) for name in names}, "required": list(names)}
+
+
+# What is said to somebody who names PowerShell where there is none.
+NO_POWERSHELL = "VisionClaw did this by itself: PowerShell is not a part of this computer."
+_HEAR = "Ask which abilities do you have to hear what there is." if host.LINUX else "Ask what can you do with PowerShell to hear what there is."
 
 
 class Planner:
@@ -1192,7 +1224,7 @@ class Planner:
 		offered = [item for item in offered if item[0].slug not in self.tried]
 		if not offered:
 			raise NoAbility(
-				"None of VisionClaw's abilities does that. Ask what can you do with PowerShell to hear what there is. Nothing was run.")
+				f"None of VisionClaw's abilities does that. {_HEAR} Nothing was run.")
 		if not sure and self.small:
 			# Asked to have a script written: whether an ability does all of it is the model's to say, and a very small model
 			# cannot say that none does. Plain code does not guess here: no ability is taken, and the script is written.
@@ -1213,8 +1245,7 @@ class Planner:
 				answer = self._json(system, user, chooseSchema(names, none=not self.small), 40).get("ability")
 				if answer == NONE and not self.small:
 					raise NoAbility(
-						"None of VisionClaw's abilities does all of that. Ask what can you do with PowerShell to hear what "
-						"there is. Nothing was run.")
+						f"None of VisionClaw's abilities does all of that. {_HEAR} Nothing was run.")
 				source = self.abilities.get(answer)
 				if source is None or source.isStage:
 					# A model that names nothing that begins: the best by the words is taken, and that is said.
@@ -1504,16 +1535,17 @@ class Runner:
 	in: abilities: an Abilities. flow(): the one way a PowerShell script is run (claw/psflow.Flow). places(): a
 	Places for now. llm(task): the models, or None. small(): whether the model that fills in forms is one of the
 	very smallest. ask(question, choices): the user's choice. facts: a claw/psfacts.Facts, or None. here(): where
-	the user is (claw/scope.py), or None. role: which model is asked."""
+	the user is (claw/scope.py), or None. role: which model is asked. linux: on Linux, what does there what PowerShell
+	does on Windows (onlinux/abilities.Doer)."""
 
 	def __init__(self, abilities, flow, places, llm=None, small=None, ask=None, facts=None, here=None, role="vision",
-			tools=None, getTool=None):
+			tools=None, getTool=None, linux=None):
 		self.abilities, self.flow, self.places, self.llm = abilities, flow, places, llm
 		self.small, self.ask, self.facts, self.here, self.role = small or (lambda: False), ask, facts, here or (lambda: None), role
 		# tools: a claw/toolpacks.Tools, or None. getTool(task, tool, request, closest): asks the user whether to
 		# download the pack that has a tool, and installs it after a yes; returns ("installed", "closest", "nothing"
 		# or "failed", a sentence to say besides).
-		self.tools, self.getTool = tools, getTool
+		self.tools, self.getTool, self.linux = tools, getTool, linux
 
 	def planner(self, task, notes=None, llm=None):
 		"""A Planner for this request, with the models, the places and the asking this runner was handed."""
@@ -1525,7 +1557,7 @@ class Runner:
 		"""(text for the user, plain facts, what changed, files made). Raises AbilityError with a plain sentence
 		where it cannot be done; a no from the user and a refusal by the checker are answers, not errors."""
 		request = str(request or "")
-		notes = []
+		notes = [NO_POWERSHELL] if host.LINUX and _BY_PS.search(request) else []
 		planner = self.planner(task, notes)
 		try:
 			links = planner.plan(request, self.here(), bool(_BY_PS.search(request)), looking=lookOnly)
@@ -1556,7 +1588,7 @@ class Runner:
 			found = self._byTool(task, named, links, request, data, notes)
 			if found is not None:
 				return found
-		if not (source.pocket or source.powershell):
+		if not source.own:
 			raise AbilityError(f"{source.name} is done with a tool that is not on this computer. Nothing was run.")
 		if pocketCan(links, request):
 			try:
@@ -1567,6 +1599,8 @@ class Runner:
 				raise AbilityError(f"{e} Nothing was changed.")
 			text = said(links, found.rows, found.text, found.notes + notes)
 			return text, dict(data, how="pocket", rows=len(found.rows or ())), (), (), None
+		if self.linux is not None:
+			return self.linux.do(task, links, request, data, notes)
 		if not source.powershell:
 			raise AbilityError(
 				f"{source.name} is done by VisionClaw's own tool, which only looks, and has no PowerShell beside it. Ask for it "
@@ -1621,7 +1655,7 @@ class Runner:
 		if found is None:
 			entry = toolpacks.packOf(named)
 			inPack = entry is not None and named in entry["tools"]
-			other = bool(source.pocket or source.powershell)
+			other = source.own
 			if inPack and does and self.getTool is not None and not tools.declined(entry):
 				answer, told = self.getTool(task, named, request, other)
 				if answer == "nothing":
@@ -1636,12 +1670,12 @@ class Runner:
 			if found is None:
 				if not other:
 					raise AbilityError(psalike.said(tools.suggestion(named, self.facts)) + " Nothing was run.")
-				instead = "VisionClaw's own tool" if pocketCan(links, request) else "PowerShell"
+				instead = "VisionClaw's own tool" if pocketCan(links, request) else "VisionClaw itself" if host.LINUX else "PowerShell"
 				notes.append(f"{named} is not on this computer, so {instead} did this instead."
 					+ (f" To get {named}, say: download {named}." if inPack else ""))
 				return None
 		if not does:
-			if source.pocket or source.powershell:
+			if source.own:
 				notes.append(f"{named} was not used for this: VisionClaw has no way of its own to run it for this job.")
 				return None
 			raise AbilityError(f"VisionClaw has no way to run {named} for this. Nothing was run.")
@@ -1664,7 +1698,7 @@ class Runner:
 				return None
 		if found.how == "pack" and not tools.mayUse(tool, options):
 			notes.append(f"The {tool} on this computer does not take the options VisionClaw would give it, so it was not used.")
-			return None if (source.pocket or source.powershell) else ("", dict(data, how="none"), (), (), None)
+			return None if source.own else ("", dict(data, how="none"), (), (), None)
 		entry = toolpacks.packOf(tool)
 		what = (
 			f"It runs {tool}, " + (f"one of the tools of {entry['name']}" if found.how == "pack" and entry else "a program on this computer")
@@ -1674,7 +1708,8 @@ class Runner:
 		# A program that did not come from VisionClaw, from Windows or from a pack is asked about every time, by its place.
 		foreign = found.how == "path"
 		if foreign:
-			what += " This program did not come from VisionClaw or from Windows: someone put it on this computer."
+			what += (" This program is not a part of the system: someone put it on this computer." if host.LINUX
+				else " This program did not come from VisionClaw or from Windows: someone put it on this computer.")
 		outcome = self.flow().attemptTool(task, found.path, args, request, what, tool=tool, always=foreign,
 			quiet=toolpacks.NATIVE.get(tool, {}).get("quiet", ()))
 		data.update(outcome.data, how="native", kind=outcome.kind, category=outcome.category, tool=tool)

@@ -23,7 +23,7 @@ import owntemp  # noqa: E402
 import run_all  # noqa: E402
 
 SECONDS = 900
-_POWERSHELL = "It is about Windows PowerShell and scripts for it."
+_POWERSHELL = "It is about Windows PowerShell and scripts for it. What VisionClaw does by itself on Linux: test_abilities.py."
 _WORDS = "It checks sentences and keys word for word as they are on Windows; on Linux they name Linda and its keys."
 _GOOSE = (
 	"It begins with downloading VisionClaw's own Goose for Windows. On Linux Goose comes as a package: test_visionclaw_goose.py works with "
@@ -36,6 +36,7 @@ _FONTS = "The pictures it looks at are drawn with Windows' own fonts."
 WINDOWS_ONLY = {
 	"test_psabilities.py": _POWERSHELL, "test_psdescribe.py": _POWERSHELL, "test_psforms.py": _POWERSHELL, "test_psloop.py": _POWERSHELL,
 	"test_psrun.py": _POWERSHELL, "test_usecases.py": _POWERSHELL, "test_toolpacks.py": _POWERSHELL, "test_pocket.py": _POWERSHELL,
+	"test_psalike.py": "It names the commands of PowerShell and the programs of Windows that do a tool's job. Those of Linux: test_abilities.py, Alike.",
 	"test_aboutself.py": _WORDS, "test_accessible.py": _WORDS, "test_computer.py": _WORDS, "test_everyday_skills.py": _WORDS, "test_gamepad.py": _WORDS,
 	"test_languages.py": _WORDS, "test_libraries.py": _WORDS, "test_nvdalog.py": _WORDS, "test_places.py": _WORDS, "test_planning.py": _WORDS,
 	"test_runtime.py": _WORDS, "test_skills_window.py": _WORDS,
@@ -82,8 +83,13 @@ DIFFERENT = {
 		"	spec.loader.exec_module(made)\n", "	here, sys.platform = sys.platform, 'win32'\n	spec.loader.exec_module(made)\n	sys.platform = here\n",
 		"The keys and the speech are tried with stand-ins for NVDA's objects. With Linda's own: test_visionclaw_goosewindow.py."),
 	"test_lookup.py": (
-		"from visionClaw.claw import lookup, orchestrator, planner, policy, ranking, tools\n", 'from visionClaw.claw import lookup, orchestrator, planner, policy, ranking, tools\nlookup.ORIGINS[lookup.NVDA] = "NVDA"\n',
-		"There such an answer begins with \"From Linda\"; test_visionclaw_keys.py checks in Linda that NVDA is not named."),
+		"from visionClaw.claw import lookup, orchestrator, planner, policy, ranking, tools\n", (
+			"from visionClaw.claw import host, lookup, orchestrator, planner, policy, ranking, tools\nlookup.ORIGINS.update({lookup.NVDA: 'NVDA', lookup.SYSTEM: 'Windows'})\n"
+			"host.note = lambda path: open(path, encoding='utf-8').read()\nlookup.NOTES.update({name: (lookup.SYSTEM, 'Windows') for name in ('windows-keyboard', 'windows-accessibility', 'app-explorer')})\n"),
+		"The search itself is tried, with the notes of Windows. Those of Linux, which say \"From Linda\" and \"From Sona\", are in test_abilities.py, Notes."),
+	"test_learn.py": (
+		"from visionClaw.claw import learn, lookup, orchestrator, planner, policy, tools\n", "from visionClaw.claw import learn, lookup, orchestrator, planner, policy, tools\nlookup.ORIGINS[lookup.SYSTEM] = 'Windows'\n",
+		"There an answer from the system's notes begins with \"From Sona\" or \"From the system\"."),
 	"test_portable_window.py": (
 		"# Into a portable NVDA: none there, and NVDA's own window is offered; an installed NVDA is refused.\n",
 		"from visionClaw.claw import host  # noqa: E402\nhost.LINUX = False\n",

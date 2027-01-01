@@ -29,7 +29,7 @@ from . import janas
 from . import bestfit
 from . import universal
 from . import speed
-from . import addonget, attached, cmdline, diskspace, takeapart, uninstall
+from . import addonget, attached, cmdline, diskspace, host, takeapart, uninstall
 from . import intent, talk
 from .llm import LLMError, clip, uncut
 from .task import Step
@@ -958,6 +958,10 @@ RECIPES = {
 		"few, and click one after asking",
 		("pick_seat",)),
 }
+if host.LINUX:
+	# What is done there without PowerShell is called by what it is.
+	from ..onlinux import commands as _onLinux
+	RECIPES.update({name: (*said, RECIPES[name][2]) for name, said in _onLinux.JOBS.items()})
 # The step that checks what a request depends on ("if you see the Recycle Bin, open it") is no recipe: plain
 # code puts it before the steps of what is to be done (`conditional`).
 IF = "if"

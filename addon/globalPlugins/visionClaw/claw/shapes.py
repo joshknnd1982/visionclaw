@@ -13,6 +13,7 @@
 import os
 import re
 
+from . import host
 from . import task as taskModule
 from . import verify
 from .memory import _COMMON, _WORD, stem, words
@@ -267,9 +268,8 @@ def _windowsKeyNotes():
 	"""The notes on Windows' own keys as text, read once; "" where they cannot be read."""
 	if not _keyNotes:
 		try:
-			with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge", "windows-keyboard.md"),
-					encoding="utf-8") as notes:
-				_keyNotes.append(notes.read())
+			# The Windows key is called Super on Linux; the keys are pressed by the name NVDA has for it.
+			_keyNotes.append(host.note(os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge", "windows-keyboard.md")).replace("Super+", "Windows+"))
 		except OSError:
 			_keyNotes.append("")
 	return _keyNotes[0]

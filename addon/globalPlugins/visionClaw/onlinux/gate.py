@@ -32,7 +32,7 @@ def sentence(name):
 def gated(name, fn, plugin=None, tools=None, confirm=None, agree=None):
 	"""The tool's function, the one that does its work on Linux (commands.py), or one that says why it is not there. What the desktop does not give, such as the windows in a
 	Wayland session, a picture of the screen, sound or a program that opens a file, is told in the sentence it comes with."""
-	fn = commands.forTool(name, plugin, tools, confirm, agree) or fn
+	fn = commands.forTool(name, plugin, tools, confirm, agree, fn) or fn
 	said = sentence(name)
 	if not said:
 		@functools.wraps(fn)

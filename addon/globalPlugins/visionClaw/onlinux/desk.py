@@ -30,7 +30,7 @@ ITEM, ITEM_PATH = "org.kde.StatusNotifierItem", "/StatusNotifierItem"
 PROPERTIES = "org.freedesktop.DBus.Properties"
 MOST = 100
 NO_TRAY = (
-	"No system tray answers on this desktop, so what is in it cannot be read. In Sona it is a program that has to be installed first, in Sona Manager, All Software, System Tray.")
+	"No system tray answers on this desktop, so what is in it cannot be read. In Sona it is a program that has to be installed first, in Sona Manager, Get Software, System Tray.")
 NO_LIST = "The program that shows notifications on this desktop keeps no list that other programs can read. Sona's own keeps one, on the Sona desktop."
 NO_CLIPBOARD = "This desktop keeps only what was copied last, and no history of the clipboard, so there is no list to read."
 

@@ -364,7 +364,7 @@ _LINUX_PARTS = {
 	"start": ("the main menu", "alt+f1", "Alt+F1, or in Sona the Super key",
 		"The arrow keys move through it, a letter jumps to what begins with it, Enter or the right arrow opens a group, and Escape closes it."),
 	"tray": ("the system tray", "windows+b", "Super+B",
-		"In Sona it is a list, where the arrow keys move and Enter opens; it has to be installed first, in Sona Manager, All Software."),
+		"In Sona it is a list, where the arrow keys move and Enter opens; it has to be installed first, in Sona Manager, Get Software."),
 	"notifications": ("the list of notifications", "windows+n", "Super+N",
 		"The arrow keys move through the notifications, Enter does what one offers, and Escape closes the list."),
 	"run": ("the window that runs a command", "alt+f2", "Alt+F2", "Type the name of a program and press Enter."),

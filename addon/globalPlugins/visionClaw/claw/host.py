@@ -12,6 +12,7 @@
 #   dataDir()          where VisionClaw keeps its data on Linux
 #   program(name)      where a program VisionClaw starts is, on Linux
 #   notHere(what)      the sentence for something that exists on Windows only
+#   note(path)         one of VisionClaw's own notes, as it is true on Linux
 #   words(text)        one of VisionClaw's own sentences as it is true on Linux
 #
 # No NVDA dependencies.
@@ -118,6 +119,10 @@ def _runs(path):
 	return bool(path) and os.path.isfile(path) and os.access(path, os.X_OK)
 
 
+# Where the programs of the system itself are: only its administrator puts something there.
+SYSTEMS_OWN = ("/run/current-system/", "/run/wrappers/", "/etc/profiles/", "/nix/store/", "/usr/bin/", "/usr/sbin/", "/bin/", "/sbin/")
+
+
 def program(name):
 	"""The full path of a program, or "" where it is not on this computer: what the environment names, what the package
 	was built with, the PATH, then the folders NixOS and other distributions keep programs in."""
@@ -175,8 +180,23 @@ def notHere(what, why=""):
 	return f"VisionClaw does not do this on Linux: {what}." + (f" {why}" if why else "")
 
 
+def note(path):
+	"""The text of one of VisionClaw's own notes (claw/knowledge/*.md). On Linux what is about Windows itself in them, its keys,
+	its settings, its file manager, gives way to what is true there (onlinux/notes.py)."""
+	with open(path, encoding="utf-8") as f:
+		text = f.read()
+	if not LINUX:
+		return text
+	from ..onlinux import notes
+	return notes.text(path, text)
+
+
 # --- VisionClaw's own sentences, as they are true on Linux ---
 
+# Where NVDA is a part of a name or of a thing that is NVDA's and not Linda's: NV Access's own guides, the add-on NVDA Coach,
+# the NVDA wiki, the lessons of others that teach NVDA.
+_KEPT = (r"(?<!\bLearn )(?<!\bteach )(?<!\bteaches )(?<!\bJAWS to )(?<!\bWindow-Eyes to )",
+	r"(?![A-Za-z0-9_]| (?:(?:Developer|User|Add-on Development) Guide|Coach|[Ww]iki|workshops|Screen Reader Series)\b|'s community\b)")
 # Each is (what stands in VisionClaw's English text, what is said on Linux), the longer ones first. Only VisionClaw's own
 # sentences go through here, before anything of the user's is put into them: a file, a page or a window that has the word
 # Windows in its name keeps it.
@@ -199,9 +219,8 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	# Not "Windows 11" or "Windows PowerShell", which are names, and not the windows on the screen.
 	(r"\b([Aa]) Windows (?=setting|part|feature|page|window)", r"\1 system "),
 	(r"(?<!\b[Aa] )(?<![Pp]rogram for )(?<!Git for )\bWindows(?! ?\d| PowerShell| Server| Defender| Forms)\b", "the system"),
-	# Not the titles of NV Access's own guides.
-	(r"(?<![A-Za-z0-9_])[Aa]n NVDA(?![A-Za-z0-9_])", "a Linda"),
-	(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_]| (?:Developer|User|Add-on Development) Guide)", "Linda"),
+	(r"(?<![A-Za-z0-9_])[Aa]n NVDA" + _KEPT[1], "a Linda"),
+	(r"(?<![A-Za-z0-9_])" + _KEPT[0] + "NVDA" + _KEPT[1], "Linda"),
 	(r"(?<![\w.])winget(?![\w.])", "Nix"),
 	# What the models are told first: they know NVDA, and nobody told them of Linda.
 	(r"\bthe Linda screen reader\b", "the screen reader Linda, NVDA for Linux"),
@@ -210,7 +229,7 @@ _START = re.compile(r"(?:^|(?<=[.!?:] ))the (?=system|trash|file manager|clipboa
 
 
 # A name another program chose or a sentence of another language: only the screen reader's name is changed there.
-_NAME = re.compile(r"(?<![A-Za-z0-9_])NVDA(?![A-Za-z0-9_])")
+_NAME = re.compile(r"(?<![A-Za-z0-9_])NVDA" + _KEPT[1])
 
 
 def named(text):
@@ -230,6 +249,7 @@ _ASKED = re.compile(rf"\bLinda(?=\+|'s?\s+(?:own\s+)?(?:{_READER_WORDS})\b|\s+(?
 	r"\s+(?:(?:is|was|gets|keeps?|just)\s+)?(?:crash(?:ed|es|ing)?|froze|frozen|freez(?:e|es|ing)|lag(?:s|ged|ging)?|hung|hangs?|not responding|silent)\b"
 	r"(?!\s+(?:up|out|on|into|her|his|their|our|my|your|the|a|an|at)\b)|\s+(?:is\s+)?(?:keeps?\s+)?making\b.*\b(?:errors?|beeps?)\b|"
 	r"\s+(?:just\s+)?log(?:ged)?\b(?!\s+(?:in|out|on|off)\b)|\s+(?:had|have|get|got)\s+(?:any\s+|an\s+|some\s+)?errors?\b|"
+	r"\s+(?:keeps?|stores?|saves?|writes?|puts?)\s+(?:its|the|all\s+its)\s+(?:own\s+)?(?:logs?|log\s+files?|settings?|add-?ons?|configuration|config|profiles?)\b|"
 	r"\s+started\s+with\s+(?:\w+\s+)?add-?ons?\b|\s+check(?:ed)?\s+for\s+updates\b|\s+saved?\s+(?:my|the)\s+(?:profile|settings?|configuration)\b|"
 	r"\s+(?:load(?:ed)?|doing\s+just\s+now)\s*[?.!]?\s*$|"
 	r"\s+stopped\s+(?:talking|speaking|responding|reading|working)\b|\s+been\s+running\b(?!\s+(?:a|an|the|to|for|from|late)\b)|"

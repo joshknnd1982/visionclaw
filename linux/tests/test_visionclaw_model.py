@@ -7,6 +7,7 @@ VisionClaw's own window, and then it is asked, looks at the screen, and changes 
 (LINDA_RIG_NET=1) and about 2 GB; run on its own."""
 import re
 import time
+from pathlib import Path
 
 import pytest
 from visionclawRig import MODEL, Session, getModel, plain
@@ -57,6 +58,40 @@ def _ask(session, words, *parts, timeout=900):
 	finally:
 		print(f"=== {words} ({time.monotonic() - started:.0f} s)\n" + "\n".join(session.spoken(mark)), flush=True)
 	return said
+
+
+def test_abilitiesAndKeys(session):
+	"""Typed into the Ask window and judged by what Linda says: what VisionClaw does by itself, and the keys of the system."""
+	desktop = session.desktop
+	getModel(session)
+	documents = Path(session.run("from globalPlugins.visionClaw.onlinux import programs\nresult = programs.userFolders()['documents']"))
+	letters, archive = documents / "Letters", documents / "letters.zip"
+	letters.mkdir(parents=True)
+	(letters / "rent.txt").write_text("Dear Ann,\nthe budget for March is 300.\n", encoding="utf-8")
+	try:
+		for words, parts in (
+				("how do I lock the computer with the keyboard", ("Control+Alt+L",)), ("how do I show the desktop", ("Super+D",)),
+				("find the lines that mention budget in my Documents folder", ("rent.txt", "budget for March"))):
+			mark = desktop.mark()
+			said = _ask(session, words, *parts)
+			assert said, (words, session.spoken(mark))
+			assert not re.search(r"windows\s*(?:plus|\+)|powershell command", said, re.IGNORECASE), said
+			assert "VisionClaw asks" not in said, said
+			desktop.press("Escape")
+			time.sleep(1)
+		assert _ask(session, "zip up my Letters folder into letters.zip", "Pack the folder", "Yes, do it"), "it was not asked"
+		time.sleep(1)
+		assert not archive.exists(), "done before the answer"
+		mark = desktop.mark()
+		desktop.press("Return")
+		session.heard("Packed 1 file", since=mark, timeout=120)
+		assert archive.exists()
+		desktop.press("Escape")
+		time.sleep(1)
+		assert _ask(session, "force close Linda", "VisionClaw does not end Linda"), "it was not refused"
+		desktop.press("Escape")
+	finally:
+		print(session.log[-15000:])
 
 
 def test_withAModel(session):

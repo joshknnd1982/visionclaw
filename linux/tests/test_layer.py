@@ -31,7 +31,7 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
-from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, nvdalog, planner, tools  # noqa: E402
+from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, nvdalog, planner, psabilities, tools  # noqa: E402
 from visionClaw.onlinux import appnames, child, commands, facts, filemanager, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
@@ -366,6 +366,8 @@ class Words(unittest.TestCase):
 				("It goes to the Recycle Bin of Windows.", "It goes to the trash of the system."),
 				("This needs Windows 11.", "This needs Windows 11."),
 				("Open the Start menu.", "Open the main menu."),
+				("NVDA Coach is open. Ask NVDA.", "NVDA Coach is open. Ask Linda."), ("a free add-on, NVDA Coach, that teaches NVDA's keys", "a free add-on, NVDA Coach, that teaches NVDA's keys"),
+				("From the NVDA wiki: Switching from JAWS to NVDA", "From the NVDA wiki: Switching from JAWS to NVDA"), ("AFB's Learn NVDA lessons, and Hadley's NVDA workshops", "AFB's Learn NVDA lessons, and Hadley's NVDA workshops"),
 				("by NV Access, who make NVDA", "by NV Access, who make NVDA")):
 			self.assertEqual(host.asOnLinux(before), after)
 
@@ -374,7 +376,8 @@ class Words(unittest.TestCase):
 				("make Linda's voice faster", "make NVDA's voice faster"), ("restart Linda", "restart NVDA"),
 				("which version of Linda do I have", "which version of NVDA do I have"),
 				("write a letter to Linda", "write a letter to Linda"), ("open Linda's folder", "open Linda's folder"),
-				("press Linda+T", "press NVDA+T"),
+				("press Linda+T", "press NVDA+T"), ("where does Linda keep its settings", "where does NVDA keep its settings"), ("where does Linda write its log file", "where does NVDA write its log file"),
+				("Linda keeps my files safe", "Linda keeps my files safe"),
 				("did Linda crash", "did NVDA crash"), ("how long has Linda been running", "how long has NVDA been running"),
 				("why does Linda keep freezing", "why does NVDA keep freezing"), ("what just happened in Linda", "what just happened in NVDA"),
 				("Linda crashed her car", "Linda crashed her car"), ("type Linda is frozen", "type Linda is frozen")):
@@ -526,9 +529,15 @@ class Things(unittest.TestCase):
 		given, asked = [], []
 		tools_ = types.SimpleNamespace(get=lambda name: types.SimpleNamespace(fn=lambda task, asked: given.append((name, asked)) or "done"))
 		task = types.SimpleNamespace(request="how many files are in Downloads")
+		def noAbility(task, asked=""):
+			raise psabilities.NoAbility("None does that.")
 		for name in ("ps_look", "ps_do", "ps_write"):
-			self.assertEqual(gate.gated(name, None, None, tools_)(task, asked=""), "done")
+			self.assertEqual(gate.gated(name, noAbility, None, tools_)(task, asked=""), "done")
 		self.assertEqual(given, [("command_line", task.request)] * 3)
+		# What an ability does is done by it, and the command line is not asked for it.
+		for name in ("ps_look", "ps_do"):
+			self.assertEqual(gate.gated(name, lambda task, asked="": "by itself", None, tools_)(task, asked=""), "by itself")
+		self.assertEqual(len(given), 3)
 		with self.assertRaisesRegex(tools.ToolError, "Nothing was run"):
 			gate.gated("ps_run", None)(task, asked="run this PowerShell: Get-Process")
 

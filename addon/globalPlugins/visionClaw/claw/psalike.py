@@ -26,6 +26,8 @@ import difflib
 import math
 import re
 
+from . import host
+
 POCKET, POWERSHELL, PROGRAM, LANGUAGE = "pocket", "powershell", "program", "language"
 MOST_SAID = 3
 NEAR = 0.75
@@ -279,6 +281,11 @@ FAMILIES = {
 		"like": (_lang("PowerShell's range operator", "written as two dots between two numbers, gives every whole number from the first to the second.", same=True),)},
 }
 
+if host.LINUX:
+	# There is no PowerShell there, and most of these tools are: what does the same job is another of the system's own programs.
+	from ..onlinux import alike
+	alike.fit(FAMILIES, Like, POCKET, PROGRAM)
+
 # Other names people ask for that are in no family: they are tools, so the words "is X on this computer" mean one.
 OTHER_NAMES = frozenset((
 	"git", "python", "python3", "pip", "node", "npm", "npx", "winget", "ffmpeg", "ssh", "scp", "wsl", "choco", "scoop",
@@ -409,6 +416,8 @@ def neighbours(name, facts, most=MOST_SAID):
 	"""The commands of the running PowerShell (claw/psfacts.Facts) nearest to a name that is not here, best first:
 	what a short name stands for; a name written nearly like it; the same noun with another verb; the same verb
 	with a noun that shares its rarest words. Empty where there are no facts."""
+	if host.LINUX:
+		return alike.near(_bare(name), most, NEAR)
 	if facts is None:
 		return []
 	try:
@@ -479,6 +488,8 @@ class Suggestion:
 def _has(facts, like):
 	"""Whether something is on this computer, as the running PowerShell says; taken to be where it cannot be asked,
 	because every command in FAMILIES comes with Windows PowerShell 5.1 or with Windows."""
+	if host.LINUX:
+		return like.kind == POCKET or bool(host.program(like.name))
 	if like.kind in (POCKET, LANGUAGE) or facts is None:
 		return True
 	try:

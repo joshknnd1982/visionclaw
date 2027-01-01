@@ -38,7 +38,7 @@ import re
 import threading
 from collections import Counter
 
-from . import debuglog
+from . import debuglog, host
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -941,7 +941,7 @@ def builtIn():
 			lexicon.add(_read(path), asked=True)
 		for path in _filesIn(os.path.join(HERE, "skills"), "SKILL.md") + _filesIn(os.path.join(HERE, "chains"), "CHAIN.md"):
 			lexicon.add(_read(path), asked=True)
-		for path in _filesIn(os.path.join(HERE, "knowledge")):
+		for path in _filesIn(os.path.join(HERE, "knowledge")) + (_filesIn(os.path.join(HERE, "..", "onlinux", "knowledge")) if host.LINUX else []):
 			lexicon.add(_read(path), asked=True)
 		for path in _filesIn(os.path.join(HERE, "shipped")) + _filesIn(os.path.join(HERE, "abilities"), "ABILITY.md"):
 			lexicon.add(_read(path), asked=False)

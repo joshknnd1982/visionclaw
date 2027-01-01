@@ -33,6 +33,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
 - You can say Linda or NVDA when you ask about the screen reader's settings, voices, keys and add-ons.
 - When you say Word, Excel, Notepad, File Explorer or the command prompt, VisionClaw takes LibreOffice and the text editor, the file
   manager and the terminal of this computer.
+- Answers about the system's keys come from notes of their own for Sona: the desktop, the main menu, the windows, the file manager and
+  the aids for vision, hearing and typing. They were checked with the source of Sona and Linda.
 - Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
 - The file you are on is taken from the file manager, Caja, and from Sona's Desktop, in the place of File Explorer: for a chat about
   it, and for describing a picture.
@@ -57,8 +59,16 @@ VisionClaw does the same things as on Windows, with the same questions before it
 
 **Commands and programs**
 
-- What VisionClaw does with a PowerShell script on Windows, it does with commands in bash. It reads you a command word for word and asks
-  before it runs, but cannot explain it as it explains PowerShell.
+- What VisionClaw does through PowerShell on Windows, its abilities, it does by itself on Linux, without Goose: text in files, facts about
+  files, programs, services, the network and the system, zip files, new files and folders, and settings of the desktop. You ask with the
+  same words. What only looks runs at once, except the clipboard, which may hold something private. What changes something asks first, and
+  "undo that" puts it back where that is possible. Say "which abilities do you have" to hear them.
+- What no ability does is done with commands in bash, which Goose works out with your model. A command that only looks runs at once. One
+  that changes something, deletes, installs or goes online is read to you word for word and asked about first. VisionClaw cannot explain
+  such a command as it explains PowerShell.
+- The settings of the desktop, such as dark mode, hidden files, the mouse and how fast keys repeat, are changed in Sona's own desktop, in
+  MATE and in GNOME. On another desktop VisionClaw says that it cannot reach them. The time zone and the formats of dates and numbers
+  belong to the system in Sona: VisionClaw reads them, and where the system refuses a change it says where Sona Manager has them.
 - Command-line tools you ask for come through Nix, into your own profile, or from the project's releases on GitHub. Both only after a yes.
   The same holds for the tools that take a program apart, for Git, for the languages your own programs are built with, and for Goose.
 - Goose works with bash, and VisionClaw asks about every command Goose wants to run. If you let Goose run by itself in the settings,
@@ -86,15 +96,20 @@ VisionClaw does the same things as on Windows, with the same questions before it
 VisionClaw says so in words when you ask for one of these; it never tries something else in silence:
 
 - Running or writing a script for Windows PowerShell for this computer.
+- Ten of the abilities, because what they are about is only there on Windows: the registry, showing or hiding the endings of files, where
+  the taskbar's buttons are, and six about PowerShell itself.
 - Updating, going back to or removing the engine or FFmpeg, and installing a newer VisionClaw: they belong to the package.
 - Several fingers on the screen at once, and the pressure of a pen: Linux lets no ordinary program make up such a device.
 - Listing, moving or closing other programs' windows in a Wayland session.
 - The clipboard's history: neither Sona's desktop nor MATE keeps one.
+- Two of VisionClaw's own notes, about Goose and about the tools it gets, still describe some things as they are on Windows, such as
+  installing with winget.
 - Photos in the chats of WinZapp, a WhatsApp program for Windows only. A photo that is on the screen, as in WhatsApp in the browser, is
   described like any other.
 
 ## For developers
 
 `claw/host.py` says which system it is, and `onlinux` does on Linux what Windows does elsewhere. `linux/make_addon.py` lays the
-add-on out for Linda, `linux/visionclaw-linda-setup.sh` is the command above, and the tests are in `linux/tests`: `test_layer.py`
-needs only the package, and the others run in the sandbox of Linda's own tests (`.github/workflows/nix.yml`).
+add-on out for Linda, `linux/visionclaw-linda-setup.sh` is the command above, and the tests are in `linux/tests`: `test_abilities.py`
+needs only Python and the add-on, `test_layer.py` only the package, and the others run in the sandbox of Linda's own tests
+(`.github/workflows/nix.yml`).

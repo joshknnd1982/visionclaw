@@ -258,7 +258,7 @@ SWEEP = (
 	("coach", "coach me", {}, False),
 	("get_addon", "get the add-on Clock from the add-on store", {}, False),
 	("ps_look", "how many files are in my Documents folder", {}, False),
-	("ps_do", "make a zip file of my Documents folder", {}, False),
+	("ps_do", "zip up my Documents folder into papers.zip", {}, False),
 	("ps_write", "write a PowerShell script that counts my files", {}, False),
 	("ps_forget", "forget the last PowerShell run", {}, False),
 	("native_remove", "remove all your native helpers", {}, False),

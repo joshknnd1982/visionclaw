@@ -31,6 +31,7 @@ import re
 import shutil
 import struct
 
+from . import host
 from . import psrules as R
 from .psrules import (
 	ADMIN, CLIPBOARD, DYNAMIC, FILES_CHANGE, FILES_DELETE, FILES_NEW, INSTALL, NETWORK, NVDA,
@@ -427,6 +428,11 @@ WORK, OWN, DATA, ADDON, NVDA_PLACE, SYSTEM, SECRET, LASTING, PROFILE, ELSEWHERE 
 	"work", "own", "data", "addon", "nvda", "system", "secret", "lasting", "profile", "elsewhere")
 # Where a script may make and change files.
 WRITABLE = frozenset((WORK, OWN))
+# Parts of a path where passwords and keys are, and where something runs by itself later. On Linux also the places there.
+SECRET_PARTS, LASTING_PARTS = R.SECRET_PARTS, R.LASTING_PARTS
+if host.LINUX:
+	from ..onlinux import files
+	SECRET_PARTS, LASTING_PARTS = SECRET_PARTS + files.SECRET_PARTS, LASTING_PARTS + files.LASTING_PARTS
 
 
 def _norm(path):
@@ -444,7 +450,7 @@ def _real(path):
 
 def _inside(path, root):
 	root = _norm(root)
-	return path == root or path.startswith(root.rstrip("\\") + "\\")
+	return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
 
 
 class Where:
@@ -471,12 +477,12 @@ class Where:
 	def zone(self, path):
 		"""Whose a file's place is, as one of the names above."""
 		full = _real(path)
-		spaced = full + "\\"
-		name = os.path.basename(full)
-		if (any(part in spaced for part in R.SECRET_PARTS) or name in R.SECRET_NAMES
+		spaced = (full.lower().replace("/", "\\") if host.LINUX else full) + "\\"
+		name = os.path.basename(full).lower()
+		if (any(part in spaced for part in SECRET_PARTS) or name in R.SECRET_NAMES
 				or name.endswith(R.SECRET_ENDINGS) or name.startswith(("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"))):
 			return SECRET
-		if any(part in spaced for part in R.LASTING_PARTS):
+		if any(part in spaced for part in LASTING_PARTS):
 			return LASTING
 		if self.work and _inside(full, _real(self.work)):
 			return WORK

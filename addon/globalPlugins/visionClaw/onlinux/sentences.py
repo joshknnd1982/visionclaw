@@ -25,7 +25,7 @@ import sys
 from ..claw import host, safewrite
 
 # Raised when what is changed, or how, changes.
-VERSION = b"5"
+VERSION = b"6"
 _TRANSLATED = ("_", "gettext", "ngettext", "pgettext", "npgettext")
 _PATTERN = re.compile(r"\\[bswdBSWD]|\(\?|\[\^|\.\*|\]\+|\w\|\w")
 _KEYS = re.compile(r"^(?:NVDA|Windows)\+[A-Z]")

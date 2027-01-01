@@ -22,6 +22,11 @@ import json
 import os
 import time
 
+from . import host
+
+if host.LINUX:
+	from ..onlinux import files as onLinux
+
 # The most files a walk looks at, the largest text file that is read, and the longest line that is given.
 MAX_WALK = 20000
 MAX_TEXT_BYTES = 20 * 1024 * 1024
@@ -124,7 +129,7 @@ def walk(folder, pattern="*", cancel=None, notes=None, most=MAX_WALK):
 		_check(cancel)
 		folders[:] = sorted(
 			name for name in folders
-			if os.path.realpath(os.path.join(where, name)).lower().startswith(root.lower().rstrip("\\") + "\\"))
+			if os.path.realpath(os.path.join(where, name)).lower().startswith(root.lower().rstrip(os.sep) + os.sep))
 		for name in sorted(files):
 			if pattern in ("*", "*.*", "") or fnmatch.fnmatch(name.lower(), pattern.lower()):
 				found.append(os.path.join(where, name))
@@ -255,8 +260,10 @@ def checksum(file, algorithm="SHA256", cancel=None):
 
 def file_facts(file, cancel=None):
 	facts = os.stat(file)
+	# On Linux st_ctime says when something about the file was changed last, and Python does not tell when it was made.
+	made = onLinux.madeAt(file) if host.LINUX else facts.st_ctime
 	return Found([{
-		"Name": os.path.basename(file), "Length": facts.st_size, "CreationTime": _stamp(facts.st_ctime),
+		"Name": os.path.basename(file), "Length": facts.st_size, "CreationTime": _stamp(made) if made else "",
 		"LastWriteTime": _stamp(facts.st_mtime)}])
 
 

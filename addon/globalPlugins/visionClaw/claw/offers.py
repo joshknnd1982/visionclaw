@@ -29,7 +29,7 @@ GUIDES, TRAINING, OVERVIEW = "guides", "training", "overview"
 # Not a download: that VisionClaw can do a thing itself, through a command on this computer, where a question asked
 # how to do it by hand (Phase 8 of docs/skillschain.md; claw/aboutself.py finds the ability by its own words).
 ABILITY = "ability"
-ASK_ABILITIES = "what can you do with PowerShell"
+ASK_ABILITIES = "which abilities do you have" if host.LINUX else "what can you do with PowerShell"
 # Not a download either: that VisionClaw can learn how the window in front is laid out (claw/windowlearn.py), said
 # after an answer that looked at a window whose layout it has not learned.
 LAYOUT = "layout"

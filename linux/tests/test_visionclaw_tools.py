@@ -5,6 +5,7 @@
 """More of what VisionClaw does in a real Linda without a model: a look at a window by one of its small programs, one finger on
 the screen, the cleaning of the drive, and what is in the system tray. What changes something asks first, and is answered by keys."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -54,6 +55,43 @@ def test_cleaning(session):  # noqa: F811
 	assert "You said no" in said and picture.exists(), said
 	worked, said = session.ask("clean_disk", "delete the old thumbnails", "pictures of files", answer=YES)
 	assert worked and not picture.exists() and picture.parent.exists(), said
+
+
+def test_abilities(session):  # noqa: F811
+	"""What VisionClaw does by itself, without a model and without Goose, where it has a PowerShell command on Windows: what only
+	looks asks nothing, what changes something asks first and can be undone, and what would take speech away is refused."""
+	letters = Path(session.run("from globalPlugins.visionClaw.onlinux import programs\nresult = programs.userFolders()['documents']")) / "Letters"
+	letters.mkdir(parents=True)
+	(letters / "rent.txt").write_text("Dear Ann,\nthe budget for March is 300.\n", encoding="utf-8")
+	(letters / "tea.txt").write_text("Buy tea.\n", encoding="utf-8")
+	mark = session.desktop.mark()
+	worked, said = session.tool("ps_look", "find the lines that mention budget in my Documents folder")
+	assert worked and "rent.txt" in said and "budget for March" in said and "tea.txt" not in said, said
+	for request, *parts in (("list the running programs with a window", "Fixture window"), ("what time zone is this", "time zone"), ("how many lines are in rent.txt", "2"),
+			("is grep on this computer", "grep"), ("what is the folder on my path", "")):
+		worked, said = session.tool("ps_look", request)
+		assert worked and all(part in said for part in parts), (request, said)
+	assert "VisionClaw asks" not in "\n".join(session.spoken(mark))
+	archive, words = letters.parent / "letters.zip", "zip up my Letters folder into letters.zip"
+	worked, said = session.ask("ps_do", words, "Pack the folder", "letters.zip", answer=NO)
+	assert "You said no" in said and not archive.exists(), said
+	worked, said = session.ask("ps_do", words, "Pack the folder", "letters.zip", answer=YES)
+	assert worked and "Packed 2 files" in said and archive.exists(), said
+	worked, said = session.does("undo_change", "undo that")
+	assert worked and "trash" in said and not archive.exists() and letters.exists(), said
+	# Ending the screen reader takes speech away, and no yes is asked for it.
+	mark = session.desktop.mark()
+	worked, said = session.tool("ps_do", "force close Linda")
+	assert not worked and "VisionClaw does not end Linda" in said, said
+	assert "VisionClaw asks" not in "\n".join(session.spoken(mark))
+	worked, said = session.tool("ps_look", "are file extensions shown")
+	assert not worked and "always shows a file's whole name" in said, said
+	# As the skills window shows them: none names what is only there on Windows, but those that say so themselves.
+	shown = session.run('''
+		from globalPlugins.visionClaw import skillsui
+		result = [(one.linux, skillsui.abilityText(one)) for one in visionClaw().psAbilities.all()]
+	''')
+	assert len(shown) > 100 and not [text for kind, text in shown if kind != "windows" and re.search(r"Windows|PowerShell|NVDA|registry|Recycle", text)], shown
 
 
 def test_lindasLog(session):  # noqa: F811

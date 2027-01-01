@@ -16,7 +16,7 @@ from ..claw import host
 # The names the desktop window's program goes by in packages.
 _DESKTOP = ("goose-desktop", "Goose", "goose-ui")
 
-DESKTOP = "In Sona Manager, All Software, look for Goose. What VisionClaw does with Goose needs no such window."
+DESKTOP = "In Sona Manager, Get Software, look for Goose. What VisionClaw does with Goose needs no such window."
 # Said before Nix's own question for Goose.
 WHOSE = "It is the Goose of its makers, as NixOS packages it; VisionClaw tells it with every task that its programs are for somebody who uses a screen reader."
 BROKEN = "In Sona Manager, Installed Programs, look for it, or have whoever looks after this computer update the system. Nothing was downloaded."

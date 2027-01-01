@@ -1703,8 +1703,7 @@ def windowsKeyNotes():
 	if not _keyNotes:
 		try:
 			folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claw", "knowledge")
-			with open(os.path.join(folder, "windows-keyboard.md"), encoding="utf-8") as notes:
-				_keyNotes.append(notes.read())
+			_keyNotes.append(host.note(os.path.join(folder, "windows-keyboard.md")).replace("Super+", "Windows+"))
 		except Exception as e:
 			debuglog.error("verify", "The notes on Windows' keys could not be read", e)
 			_keyNotes.append("")
@@ -3142,7 +3141,7 @@ def build(plugin):
 			except OSError as e:
 				raise ToolError(f"It could not be put back. {e}")
 		kind = changes.kindOf(change)
-		if kind in (changes.PS, changes.LEARN, changes.ENGINE, changes.GOOSE):
+		if kind in (changes.PS, changes.LEARN, changes.ENGINE, changes.GOOSE, changes.ON_LINUX):
 			# What a PowerShell script changed, or what VisionClaw wrote down by itself: put back by the part of
 			# VisionClaw that made it, which says so to the plugin (plugin.undoers). It is never taken for a setting
 			# of NVDA. Nothing records such a change yet.

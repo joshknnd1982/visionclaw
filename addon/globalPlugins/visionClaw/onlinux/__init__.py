@@ -9,6 +9,7 @@
 #   gate.py          the tools whose work belongs to the package there, each with the sentence that says so
 #   wording.py       VisionClaw's own sentences as they are true on Linux (claw/host.words); sentences.py: those without _()
 #   labels.py        what Linda says of the lists and boxes in VisionClaw's own windows
+#   notes.py         the notes on the system's keys and on VisionClaw itself that are others there, in the folder knowledge
 #
 #   the desktop
 #   x11.py           the windows on the screen: which is in front, their names, switching, closing, minimizing
@@ -25,7 +26,10 @@
 #   child.py         programs that end with Linda, whatever way Linda ends (guard.py is the program that sees to it)
 #   runner.py        running a program and reading what it says; terminal.py: in a window of its own
 #   enginekeeper.py  the engine the models run in, llama.cpp's server from the system's packages; janaskeeper.py: the second one
-#   commands.py      what is done with PowerShell on Windows, on the command line
+#   abilities.py     what PowerShell does on Windows, done by VisionClaw itself: each ability's words, and how it is carried out
+#   looks.py         those that only look, with processes.py; doings.py: those that change something, with desktopsettings.py
+#   files.py         which places of a home folder are secret or start programs; alike.py: what does the job of a tool
+#   commands.py      what no ability does, on the command line
 #   nixtools.py      command-line tools through Nix; archives.py: from a project's releases on GitHub
 #   carried.py       a copy of VisionClaw with everything in it, to carry away
 #

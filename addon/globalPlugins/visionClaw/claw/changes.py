@@ -26,6 +26,8 @@ PS, LEARN = "ps:", "learn:"
 ENGINE = "engine:"
 # What Goose changed in a coding project, put back from its restore point (goosetools.py).
 GOOSE = "goose:"
+# What one of VisionClaw's abilities changed on Linux (onlinux/doings.py).
+ON_LINUX = "linux:"
 # Words that ask for an undo; they do not say which setting is meant.
 _UNDO_WORDS = words(
 	"undo revert restore put back change changed changes return reset previous before again last earlier original "

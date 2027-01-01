@@ -20,6 +20,8 @@ env:
   NIXPKGS_REV: d4f25a3e562008648d45bcf2d70bcc7422cad84e
   # The Linda in the same file.
   LINDA_REV: ca81ee54b4737e2980b9e3a72fbac009a71bd1a2
+  # Sona itself, for the description of its settings.
+  SONA_REV: 9045dad608145cf6e20130bc2f6867952adc9ad3
   # github.com/sona-linux/sona-community, whose flake.lock has a nixpkgs of its own.
   COMMUNITY_REV: e28cb79a74ac72b3d599205abc71c68d9c1fc367
   # Sona's own cache, which has parts of Linda.
@@ -85,6 +87,14 @@ jobs:
           # -noreset: the display would start afresh each time its last window is gone, and refuse whoever comes at that moment.
           nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
             python3 linux/tests/run_existing.py ${{ matrix.share }}
+      # What is done on Windows through PowerShell, and the notes on the system's keys; with Sona's own settings.
+      - name: VisionClaw's abilities
+        if: ${{ !cancelled() && matrix.share == '1/3' }}
+        run: |
+          mkdir schemas
+          curl -fsSL --retry 5 "https://raw.githubusercontent.com/sona-linux/Sona/$SONA_REV/sona-tools/org.sona.desktop.gschema.xml" -o schemas/org.sona.desktop.gschema.xml
+          nix develop "github:sona-linux/linda/$LINDA_REV" -c bash -c \
+            'glib-compile-schemas --strict schemas && VISIONCLAW_TEST_SCHEMAS="$PWD/schemas" python3 -B linux/tests/test_abilities.py addon'
 
   # The programs Goose writes: the Python with windows, libraries from pip,
   # finished programs, and the tests that work them unseen. Only the parts of

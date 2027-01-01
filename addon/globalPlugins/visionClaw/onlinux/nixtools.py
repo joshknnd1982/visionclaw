@@ -368,7 +368,7 @@ def get(plugin, task, shelf, name, request="", why="", update=False, guess=False
 		raise ToolError(_may(facts))
 	if guess and not facts["line"]:
 		raise ToolError(
-			f"nixpkgs has {facts['name']}, but nothing in its list says that this is a command-line tool, and VisionClaw installs only those. Nothing was downloaded. In Sona Manager, All Software, you can install "
+			f"nixpkgs has {facts['name']}, but nothing in its list says that this is a command-line tool, and VisionClaw installs only those. Nothing was downloaded. In Sona Manager, Get Software, you can install "
 			f"any program. If it is a command-line tool all the same, say: install the command line tool {called(facts)}.")
 	old = str((entry or {}).get("version") or "") if path else ""
 	if old and old == facts["version"]:
