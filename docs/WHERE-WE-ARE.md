@@ -31,7 +31,22 @@ that a new session, with no memory of the old ones, knows which phase and sessio
 It is a snapshot: where it disagrees with `git log` or the files it names, the files win, and the next session
 corrects this file (see "Keeping this file true" at the end).
 
-## Start here: 1.35.0 is released and in the owner's NVDA; SP1 to SP3 and K1 are next (2026-12-25, 19:18)
+## Start here: 1.35.1 is released and not installed; 1.35.0 is in the owner's NVDA (2027-01-01)
+
+A session that brought VisionClaw to Sona Linux found three faults that Windows had too, corrected them at his word ("Fix them") and released them at his word ("Publish 1.35.1"). See the last section of `docs/STATUS.md`.
+
+| What | State |
+|---|---|
+| Released, marked Latest | 1.35.1 (`v1.35.1`, from commit bb9279b) |
+| In the owner's NVDA | 1.35.0, unless he took 1.35.1 himself since (NVDA+Alt+U) |
+| Walk in `docs/TESTPLAN.md` | as below; SH1 to SH3 (1.35.1) are new, and need 1.35.1 |
+
+- **Do this first**: that session worked in a folder of its own, so the owner's working folder is behind. Run `git pull` there before anything else.
+- **The branch `sona-linux`** holds the edition for Linda, the screen reader of Sona Linux, with its own notes in `docs/linda.md`. It is merged from main, never the other way. A full release for Linux is never marked Latest.
+
+Everything else is as the section below says.
+
+## Before that: 1.35.0 is released and in the owner's NVDA; SP1 to SP3 and K1 are next (2026-12-25, 19:18)
 
 The session that built 1.35.0 ended here at the owner's word: "take note of where we are in markdown, then put the next prompt in a markdown file for a new future session." The prompt is the first section of `next_prompt.md`.
 
