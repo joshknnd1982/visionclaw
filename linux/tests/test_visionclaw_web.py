@@ -244,7 +244,7 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 			# Where the user is in Linda then, and what Linda said since the step began.
 			focus = session.run("""
 				import api
-				result = onMain(lambda: [(thing.role.name, thing.name, str(getattr(thing, "states", "")), repr(thing.treeInterceptor)) for thing in (api.getFocusObject(), api.getForegroundObject())])
+				result = onMain(lambda: [(thing.role.name, thing.name, str(getattr(thing, "states", "")), repr(thing.treeInterceptor), str(getattr(thing, "node", None))) for thing in (api.getFocusObject(), api.getForegroundObject())])
 			""")
 			print("NOT AS EXPECTED:", focus, session.spoken(mark), session.nvda.describe(), sep="\n")
 	does("explore_page", "", "heading")
@@ -264,6 +264,7 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 	does("click_item", "click Help", first=("list_items",), item="Help")
 	time.sleep(2)
 	does("page_navigate", "go back one page", ORDERS)
+	print("Linda had lost the page:", "told where the focus is" in session.log)
 	time.sleep(2)
 	does("page_navigate", "reload this page")
 	assert not wrong, wrong

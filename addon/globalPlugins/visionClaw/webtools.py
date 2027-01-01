@@ -46,6 +46,15 @@ def page():
 	return None
 
 
+def findAgain():
+	"""For Linda: where the focus is now, asked of the system and told to Linda as news. Going back in Chromium, Linda lets go of
+	the page that is left, and does not always hear that the page before it has the focus again. Linda then reads nothing there."""
+	import eventHandler
+	focus = api.getDesktopObject().objectWithFocus()
+	if focus is not None:
+		eventHandler.queueEvent("gainFocus", focus)
+
+
 def title(document):
 	try:
 		return (document.rootNVDAObject.name or "").strip()

@@ -60,6 +60,8 @@ COMMAND_SETTLE_SECONDS = 0.6
 # After an address is given to the browser: the shortest and longest wait for the page to be there.
 WEB_SETTLE_SECONDS = 1.5
 WEB_WAIT_SECONDS = 25
+# In Linda: how long after going to another page the page is waited for before Linda is told where the focus is (webtools.findAgain).
+PAGE_LOST_SECONDS = 3
 # After Enter was pressed in a field of a web page: how long another page is waited for before the answer says that the
 # same page is still there. A first number, not measured on a slow connection.
 ENTER_WAIT_SECONDS = 6
@@ -4291,12 +4293,19 @@ def build(plugin):
 		time.sleep(WEB_SETTLE_SECONDS)
 		deadline = time.monotonic() + WEB_WAIT_SECONDS / 2
 		now = onMain(pageNow)
-		while direction != "reload" and time.monotonic() < deadline and (now is None or now[0] == before[0]):
+		findAgain = time.monotonic() + PAGE_LOST_SECONDS if host.LINUX else None
+		while (direction != "reload" or host.LINUX and now is None) and time.monotonic() < deadline and (now is None or now[0] == before[0]):
 			task.check()
 			time.sleep(0.5)
 			now = onMain(pageNow)
+			if now is None and findAgain is not None and time.monotonic() > findAgain:
+				findAgain = None
+				debuglog.log("web", "NVDA is not in the page yet, so it was told where the focus is.")
+				onMain(webtools.findAgain)
 		if direction != "reload" and now is not None and now[0] == before[0]:
 			return f"The browser did not go {direction}. It is still on {now[1] or 'the same page'}."
+		if host.LINUX and now is None:
+			return f"{_PAGE_DONE[direction]}, but NVDA is not in the page yet."
 		return _PAGE_DONE[direction] + (f". The page is now {now[1]}." if now is not None and now[1] else ".")
 
 	add("page_navigate", "go back or forward one page in the browser, or reload the page", pageNavigate,
