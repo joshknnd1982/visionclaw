@@ -21,6 +21,7 @@ from .claw import aboutself, debuglog, helpfiles, host, learn, lookup, memories,
 from .claw import task as taskModule
 from .claw.catalog import VISION
 from .claw.llm import LLM
+from .claw.tools import Result
 
 addonHandler.initTranslation()
 
@@ -445,10 +446,25 @@ def register(plugin, add, text, onMain, commandsNow):
 					task.emit(taskModule.DETAIL, (
 						f"The {policy.roleName(VISION, policy.isOneModel(plugin.runtime))} takes the question to be about "
 						f"{what}: {named}."))
+		onDesk = None
+		if host.LINUX:
+			# What a key with the Super key, the Windows key, does is read from the desktop's own list and said as it is: a model that
+			# put "Sona has nothing on Windows+L" into words said that it locks the screen (onlinux/deskkeys.py).
+			from .onlinux import deskkeys
+			readers = [passage.text for passage in passages if passage.command]
+			onDesk = _safe(lambda: deskkeys.answer(question, taken=[
+				key for key, _said in deskkeys.asked(question) if any(lookup.hasKey(text, key.replace("super+", "windows+").replace("ctrl+", "control+")) for text in readers)]))
+			if onDesk:
+				task.emit(taskModule.DETAIL, "Asked the desktop's own list of keys.")
+				debuglog.log("lookup", f"The desktop's list of keys says about \"{question}\": {onDesk[0]}{'' if onDesk[1] else ' More is asked than that.'}")
+				if onDesk[1]:
+					return Result(onDesk[0], {"wholeAnswer": True})
 		found = lookup.about(question, passages, extra=extra, program=names + training.comesFrom(about + (["I come from JAWS"] if partners.has(partners.JAWS) else [])))
 		debuglog.log("lookup", (
 			f"Asked {len(passages)} passages about \"{question}\". Telling words: {sorted(lookup.asked(question)[0])}. "
 			f"Found: {[(passage.origin, passage.title or passage.text[:50]) for passage in found]}"))
+		if onDesk:
+			return "\n".join([f"From {lookup.SONA}: {onDesk[0]}", lookup.resultText(found)]).strip()
 		if not found:
 			return lookup.nothingText(
 				question, app, title, notes=bool(noted), library=bool(shelved), memories=bool(mine),

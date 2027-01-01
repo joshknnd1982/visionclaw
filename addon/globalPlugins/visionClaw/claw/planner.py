@@ -1593,10 +1593,29 @@ def asksHowOrWhy(request):
 	return bool(_HOW.search(said) or _WHY.search(said))
 
 
+def asksDeskKey(part):
+	"""On Linux, whether a part asks about a key with the Super key, which is the Windows key: it is looked up in the desktop's
+	own list (onlinux/deskkeys.py). On 2027-01-01 "does Windows+L lock the computer" was the job that locks it."""
+	if not host.LINUX:
+		return False
+	from ..onlinux import deskkeys
+	return deskkeys.isQuestion(computer.own(part))
+
+
+def _keysAsOne(request):
+	"""On Linux, a request with "the Windows key and L" as "Windows+L": that "and" joins no two requests."""
+	if not host.LINUX:
+		return request
+	from ..onlinux import deskkeys
+	return deskkeys.asOne(request)
+
+
 def hint(part, before=None):
 	"""The recipe a part's words point to, or OTHER. before: the recipe of the part before it, or None."""
 	text = part.lower()
 	found = OTHER
+	if asksDeskKey(part):
+		return "nvda_question"
 	if goose.buildsThat(part):
 		return goose.TASK
 	for name, pattern in _HINTS:
@@ -2026,7 +2045,7 @@ def split(llm, role, request, note=""):
 	# job of its own, and "one of the boxes on this form has a red border, take me to it" went looking for "it".
 	if hint(request) in _WHOLE_UNSPLIT:
 		return [request]
-	if len(request) < 200 and not _CONNECTORS.search(_ONE_THING.sub(r"\1 ", request)):
+	if len(request) < 200 and not _CONNECTORS.search(_ONE_THING.sub(r"\1 ", _keysAsOne(request))):
 		return [request]  # clearly one thing: no model needed
 	user = f"Request: {uncut(request)}"
 	if note:
@@ -2094,7 +2113,7 @@ def decided(part, registry, before=None, facts=None):
 	if guess == "do_command" and guess in available(registry) and re.search(_MODE_SWITCH, part.lower()):
 		return guess
 	# A question about what a key does is looked up; a model's choice could press the key.
-	if guess == "nvda_question" and guess in available(registry) and _KEY_QUESTION.match(computer.own(part)):
+	if guess == "nvda_question" and guess in available(registry) and (_KEY_QUESTION.match(computer.own(part)) or asksDeskKey(part)):
 		return guess
 	# On a web page, a question about what the page says, which fits no other job, is read from the page.
 	if (guess in (OTHER, "nvda_question") and (facts or {}).get(router.WEB) and "web_page" in available(registry)

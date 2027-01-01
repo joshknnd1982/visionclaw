@@ -105,6 +105,10 @@ jobs:
           curl -fsSL --retry 5 "https://raw.githubusercontent.com/sona-linux/Sona/$SONA_REV/sona-tools/org.sona.desktop.gschema.xml" -o schemas/org.sona.desktop.gschema.xml
           nix develop "github:sona-linux/linda/$LINDA_REV" -c bash -c \
             'glib-compile-schemas --strict schemas && VISIONCLAW_TEST_SCHEMAS="$PWD/schemas" python3 -B linux/tests/test_abilities.py addon'
+      - name: What the keys of the desktop do
+        if: always()
+        run: |
+          nix develop "github:sona-linux/linda/$LINDA_REV" -c xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -B linux/tests/test_deskkeys.py
 
   # The programs Goose writes: the Python with windows, libraries from pip,
   # finished programs, and the tests that work them unseen. Only the parts of

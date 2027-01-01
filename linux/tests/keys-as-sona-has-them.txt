@@ -1,0 +1,39 @@
+# Some keys in the way Sona writes them in /etc/sona/keys, for the tests of VisionClaw. What is
+# run is what Sona ran on 2027-01-01.
+
+# The Sona Main Menu. The Super key
+# alone does the same.
+super + space
+    sona-menu
+# The next open window
+super + Tab
+    sona-switch next
+# The Desktop
+super + d
+    sona-switch desktop
+# Sona Files
+super + e
+    sona-files
+# System Tray
+super + b
+    sona-tray
+# The magnifier
+super + alt + m
+    sona-magnifier --toggle
+super + alt + KP_Add
+    sona-magnifier --zoom-in
+# Run a program
+alt + F2
+    sona-desktop run
+# Lock the screen
+ctrl + alt + l
+    sona-settings lock
+# Start Linda
+ctrl + alt + n
+    sona-reader linda
+# A picture of the screen
+Print
+    sona-settings screenshot
+# Something Sona may add one day
+super + j
+    sona-something-new --now

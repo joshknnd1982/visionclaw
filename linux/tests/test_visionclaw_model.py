@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import pytest
-from visionclawRig import MODEL, Session, getModel, plain
+from visionclawRig import HERE, MODEL, Session, getModel, plain
 
 
 @pytest.fixture
@@ -18,7 +18,9 @@ def session(desktop, tmp_path):
 	# Speech as status and the thinking of a model take long on a processor alone; what is asked stays asked.
 	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked",
 		# The chat answers from what the model knows. Its search in the browser is in test_visionclaw_web.py.
-		"chatSearch": "never"})
+		"chatSearch": "never"},
+		# The list of keys of a Sona desktop, which the computer of the test is not.
+		env={"XDG_CURRENT_DESKTOP": "Sona", "SONA_KEYS": str(HERE / "keys-as-sona-has-them.txt")})
 
 
 # The models here are the smallest there are, and they often take a plain question for a task, as they do on Windows with the
@@ -86,7 +88,10 @@ def test_abilitiesAndKeys(session):
 		asked("what happens when I press Super+D", "Desktop")
 		asked("what happens if I press Control+Alt+L", "lock")
 		# A key of Windows that Sona does not have: what it does on Windows is no answer.
-		asked("what happens when I press Windows+L", "Sona", r"nothing|\bnot\b|only on windows")
+		# Until 2027-01-01 the model put that into words, and once it said that this key locks the screen. Now it is said as it is.
+		asked("what happens when I press Windows+L", "Windows+L does nothing on the Sona desktop. Control+Alt+L locks the screen.")
+		asked("does Windows+L lock the computer", "Windows+L does nothing on the Sona desktop. Control+Alt+L locks the screen.")
+		asked("what does Windows+E do", "Windows+E opens Sona Files, the file manager, on your home folder.")
 		asked("find the lines that mention budget in my Documents folder", "rent.txt", "march")
 		# Which words ask for a key is the model's to say here: what one this small takes them for is printed, and is no part of the result.
 		asked("what key locks the computer", "Control+Alt+L", sure=False)

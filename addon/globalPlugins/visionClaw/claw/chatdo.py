@@ -232,7 +232,9 @@ def aboutComputer(message, hint=planner.OTHER, registry=None):
 	"""Whether a message is about the computer, NVDA or VisionClaw: it names one of their things (_COMPUTER). The words alone
 	decide: a job the planner's words point to does not, since a question for an opinion that names braille books pointed
 	to NVDA's own facts (found on 2026-12-16 with tests/eval/chat-do.json)."""
-	return bool(_COMPUTER.search(_clean(message)))
+	words = _clean(message)
+	# On Linux "what does Super+D do" names a key of the desktop, without one of those words.
+	return bool(_COMPUTER.search(words)) or planner.asksDeskKey(words)
 
 
 def needsWindow(message, recipe, registry=None):

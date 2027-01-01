@@ -96,6 +96,24 @@ def test_abilities(session):  # noqa: F811
 	assert len(shown) > 100 and not [text for kind, text in shown if kind != "windows" and re.search(r"Windows|PowerShell|NVDA|registry|Recycle", text)], shown
 
 
+def test_keysOfTheDesktop(session, tmp_path):  # noqa: F811
+	"""What a key with the Super key does comes from the desktop's own list, and is the whole answer."""
+	session.run(f"import os; os.environ.update(XDG_CURRENT_DESKTOP='Sona', SONA_KEYS={str(HERE / 'keys-as-sona-has-them.txt')!r}, XDG_CONFIG_HOME={str(tmp_path / 'no-own-keys')!r})")
+	for words, answer in (("what happens when I press Windows+L", "Windows+L does nothing on the Sona desktop. Control+Alt+L locks the screen."),
+			("does Super+L lock the computer", "Super+L does nothing on the Sona desktop. Control+Alt+L locks the screen."),
+			("what does Windows+E do", "Windows+E opens Sona Files, the file manager, on your home folder.")):
+		assert session.tool("look_up", words) == (True, answer), words
+	# It is a question for plain code: no model is asked what to do with it, and nothing is locked or pressed.
+	job = session.run("from globalPlugins.visionClaw.claw import planner\nresult = planner.decided('does Windows+L lock the computer', visionClaw().orchestrator.registry)")
+	assert job == "nvda_question", job
+	# A key that is not the desktop's is looked up as before, and so is everything where the list is not there.
+	worked, said = session.tool("look_up", "what does Control+Alt+L do")
+	assert worked and "lock" in said.lower(), said
+	session.run("import os; os.environ['SONA_KEYS'] = '/nowhere'")
+	worked, said = session.tool("look_up", "what happens when I press Windows+L")
+	assert worked and "nothing on the Sona desktop" in " ".join(said.split()), said
+
+
 def test_lindasLog(session):  # noqa: F811
 	"""Questions about Linda's own log: this run, the run before with a crash as Python writes it, and an object's facts."""
 	worked, said = session.tool("nvda_log", "how long has Linda been running")

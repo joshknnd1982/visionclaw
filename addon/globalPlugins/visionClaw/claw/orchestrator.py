@@ -2776,6 +2776,10 @@ class Orchestrator:
 				# Nothing that was looked up is about the question: plain code says so, as it is. A model
 				# that is handed nothing makes something up.
 				told.append(step.result)
+			elif tool.tell == SUMMARIZE and lastOfPart and (getattr(step, "data", None) or {}).get("wholeAnswer"):
+				# Plain code has the whole answer in a sentence already: no model puts it into other words.
+				if step.result not in told:
+					told.append(step.result)
 			elif tool.tell == VERBATIM and (tool.changes or lastOfPart or declinedAfter(i)):
 				# Two parts answered by the same look are said once: "how big is the model, and is it loaded".
 				if tool.changes or step.result not in told:

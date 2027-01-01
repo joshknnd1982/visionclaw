@@ -35,6 +35,9 @@ VisionClaw does the same things as on Windows, with the same questions before it
   manager and the terminal of this computer.
 - Answers about the system's keys come from notes of their own for Sona: the desktop, the main menu, the windows, the file manager and
   the aids for vision, hearing and typing. They were checked with the source of Sona and Linda.
+- What a key with the Windows key (Super) does on the Sona desktop is read from the desktop's own list of keys, with the keys you set
+  yourself in Sona Manager, and VisionClaw says it without an AI model: "what does Windows+L do". On another desktop, such as MATE or
+  LinDeck Classic, it does not know that list.
 - Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
 - The file you are on is taken from the file manager, Caja, and from Sona's Desktop, in the place of File Explorer: for a chat about
   it, and for describing a picture.
@@ -112,5 +115,5 @@ VisionClaw says so in words when you ask for one of these; it never tries someth
 
 `claw/host.py` says which system it is, and `onlinux` does on Linux what Windows does elsewhere. `linux/make_addon.py` lays the
 add-on out for Linda, `linux/visionclaw-linda-setup.sh` is the command above, and the tests are in `linux/tests`: `test_abilities.py`
-needs only Python and the add-on, `test_layer.py` only the package, and the others run in the sandbox of Linda's own tests
-(`.github/workflows/nix.yml`).
+and `test_deskkeys.py` need only Python and the add-on, `test_layer.py` only the package, and the others run in the sandbox of
+Linda's own tests (`.github/workflows/nix.yml`).

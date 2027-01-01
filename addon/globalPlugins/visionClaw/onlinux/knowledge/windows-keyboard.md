@@ -5,7 +5,8 @@ manual (README.txt, "Keys worth knowing", "The Sona main menu" and "The Sona des
 fm-directory-view.c), its text editor (pluma/pluma-ui.h) and its terminal (mate-terminal, terminal-accels.c). The keys in
 text are GTK's and those of LibreOffice's help. Super is the Windows key. Each section is short on purpose: one section
 is one answer, and it is given to the user word for word by the smallest models. When it is brought up to date, read the
-sources again; write no key from memory. Nothing may stand between this comment and the first heading but the title. -->
+sources again; write no key from memory. What a key with the Super key does on the Sona desktop is not taken from here but
+from the desktop's own list, as it is on the user's computer (onlinux/deskkeys.py). Nothing may stand between this comment and the first heading but the title. -->
 # Working Sona with the keyboard
 
 ## The desktop: going to it and its list
@@ -73,7 +74,7 @@ Super+Right arrow put it on that half of the screen. Super+H minimizes it. Alt+F
 normal again.
 
 ## The file manager, called File Explorer on Windows: opening it and moving through folders
-Control+Shift+Alt+H opens your home folder in Caja, the file manager. The arrow keys move through files and folders and
+Control+Shift+Alt+H opens your home folder in the file manager. The arrow keys move through files and folders and
 Enter opens one. Alt+Up arrow goes up one folder, Alt+Left arrow goes back, and Alt+Right arrow goes forward. Control+L
 takes a typed path, and Control+F searches.
 
@@ -120,10 +121,10 @@ such as Sound, Speech, Network, Display, Keyboard and Accounts. In MATE, MATE's 
 Control+Alt+L locks the screen; type your password and press Enter to unlock it. Control+Alt+Delete asks whether to shut
 down, restart, log out or sleep. On the Desktop, Alt+F4 asks the same.
 
-## Keys with the Windows key that Sona does not have
-Super+L, Super+E, Super+R, Super+I, Super+V, Super+X, Super+M and Super+Shift+S do something only on Windows; Sona has nothing
-on them. In Sona, Control+Alt+L locks the screen, Control+Shift+Alt+H opens your home folder, Alt+F2 runs a command, and Super+D
-goes to the Desktop. The settings are in Sona Manager. There is no clipboard history.
+## Keys with the Windows key that the Sona desktop does not have
+Super+L, Super+R, Super+I, Super+V, Super+X, Super+M and Super+Shift+S do nothing on the Sona desktop. Instead, Control+Alt+L
+locks the screen, Control+Shift+Alt+H opens your home folder, Alt+F2 runs a command, and Super+D goes to the Desktop. The
+settings are in Sona Manager. There is no clipboard history. LinDeck Classic, another desktop for Sona, has the keys of Windows.
 
 ## Task Manager: a program that does not respond
 Control+Shift+Escape opens the Task Manager, which lists the open programs and says which are not responding. Delete asks
