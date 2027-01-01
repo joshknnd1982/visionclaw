@@ -13120,4 +13120,10 @@ VisionClaw was ported to Linda, the screen reader of Sona Linux (branch `sona-li
 - **"add call the bank to the scratchpad" was not understood**, although VisionClaw itself says these words to the user. `scratchpad._into` reads "add, write, note, jot or put ... to or on the scratchpad" before the other rules, so that "add delete the old recordings to my scratchpad" deletes nothing. Something added is a thing to do; something written is a line.
 - **A page's heading and the paragraph after it were joined** ("Opening hoursWe are open"): NVDA's copy of a page has no line end between blocks. `webtools.blockText` reads it block by block, as NVDA's own copying does, for at most a second on NVDA's main thread. The chat's web search, a question about a page, learning from a page, and shopping use it.
 
-Tested with stand-ins on Windows and in a real Linda on GitHub. **Not run inside NVDA, and in no Windows build yet**: it goes into the next one with a line in the changelog.
+Tested with stand-ins on Windows and in a real Linda on GitHub. **Not run inside NVDA.**
+
+### Released as 1.35.1, not installed (2027-01-01)
+
+The owner was asked whether to publish the corrections as Windows version 1.35.1, and said: "Publish 1.35.1". All 209 tests passed; commit bb9279b, tag v1.35.1, a full release marked Latest with `VisionClaw-1.35.1.nvda-addon` and `VisionClaw.nvda-addon` (29,812,633 bytes, SHA-256 83ac36be6b0d...; GitHub gives the same). It was built in a folder of its own, with the engine, the native programs and the guides of 1.35.0. Beside the version, the changelog and the help page, seven files of code differ from 1.35.0, and all others are the same but for line ends. VisionClaw's own check (`updates.newest`) offers it to 1.35.0 and 1.34.0. It was **not installed in the owner's NVDA**. SH1 to SH3 in `docs/TESTPLAN.md` are the steps for it.
+
+On Linux the corrections are in the release `linux-v1.35.0-1`, whose version number is still 1.35.0.

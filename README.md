@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.35.0](#what-is-new-in-1350)
-- [What was new in 1.34.0](#what-was-new-in-1340)
+- [What is new in 1.35.1](#what-is-new-in-1351)
+- [What was new in 1.35.0](#what-was-new-in-1350)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -108,7 +108,7 @@ VisionClaw asks before it changes a setting, clicks, presses keys or types, unle
 
 VisionClaw has been tested with plain Python, with stand-ins for NVDA, Windows, the mouse and the internet, and with the real models through the engine that comes with VisionClaw. Inside NVDA 2026.3.1, the developer has run part of the test plan in docs/TESTPLAN.md, in November and December 2026. The VisionClaw chat has been tested with plain Python, the real wxPython, a scripted model and the real model Qwen4 35B A3B, but which of its parts work inside NVDA has not been confirmed yet. The part of the test plan run inside NVDA found faults, and they were fixed. The last fixes, for choosing a page of NVDA's settings, for choosing an item in a combo box and for naming a program that Windows hides behind its own frame, were not run inside NVDA again. Most of the test plan has not been run inside NVDA yet. Working a task out step by step has been tested on programs made up by the tests, with a scripted model and with two real models, Qwen3.5 9B and Qwen4 35B A3B. It has not been run inside NVDA or in a real program.
 
-The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not. With version 1.32.0, these have run inside NVDA: attaching files to a request, taking an attached program apart, getting a tool from GitHub and removing it, and searching the add-on store. An add-on from the store was downloaded and handed to NVDA's installer, but not installed. A program that needs a library did not work: Goose's model wrote it into a folder it had made up. That was corrected in version 1.33.0. With 1.33.0 the program was written, tested and built inside NVDA after a no to the library. Asked a second time, VisionClaw did not ask about the library. With 1.33.1 both worked inside NVDA: VisionClaw asked before Goose began, installed the library holidays after a yes, and the program was written, tested, built and opened. No script was tried in JAWS, SandFly or SReader. Getting a newer Goose found nothing newer, so none was downloaded. The sounds for a game played by ear were tried only at volume 0, and no real model has written such a game with them. The tests of programs were tried outside NVDA on twelve small real programs, with examples written by hand. Inside NVDA they ran with version 1.33.0 and the real model Qwen4 35B A3B on two programs. They missed a mistake in one, and sent Goose back twice for nothing in the other, because they did not read a result with several lines. With 1.33.1 the one program tested so far inside NVDA was read rightly, and Goose was not sent back for nothing. Removing libraries as in version 1.34.0 was tested with stand-ins, and with the real pip in a Python of the test's own. It has not run inside NVDA, and no real model has chosen from the list yet.
+The work with Goose has been tested with stand-ins and with the real Goose 1.64.0 outside NVDA, the hints and notes too. Setting Goose up, starting a project, and having a program written, changed and put back have also run inside NVDA. What VisionClaw does in Goose's own window has not. With version 1.32.0, these have run inside NVDA: attaching files to a request, taking an attached program apart, getting a tool from GitHub and removing it, and searching the add-on store. An add-on from the store was downloaded and handed to NVDA's installer, but not installed. A program that needs a library did not work: Goose's model wrote it into a folder it had made up. That was corrected in version 1.33.0. With 1.33.0 the program was written, tested and built inside NVDA after a no to the library. Asked a second time, VisionClaw did not ask about the library. With 1.33.1 both worked inside NVDA: VisionClaw asked before Goose began, installed the library holidays after a yes, and the program was written, tested, built and opened. No script was tried in JAWS, SandFly or SReader. Getting a newer Goose found nothing newer, so none was downloaded. The sounds for a game played by ear were tried only at volume 0, and no real model has written such a game with them. The tests of programs were tried outside NVDA on twelve small real programs, with examples written by hand. Inside NVDA they ran with version 1.33.0 and the real model Qwen4 35B A3B on two programs. They missed a mistake in one, and sent Goose back twice for nothing in the other, because they did not read a result with several lines. With 1.33.1 the one program tested so far inside NVDA was read rightly, and Goose was not sent back for nothing. Removing libraries as in version 1.34.0 was tested with stand-ins, and with the real pip in a Python of the test's own. It has not run inside NVDA, and no real model has chosen from the list yet. The corrections of version 1.35.1 were tested with stand-ins on Windows, and with Linda, the screen reader of Sona Linux that is made from NVDA. They have not run inside NVDA.
 
 Some features may therefore not work as described. Report problems at [the issues page](https://github.com/joshknnd1982/visionclaw/issues). The file [docs/STATUS.md](https://github.com/joshknnd1982/visionclaw/blob/main/docs/STATUS.md) says exactly what was tested and how.
 
@@ -119,25 +119,23 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.35.0.
+This README is for VisionClaw 1.35.1.
 
-## What is new in 1.35.0
+## What is new in 1.35.1
+
+- Fixed: Shift works in pointer mode (NVDA+Alt+K). With an arrow key it moves the pointer a fine step, with I, J, K or L it turns the mouse wheel one notch, with Enter it double-clicks, and with C it sounds a tone instead of clicking. Before, only Shift+Up Arrow did anything.
+- Fixed: when the arrow keys work a slider or a dial, Shift with any arrow key makes a small step. Before, only Shift+Up Arrow did.
+- Fixed: "add call the bank to the scratchpad" puts a thing to do on the scratchpad you have open, and "write the door code is 4711 on the scratchpad" writes down a fact. Before, VisionClaw told you to say "add" like this and then did not understand it.
+- Fixed: when VisionClaw reads a web page to answer you, a heading no longer runs into the paragraph after it.
+- Fixed: when VisionClaw looks for a free hotkey, it no longer takes one that NVDA or another add-on uses already. That could happen with the digits and with some letters.
+
+## What was new in 1.35.0
 
 - Ask what is using the room on your drive: "what is taking up so much space on my computer?" or "why is my drive so full?" VisionClaw measures the drive on your computer and says how much is free, the big parts, what is safe to delete, and the largest folders that are yours to decide about, with what can be done about each. Nothing is changed.
 - Free room with "clean up my drive" or "delete the temporary files". VisionClaw asks first, naming each place and its size. It deletes only temporary files and saved downloads that are older than 2 days, never your documents, pictures, music or programs.
 - One request does both: "scan my drive, tell me what is taking the space and clean it up."
 - Goose, working through VisionClaw, can measure the drive too, and your Goose fork has a skill for it in its next build.
 - When VisionClaw installs PyInstaller to make a finished .exe, it is on the list of what it installed, so "remove everything you installed" takes it away too.
-
-## What was new in 1.34.0
-
-- Remove what VisionClaw installed with one request, in your own words: "remove the libraries", "get rid of the holidays library", "uninstall what you installed for my weather program", or "remove everything you installed". VisionClaw asks once. The question names everything that goes, with what came along, says which of your programs use it, and says what stays because something else needs it.
-- After VisionClaw told you what it installed, "remove them" is enough. Where your words leave open what you mean, your own model chooses from the list of what is really installed, and you hear the names before anything is removed.
-- "Can I delete the libraries, and how?" is answered with the words for it.
-- A program whose library you removed still runs: say "run my holidays program". VisionClaw starts the finished .exe, which has the library inside. Where there is none, it asks whether to install the library again.
-- Fixed: in a program with a window, a result longer than about 500 characters was heard only as the number of its characters. NVDA now reads its first line, and the arrow keys read the rest. In a program you already have, say "make my holidays program accessible", with the name of your project.
-- Fixed: one line that makes a result heard is now written by VisionClaw itself, so that Goose's model is not asked again for it. That saves about half a minute.
-- "Run it" right after a program was written starts it without asking your model what you mean.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->
