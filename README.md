@@ -6,8 +6,8 @@ VisionClaw is an add-on for the NVDA screen reader. You type or say a request in
 
 <!-- contents: written by tools/write_help_html.py from the headings of this file; do not change it by hand -->
 - [Introduction](#introduction)
-- [What is new in 1.35.1](#what-is-new-in-1351)
-- [What was new in 1.35.0](#what-was-new-in-1350)
+- [What is new in 1.35.2](#what-is-new-in-1352)
+- [What was new in 1.35.1](#what-was-new-in-1351)
 - [System requirements](#system-requirements)
 - [Installing and starting VisionClaw](#installing-and-starting-visionclaw)
 - [The keys of VisionClaw](#the-keys-of-visionclaw)
@@ -119,23 +119,20 @@ VisionClaw is a fork of [VisionMate](https://github.com/athee06/VisionMate) by A
 [SmallClaw](https://github.com/XposeMarket/SmallClaw) by XposeMarket is a Node.js program for the Ollama model server. An NVDA add-on runs inside NVDA's own Python, so SmallClaw cannot be put inside one. VisionClaw has a Python agent core that follows SmallClaw's design: small steps, a second model that advises and checks, handling of loops and failures, knowledge chosen by keywords, and lessons kept between sessions. No SmallClaw code is included. The credits are in the last chapter.
 
 <!-- news: written by tools/write_help.py from manifest.ini; do not change it by hand -->
-This README is for VisionClaw 1.35.1.
+This README is for VisionClaw 1.35.2.
 
-## What is new in 1.35.1
+## What is new in 1.35.2
+
+- Fixed: a question about shutting down, restarting, locking or sleeping is a question. "Do I need to restart the computer" and "what happens if I lock the computer" made VisionClaw ask whether to do it, in the place of an answer. Asking for it, as in "restart the computer" or "can you lock the computer", works as before, and VisionClaw still asks first.
+- Fixed: a question that names a key is looked up, such as "does Alt+F4 shut down the computer", "what does Control+S do" or "does Windows+M minimize all windows". VisionClaw no longer takes it for a wish to press the key or to do what the words name.
+
+## What was new in 1.35.1
 
 - Fixed: Shift works in pointer mode (NVDA+Alt+K). With an arrow key it moves the pointer a fine step, with I, J, K or L it turns the mouse wheel one notch, with Enter it double-clicks, and with C it sounds a tone instead of clicking. Before, only Shift+Up Arrow did anything.
 - Fixed: when the arrow keys work a slider or a dial, Shift with any arrow key makes a small step. Before, only Shift+Up Arrow did.
 - Fixed: "add call the bank to the scratchpad" puts a thing to do on the scratchpad you have open, and "write the door code is 4711 on the scratchpad" writes down a fact. Before, VisionClaw told you to say "add" like this and then did not understand it.
 - Fixed: when VisionClaw reads a web page to answer you, a heading no longer runs into the paragraph after it.
 - Fixed: when VisionClaw looks for a free hotkey, it no longer takes one that NVDA or another add-on uses already. That could happen with the digits and with some letters.
-
-## What was new in 1.35.0
-
-- Ask what is using the room on your drive: "what is taking up so much space on my computer?" or "why is my drive so full?" VisionClaw measures the drive on your computer and says how much is free, the big parts, what is safe to delete, and the largest folders that are yours to decide about, with what can be done about each. Nothing is changed.
-- Free room with "clean up my drive" or "delete the temporary files". VisionClaw asks first, naming each place and its size. It deletes only temporary files and saved downloads that are older than 2 days, never your documents, pictures, music or programs.
-- One request does both: "scan my drive, tell me what is taking the space and clean it up."
-- Goose, working through VisionClaw, can measure the drive too, and your Goose fork has a skill for it in its next build.
-- When VisionClaw installs PyInstaller to make a finished .exe, it is on the list of what it installed, so "remove everything you installed" takes it away too.
 
 How to use each of these is explained in its own part of this README, further down.
 <!-- /news -->

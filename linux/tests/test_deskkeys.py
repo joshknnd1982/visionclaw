@@ -119,10 +119,11 @@ class DeskKeys(unittest.TestCase):
 		# The "and" of "the Windows key and L" joins no two requests, and another one still does.
 		self.assertEqual(deskkeys.asOne("what does the Windows key and L do and who made Linda"), "what does the Windows+L do and who made Linda")
 		self.assertEqual(deskkeys.asOne("press Control plus Shift plus Escape, and then wait plus a day"), "press Control+Shift+Escape, and then wait plus a day")
-		# On Windows nothing is different.
+		# On Windows the question is looked up as well, and no list of Sona's is asked.
 		host.LINUX = False
 		try:
-			self.assertEqual(planner.hint("what does Windows+L do"), "press_keys")
+			self.assertEqual(planner.hint("what does Windows+L do"), "nvda_question")
+			self.assertFalse(planner.asksDeskKey("what does Windows+L do"))
 		finally:
 			host.LINUX = True
 

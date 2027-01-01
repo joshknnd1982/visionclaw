@@ -259,6 +259,19 @@ for request, facts, job in (
 		("do they ship abroad", onPage, "web_page"),
 		("what would happen if I pressed NVDA+t", None, None),
 		("what happens if you press alt f4", None, "nvda_question"),
+		# What a key does is looked up, however it is asked, and never done or pressed (2027-01-01: "does Alt+F4 shut down the
+		# computer" was the wish to shut it down, "does Windows+M minimize all windows" the wish to minimize them).
+		("does Alt+F4 shut down the computer", None, "nvda_question"),
+		("does Windows+L lock the computer?", None, "nvda_question"),
+		("does Windows+M minimize all windows", None, "nvda_question"),
+		("will pressing Control+W close the tab", None, "nvda_question"),
+		("what does Control+S do", None, "nvda_question"),
+		("can you tell me what alt f4 does", None, "nvda_question"),
+		("what is Control+Shift+Escape for", None, "nvda_question"),
+		("is Alt+F4 safe", None, "nvda_question"),
+		("do Alt+F4", None, None),
+		("can you press Control+S", None, None),
+		("is windows up to date", None, None),
 		# What they must leave alone: the time on a web page, a control of the page, NVDA, the same question elsewhere.
 		("what's the time here", onPage, None),
 		("is there a search field here", onPage, None),
@@ -268,6 +281,10 @@ for request, facts, job in (
 	assert planner.decided(request, registry, None, facts) == job, (request, planner.decided(request, registry, None, facts))
 assert planner.hint("how many cells does the braille display have") == "nvda_info"
 assert planner.hint("what would happen if I pressed NVDA+t") != "press_keys"
+for request in ("press alt+f4", "do Alt+F4", "can you press Control+S", "Alt+F4", "would you press Control+S"):
+	assert planner.hint(request) == "press_keys" and not planner.asksKey(request), (request, planner.hint(request))
+for request in ("what is windows 11", "what is new in Windows 11", "what is windows update", "does windows defender scan my files", "what does NVDA+T do", "what does the OK button do", "is windows up to date", "what does shift mean in German"):
+	assert not planner.asksKey(request), request
 assert planner.hint("what time have you got") == "do_command" and planner.hint("what time do they open") != "do_command"
 assert planner.hint("any new downloaded files") == "files" and planner.hint("what can you download for me") == "downloads_info"
 

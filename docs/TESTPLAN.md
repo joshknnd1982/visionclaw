@@ -2098,6 +2098,14 @@ None of this has run inside NVDA. Asking changes nothing; cleaning deletes for g
 - [ ] SP2. "clean up my drive". One question names each place and its size and says they cannot be brought back. Answer No: nothing is deleted.
 - [ ] SP3. The same with Yes (only when you want it): "Deleted ..., Drive C now has ... free". Items in use are said to be left.
 
+## The corrections of 1.35.2
+
+None of this has run inside NVDA.
+
+- [ ] SI1. NVDA+Alt+C, "does Alt+F4 shut down the computer". You hear an answer. You are not asked whether to shut it down.
+- [ ] SI2. "do I need to restart the computer". You hear an answer or that nothing was found, and no question whether to restart.
+- [ ] SI3. "lock the computer". You are asked first, as before. Answer No: nothing happens.
+
 ## The corrections of 1.35.1
 
 None of this has run inside NVDA.
