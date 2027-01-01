@@ -21,7 +21,7 @@ env:
   # The Linda in the same file.
   LINDA_REV: ca81ee54b4737e2980b9e3a72fbac009a71bd1a2
   # Sona itself, for the description of its settings.
-  SONA_REV: 9045dad608145cf6e20130bc2f6867952adc9ad3
+  SONA_REV: e09eed3814991932ab6bb6f378634d414e671589
   # github.com/sona-linux/sona-community, whose flake.lock has a nixpkgs of its own.
   COMMUNITY_REV: e28cb79a74ac72b3d599205abc71c68d9c1fc367
   # Sona's own cache, which has parts of Linda.
@@ -284,6 +284,8 @@ jobs:
           cd linda
           cp ../visionclaw/linux/tests/{visionclawRig,notebook,paper,tray}.py ../visionclaw/linux/tests/test_visionclaw*.py ../visionclaw/linux/tests/keys-as-sona-has-them.txt ../visionclaw/tests/goosewindow.json tests/linux/
           cp -r ../visionclaw/linux/tests/goosepage tests/linux/
+          mkdir tests/linux/sona
+          curl -fsSL --retry 5 "https://raw.githubusercontent.com/sona-linux/Sona/$SONA_REV/sona-tools/sona-desktop" -o tests/linux/sona/sona-desktop
           nix develop . -c bash -c 'meson setup build -Dcldr_data="$LINDA_NVDA_CLDR_DIR" -Dlouis_tables="$LINDA_LOUIS_TABLES_DIR" -Despeak_library="$LINDA_ESPEAK_LIB" -Despeak_data="$LINDA_ESPEAK_DATA_DIR" -Dicu_lib_dir="$LINDA_ICU_LIB_DIR" -Dmathcat_library="$LINDA_MATHCAT_LIB" -Dmathcat_data="$LINDA_MATHCAT_DIR" -Dopenevv_driver="$LINDA_OPENEVV_DRIVER_DIR" -Drig_tests=enabled && meson compile -C build'
       - name: Goose, of the same packages
         if: matrix.goose

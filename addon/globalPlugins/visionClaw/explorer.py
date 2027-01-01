@@ -16,13 +16,13 @@ from . import viewers
 APP_NAME = "explorer"
 if host.LINUX:
 	from .onlinux import filemanager
-	from .onlinux.appnames import DESKTOP, FILE_MANAGERS
+	from .onlinux.appnames import DESKTOP, FILE_MANAGERS, SONA, isFiles
 _shell = None
 
 
 def isExplorer(appName):
 	if host.LINUX:
-		return (appName or "").lower() in (*FILE_MANAGERS, DESKTOP)
+		return (appName or "").lower() in FILE_MANAGERS
 	return (appName or "").lower() == APP_NAME
 
 
@@ -36,7 +36,7 @@ def isItem(obj):
 def isDesktop(window):
 	"""Whether the window in front is the desktop itself."""
 	if host.LINUX:
-		return window.appModule.appName == DESKTOP
+		return window.appModule.appName == DESKTOP and window.name in ("Desktop", "", None)
 	return getattr(window, "windowClassName", "") in ("Progman", "WorkerW")
 
 
@@ -60,6 +60,11 @@ def focusedFile(hwnd, itemName):
 	if host.LINUX:
 		import api
 		window = api.getForegroundObject()
+		app = window.appModule.appName
+		if app in SONA:
+			# A window of the same program that is neither its Desktop nor a folder, such as Open With, has no files in it.
+			path = filemanager.sona(window, itemName)[1] if isFiles(app, window.name) else None
+			return path if path and os.path.isfile(path) else None
 		path = filemanager.file(window.processID, window.name, itemName)
 		if not path:
 			# A folder the kernel says nothing of, such as one on another computer: a file by its name, from a folder of that title.
@@ -99,6 +104,8 @@ def folderOf(hwnd):
 	if host.LINUX:
 		import api
 		window, focus = api.getForegroundObject(), api.getFocusObject()
+		if isFiles(window.appModule.appName, window.name):
+			return filemanager.sona(window, focus.name if isItem(focus) else "")[0]
 		return filemanager.folder(window.processID, window.name, focus.name if isItem(focus) else "")
 	try:
 		windows = _windows()
@@ -136,6 +143,10 @@ def desktopFile(itemName):
 	if not itemName:
 		return None
 	for folder in _desktopFolders():
+		if host.LINUX:
+			path = filemanager.inSona(folder, False, itemName)
+			if path and os.path.isfile(path):
+				return path
 		path = os.path.join(folder, itemName)
 		if os.path.isfile(path):
 			return path

@@ -523,6 +523,15 @@ class Doings(Made):
 		self.assertEqual(self.desk["org.sona.desktop.interface", "icon-theme"], "menta")
 		self.assertIn("already, so nothing was changed", self.run_("turn on light mode", "light-mode-on"))
 		self.does("show hidden files in the file manager", "show-hidden-files", "from off to on", "is now on", "is off again")
+		# Sona Files, which Sona has in the place of Caja, keeps no such setting: its key is said, and nothing of Caja's is changed.
+		self.here.add("sona-files")
+		before = dict(self.desk)
+		for request, slug in (("show hidden files in the file manager", "show-hidden-files"), ("are hidden files shown in the file manager", "hidden-files-shown")):
+			with self.assertRaisesRegex(desktopsettings.NoSetting, r"Sona Files.*Control\+H"):
+				desktopsettings.hidden()
+			self.assertRegex(self.run_(request, slug), r"Sona Files.*Control\+H")
+		self.assertEqual(self.desk, before)
+		self.here.discard("sona-files")
 		self.does("set the keyboard repeat delay to 300", "keyboard-repeat-delay", "from 500 milliseconds to 300 milliseconds", "is now 300 milliseconds", "is 500 milliseconds again")
 		self.does("set the keyboard repeat rate to 20", "keyboard-repeat-speed", "from 30 times a second to 20 times a second", "20 times a second", "30 times a second again")
 		self.does("set the mouse pointer speed to 7", "mouse-pointer-speed", "from the usual one to 7", "is now 7", "the usual one again")
@@ -809,8 +818,10 @@ class Notes(unittest.TestCase):
 	def test_questions(self):
 		pool = lookup.fromSections(knowledge.Knowledge().everything())
 		for question, answer in (("how do I lock the computer", r"Control\+Alt\+L"), ("how do I open the main menu", r"Alt\+F1"), ("how do I show the desktop", r"Super\+D"), ("what does Super+D do", "desktop"), ("how do I rename a file", "F2"),
-				("how do I show hidden files", r"Control\+H"), ("how do I run a command", r"Alt\+F2"), ("how do I open a terminal", r"Control\+Alt\+T"), ("how do I open the start menu", r"Alt\+F1"), ("where does Linda keep its settings", r"\.config/linda")):
+				("how do I show hidden files", r"Control\+H"), ("how do I run a command", r"Alt\+F2"), ("how do I open a terminal", r"Control\+Alt\+T"), ("how do I open the start menu", r"Alt\+F1"), ("how do I open the file manager", r"Super\+E"), ("how do I switch tabs in the file manager", r"Control\+Tab"), ("how do I find a file in the file manager", r"Control\+F"),
+				("how do I select several files", "Space"), ("how do I go to a USB drive in the file manager", r"Alt\+[GP]"), ("where does Linda keep its settings", r"\.config/linda")):
 			said = lookup.quoted("\n".join(passage.line(230) for passage in lookup.about(host.asked(question), pool, limit=3)))
+			self.assertNotRegex(said, r"(?i)side pane", question)
 			self.assertRegex(said, answer, question)
 			self.assertNotRegex(said, r"Windows\+|Ease of Access", question)
 

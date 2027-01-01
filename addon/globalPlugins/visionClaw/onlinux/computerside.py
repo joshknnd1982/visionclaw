@@ -14,7 +14,7 @@ import time
 import api
 
 from ..claw import computer, debuglog, host
-from . import facts, programs, x11
+from . import appnames, facts, programs, x11
 from .sound import setMute, setVolume  # noqa: F401
 from .sound import volume as volumeNow  # noqa: F401
 
@@ -143,7 +143,7 @@ def systemText():
 def openWindows():
 	"""The windows the user can switch to, the one in front first. Raises x11.Unavailable, which says why, in Wayland."""
 	found, active = x11.windows(_MANY)
-	return [{"hwnd": ident, "title": title[:90], "app": x11.programName(ident), "front": ident == active, "minimized": minimized}
+	return [{"hwnd": ident, "title": title[:90], "app": appnames.filesApp(x11.programName(ident), title), "front": ident == active, "minimized": minimized}
 		for ident, title, minimized in found]
 
 

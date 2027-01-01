@@ -69,7 +69,7 @@ def place(app, title="", windowClass=""):
 		return "Windows search"
 	if app == "shellexperiencehost":
 		return "a panel of Windows itself, such as quick settings or the notification center"
-	if app == "explorer" and windowClass == "CabinetWClass" or app in _FOLDERS:
+	if app == "explorer" and windowClass == "CabinetWClass" or app in _FOLDERS and (app not in appnames.SONA or appnames.isFiles(app, title)):
 		return "a folder window of File Explorer"
 	if app in _BROWSERS:
 		return "a web browser"

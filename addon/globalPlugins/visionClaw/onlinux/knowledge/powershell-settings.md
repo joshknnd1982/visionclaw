@@ -1,6 +1,6 @@
 <!-- The counterpart of claw/knowledge/powershell-settings.md on Linux (claw/host.note). Written on 2026-12-31 from VisionClaw's
 own abilities there (onlinux/abilities.py, doings.py, looks.py and desktopsettings.py), from the settings of Sona Manager
-(sona-tools/sona: WHOLE_LOOKS, Keyboard, Date and Time, System) and from Caja's source (caja-window-menus.c). When an ability
+(sona-tools/sona: WHOLE_LOOKS, Keyboard, Date and Time, System) and from the source of Sona Files (sona-tools/sona-desktop). When an ability
 changes, change its section here; write nothing from memory. Each section is short on purpose: one section is one answer.
 Nothing may stand between this comment and the first heading but the title. -->
 # The settings of the desktop VisionClaw reads and changes
@@ -14,8 +14,8 @@ There is nothing to set: the file manager always shows a file's whole name, with
 with the name.
 
 ## How do I show hidden files in the file manager
-Say show hidden files, or press Control+H in Caja, the file manager, which shows and hides them for the window you are in. To
-hear how it is set, ask: are hidden files shown. On Linux a file is hidden when its name begins with a dot.
+Press Control+H in Sona Files, the file manager: it shows or leaves out hidden files, for the window you are in, and says which.
+On Linux a file is hidden when its name begins with a dot. In Caja, the file manager of MATE, you can also say show hidden files.
 
 ## How do I turn dark mode or light mode on
 Say turn on dark mode, or switch to light mode. To hear how it is set, ask: is dark mode on. In Sona it is the whole look Dark

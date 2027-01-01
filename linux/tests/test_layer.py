@@ -165,6 +165,14 @@ class Programs(unittest.TestCase):
 		self.assertEqual(chatsend.fits(chatsend.NOTEPAD, {"app": "pluma", "title": "note.txt - Pluma"}), "")
 		self.assertNotEqual(chatsend.fits(chatsend.WORD, {"app": "soffice.bin", "title": "Sums.ods \u2014 LibreOffice Calc"}), "")
 		self.assertEqual(planning.place("caja", "Letters"), planning.place("explorer", "Letters", "CabinetWClass"))
+		# Sona Files and Sona's Desktop are one program, and the window's title says which of them it is.
+		self.assertEqual(planning.place("sona-desktop", "Letters - Files"), planning.place("caja", "Letters"))
+		for title in ("Desktop", "Open With"):
+			self.assertNotEqual(planning.place("sona-desktop", title), planning.place("caja", "Letters"), title)
+		windows = [{"title": title, "app": appnames.filesApp("sona-desktop", title)} for title in ("Letters - Files", "Run")]
+		for said in ("switch to the file manager", "go to Sona Files", "close the file manager", "switch to letters"):
+			self.assertEqual(computer.windowsMeant(said, windows), windows[:1], said)
+		self.assertEqual(computer.windowsMeant("go to the desktop", windows), [])
 		self.assertIn(planning.place("mate-panel"), planning.SHELL_PLACES)
 		self.assertEqual(planning.place("chromium"), "a web browser")
 		self.assertEqual(scope.AppTable().get("mate-terminal"), "terminal")
@@ -255,6 +263,41 @@ class FileManager(unittest.TestCase):
 		self.assertEqual(filemanager.folder(pid, "letters"), self.letters)
 		self.assertEqual(filemanager.folder(pid, "Home", "Documents"), os.environ["HOME"])
 		self.assertIsNone(filemanager.folder(pid, "Trash"))
+
+	def window(self, title, line, pid=0):
+		"""A window of Sona Files, as far as Linda has it: the menus, the line, the list with its files, and what is said below it."""
+		def part(role, name, *parts):
+			made = types.SimpleNamespace(role=types.SimpleNamespace(name=role), name=name, firstChild=parts[0] if parts else None, next=None, processID=pid)
+			for one, after in zip(parts, parts[1:]):
+				one.next = after
+			return made
+		row = part("TABLECELL", f"{title.removesuffix(' - Files')}: {self.other}")
+		return part("FRAME", title, part("FILLER", None, part("MENUBAR", None, part("MENU", "File")), part("FILLER", "", part("LABEL", line), part("SCROLLPANE", "", part("TREEVIEW", "Letters", row)),
+			part("LABEL", "Letters, 3 things."))))
+
+	def test_sonaFiles(self):
+		"""Sona Files says the folder it shows in the line above its list: no other folder of that name is taken, and nothing is looked for."""
+		zoe = os.path.join(self.letters, "to Zoë.txt")
+		for line in (f"Letters: {self.letters}", f"Tab 2 of 3. Letters: {self.letters}"):
+			window = self.window("Letters - Files", line)
+			for said, path in (("to Zoë.txt", zoe), ("to Zoë.txt, picked", zoe), ("to Zoë.txt, shortcut", zoe), ("a; b.txt", os.path.join(self.letters, "a; b.txt")), ("old, folder", os.path.join(self.letters, "old")),
+					("old, folder, picked", os.path.join(self.letters, "old")), ("nothing.txt", None), ("", None), ("..", None), ("../letters/to Zoë.txt", None), ("to Zoë.txt, in ../../2025/letters", None)):
+				self.assertEqual(filemanager.sona(window, said), (self.letters, path), said)
+		# What a search found says where it is.
+		window = self.window("Found zoë in 2026 - Files", f"Found zoë in 2026 in {self.home}. Backspace goes back to the folder.")
+		for said, path in (("to Zoë.txt, in 2026/letters", zoe), ("to Zoë.txt, in 2026/letters, picked", zoe), ("old, folder, in 2026/letters", os.path.join(self.letters, "old")), ("2026, folder", os.path.join(self.home, "2026")),
+				("to Zoë.txt", None), ("to Zoë.txt, in ../Documents/2026/letters", None)):
+			self.assertEqual(filemanager.sona(window, said), (self.home, path), said)
+		for title, line in (("The trash - Files", "The trash"), ("Letters - Files", "Letters: /nowhere/letters"), ("Letters - Files", None)):
+			self.assertEqual(filemanager.sona(self.window(title, line), "to Zoë.txt"), (None, None), (title, line))
+
+	def test_sonaFilesWithAnotherLine(self):
+		"""Where the line says something else one day, the kernel is asked, as for the other file managers."""
+		pid = self.watching(self.letters)
+		window = self.window("Letters - Files", "This is the folder of letters", pid)
+		self.assertEqual(filemanager.sona(window, "to Zoë.txt, picked"), (self.letters, os.path.join(self.letters, "to Zoë.txt")))
+		self.assertTrue(filemanager.titled(os.environ["HOME"], "Your home folder - Files"))
+		self.assertFalse(filemanager.titled(self.letters, "Your home folder - Files"))
 
 	def test_twoThatWouldDo(self):
 		"""Two folders of one name are shown, with a file of one name in both: neither is taken for the other."""

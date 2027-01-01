@@ -14,9 +14,15 @@
 from ..claw import host
 
 WRITER = "soffice.bin"  # every document of LibreOffice; the window's title says which kind it is
-FILE_MANAGERS = ("caja", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm", "pcmanfm-qt")
-# The Desktop of Sona Linux: a list of what is in the user's Desktop folder. That of MATE is a window of Caja.
+# The Desktop of Sona Linux, a list of what is in the user's Desktop folder, and Sona Files, the same list for any other folder:
+# one program (sona-tools/sona-desktop in github.com/sona-linux/Sona, read on 2027-01-01), so Linda has one name for both. The
+# window's title says which it is; the name sona-files is taken too, should a later Linda tell them apart. Since the last days of 2026 Sona has Sona Files in the place of Caja, also in MATE there.
 DESKTOP = "sona-desktop"
+# What a window of Sona Files is called in a list of windows, where "the desktop" must not mean it (filesApp).
+FILES = "sona-files"
+_FILES_TITLE = " - Files"
+SONA = (DESKTOP, FILES)
+FILE_MANAGERS = (*SONA, "caja", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm", "pcmanfm-qt")
 EDITORS = ("pluma", "gedit", "gnome-text-editor", "mousepad", "kwrite", "kate")
 TERMINALS = ("mate-terminal", "gnome-terminal-server", "kgx", "konsole", "xfce4-terminal", "xterm")
 CALCULATORS = ("mate-calc", "gnome-calculator", "kcalc")
@@ -29,6 +35,7 @@ BROWSERS = ("chromium", "vivaldi-bin", "epiphany")
 # {program: (its name, what people call it where its name does not say it, one of claw/scope.py's kinds)}
 KNOWN = {
 	WRITER: ("LibreOffice", "", "office suite"),
+	DESKTOP: ("Sona Desktop and Files", "file manager", "file manager"), FILES: ("Sona Files", "file manager", "file manager"),
 	"caja": ("Caja", "file manager", "file manager"), "nautilus": ("Files", "file manager", "file manager"), "nemo": ("Nemo", "file manager", "file manager"),
 	"thunar": ("Thunar", "file manager", "file manager"), "dolphin": ("Dolphin", "file manager", "file manager"),
 	"pcmanfm": ("PCManFM", "file manager", "file manager"), "pcmanfm-qt": ("PCManFM", "file manager", "file manager"),
@@ -62,6 +69,7 @@ MEANT = {
 }
 # Programs of these that no free package of nixpkgs has, and why.
 ELSEWHERE = {
+	DESKTOP: "Sona's own program, in sona-tools.nix of github.com/sona-linux/Sona.", FILES: "The same, as its windows are called here.",
 	"vivaldi-bin": "Vivaldi's package is not free, so nixpkgs keeps no list of its files; the name is in nixpkgs' own file for it.",
 	"telegram-desktop": "The name of Telegram Desktop's program outside nixpkgs.",
 	"pidgin": "nixpkgs took Pidgin 2 out on 2026-10-24, with GTK 2; who has it from elsewhere has it under this name.",
@@ -82,6 +90,17 @@ PROPER = {app: name for app, (name, _also, _kind) in KNOWN.items()}
 KINDS = {app: kind for app, (_name, _also, kind) in KNOWN.items()}
 
 
+def isFiles(app, title):
+	"""Whether a window is one of Sona Files, and not Sona's Desktop, which is a window of the same program."""
+	return app in SONA and str(title or "").endswith(_FILES_TITLE)
+
+
+def filesApp(app, title):
+	"""The program of a window in a list of windows: FILES for one of Sona Files, "" for another window of that program which is
+	not the Desktop, such as Run, and else as it is."""
+	return FILES if isFiles(app, title) else "" if app == DESKTOP and title != "Desktop" else app
+
+
 def _here(programs):
 	return next((name for name in programs if len(programs) > 1 and host.program(name)), programs[0])
 
@@ -94,5 +113,5 @@ def meant():
 def windowNames():
 	"""{program: what people call it, in small letters}, for finding a window by it: claw/computer.py's APP_NAMES. A name with a
 	dot or a hyphen in it stands there a second time as plain words, which is how a window's program is compared."""
-	found = {app: " ".join(filter(None, (also, name.lower()))) for app, (name, also, _kind) in KNOWN.items()}
+	found = {app: " ".join(filter(None, (also, name.lower()))) for app, (name, also, _kind) in KNOWN.items() if app != DESKTOP}
 	return found | {" ".join("".join(char if char.isalnum() else " " for char in app).split()): said for app, said in found.items()}

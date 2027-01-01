@@ -39,8 +39,8 @@ VisionClaw does the same things as on Windows, with the same questions before it
   yourself in Sona Manager, and VisionClaw says it without an AI model: "what does Windows+L do". On another desktop, such as MATE or
   LinDeck Classic, it does not know that list.
 - Opening things goes through the applications menu and your folders as the desktop knows them. What is thrown away goes to the trash.
-- The file you are on is taken from the file manager, Caja, and from Sona's Desktop, in the place of File Explorer: for a chat about
-  it, and for describing a picture.
+- The file you are on is taken from Sona Files, the file manager of Sona, and from Sona's Desktop, in the place of File Explorer: for a
+  chat about it, and for describing a picture. Caja, which Sona had before, and the file managers of other desktops work too.
 - "What is in the system tray", "what is on the taskbar" and "read my notifications" are answered from the desktop: the tray and the
   notification list are those of Sona Linux, and the taskbar is the list of open windows.
 - Windows of other programs can be listed, brought to the front, minimized and closed in an X11 session, which is what Sona starts. In a

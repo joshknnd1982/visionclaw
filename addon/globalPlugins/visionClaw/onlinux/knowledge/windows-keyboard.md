@@ -1,8 +1,8 @@
 <!-- The counterpart of claw/knowledge/windows-keyboard.md on Linux (claw/host.note). Written on 2026-12-31 from Sona's own
 manual (README.txt, "Keys worth knowing", "The Sona main menu" and "The Sona desktop") and its list of keys
 (sona-desktop.nix), and from the source of the programs that come with Sona: MATE's window manager
-(marco/src/org.mate.marco.gschema.xml), its file manager (caja, caja-window-menus.c, caja-navigation-window-menus.c,
-fm-directory-view.c), its text editor (pluma/pluma-ui.h) and its terminal (mate-terminal, terminal-accels.c). The keys in
+(marco/src/org.mate.marco.gschema.xml), Sona's own file manager, Sona Files (sona-tools/sona-desktop, read on 2027-01-01), the
+text editor (pluma/pluma-ui.h) and its terminal (mate-terminal, terminal-accels.c). The keys in
 text are GTK's and those of LibreOffice's help. Super is the Windows key. Each section is short on purpose: one section
 is one answer, and it is given to the user word for word by the smallest models. When it is brought up to date, read the
 sources again; write no key from memory. What a key with the Super key does on the Sona desktop is not taken from here but
@@ -74,17 +74,17 @@ Super+Right arrow put it on that half of the screen. Super+H minimizes it. Alt+F
 normal again.
 
 ## The file manager, called File Explorer on Windows: opening it and moving through folders
-Control+Shift+Alt+H opens your home folder in the file manager. The arrow keys move through files and folders and
-Enter opens one. Alt+Up arrow goes up one folder, Alt+Left arrow goes back, and Alt+Right arrow goes forward. Control+L
-takes a typed path, and Control+F searches.
+Super+E opens Sona Files, the file manager. Control+Shift+Alt+H opens your home folder. The arrow keys move through files and
+folders and Enter opens one. Backspace or Alt+Up arrow goes up one folder, Alt+Left arrow goes back, and Alt+Right arrow goes
+forward. Control+L takes a typed path, and Control+F searches.
 
 ## The file manager: new folder, new window, tabs, refresh
-Control+Shift+N makes a new folder. Control+N opens a new window. Control+T opens a new tab, and Control+Page Down moves
-to the next tab. Control+R refreshes the window.
+Control+Shift+N makes a new folder. Control+N opens a new window. Control+T opens a new tab, and Control+Tab moves to the
+next tab. F5 reads the folder again.
 
 ## Selecting several files or items
-Shift+arrow keys select several items in a row. Control+arrow keys move without selecting, and Control+Space then adds the
-item you are on. Control+A selects everything in the window.
+In Sona Files and on the Desktop, Space picks the file you are on, or lets it go again. Control+A picks all of them, and Escape
+lets go of them. In most other lists, Shift+arrow keys select several items in a row, and Control+A selects everything.
 
 ## Copy, cut, paste, undo and redo
 Control+C copies, Control+X cuts and Control+V pastes, for text and for files. Control+Z undoes the last action and
@@ -96,7 +96,8 @@ Control+S saves the file you are working on, and Control+O opens another one. Co
 without closing the program.
 
 ## Deleting a file or item
-Delete moves the selected item to the trash. In the file manager, Shift+Delete deletes it for good, without the trash.
+Delete moves the selected item to the trash. In Sona Files, Delete in the trash itself deletes an item for good, after a
+question, and Enter there puts it back.
 
 ## Moving the cursor in text
 The Left and Right arrows move by character and the Up and Down arrows by line. Control+Left or Right arrow moves by word,
@@ -150,8 +151,8 @@ talking. Control+Alt+O starts Orca. Super+Alt+M turns the magnifier on or off. C
 output, for when no speech is heard.
 
 ## Going back and forward, and refreshing
-Alt+Left arrow goes back and Alt+Right arrow goes forward, in the file manager, browsers and many programs. Control+R
-refreshes what the window shows.
+Alt+Left arrow goes back and Alt+Right arrow goes forward, in the file manager, browsers and many programs. F5 reads the page
+or folder again.
 
 ## The terminal: copying, pasting and tabs
 Control+Alt+T opens MATE's terminal. The key to copy the selected text there is Control+Shift+C, and the key to paste is

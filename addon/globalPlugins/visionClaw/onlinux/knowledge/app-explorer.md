@@ -1,38 +1,44 @@
-<!-- The counterpart of claw/knowledge/app-explorer.md on Linux (claw/host.note): Caja, the file manager of Sona and MATE.
-Written on 2026-12-31 from Caja's own source (github.com/mate-desktop/caja: src/caja-window-menus.c,
-src/caja-navigation-window-menus.c, src/file-manager/fm-directory-view.c) and Sona's manual (README.txt). Opening it, going
-up a folder, back and forward, a new folder, window or tab and refreshing are in windows-keyboard.md and are not repeated
-here. Each section is short on purpose: one section is one answer, and it is given to the user word for word by the
-smallest models. When it is brought up to date, read the sources again; write no key from memory. Nothing may stand
-between this comment and the first heading but the title. -->
+<!-- The counterpart of claw/knowledge/app-explorer.md on Linux (claw/host.note): Sona Files, the file manager of Sona.
+Written on 2027-01-01 from its source (github.com/sona-linux/Sona: sona-tools/sona-desktop, the keys in FILES_HELP, build_bar
+and key); the section on Caja, which Sona had before and MATE has elsewhere, on 2026-12-31 from Caja's (github.com/mate-desktop/caja:
+src/caja-window-menus.c, src/caja-navigation-window-menus.c). Opening it, going up a folder, back and forward, a new folder,
+window or tab and refreshing are in windows-keyboard.md and are not repeated here. Each section is short on purpose: one
+section is one answer, and it is given to the user word for word by the smallest models. When it is brought up to date, read
+the sources again; write no key from memory. Nothing may stand between this comment and the first heading but the title. -->
 # The file manager with the keyboard
 
 ## The file manager: which program it is
-Files is Caja, the file manager of MATE. In Sona it starts in its list view, with one file on a line. Its side pane has
-your folders, the trash, and USB sticks and drives.
+The file manager of Sona is Sona Files. It shows one folder as a plain list, like the Desktop, with one file on a line. F1 in
+it opens the list of all its keys.
 
-## The file manager: the side pane with folders and drives
-In the file manager, F9 shows or hides the side pane. Tab moves between the parts of the window.
+## The file manager: going to your folders, the trash and drives
+In Sona Files, Alt+G opens the Go menu, with your folders, the trash, the drives and the servers. Alt+P opens a list of places
+and drives, with the free space of each drive; a USB stick can be removed safely there. Alt+Home goes to your home folder.
 
 ## The file manager: typing a path, and searching
-In the file manager, Control+L lets you type the path of a folder, and Control+F searches for a file or folder.
+In Sona Files, Control+L lets you type the path of a folder. Control+F finds files by a part of their name, in this folder and
+the folders in it. Escape stops the search, or goes back to the folder.
 
-## The file manager: changing the view and showing hidden files
-In the file manager, the views, such as icons or a list, are in the View menu. Control+H shows or hides hidden files, whose
-names begin with a dot. Control+Plus and Control+Minus make the names and icons bigger or smaller.
+## The file manager: changing the order and showing hidden files
+In Sona Files, Control+H shows or leaves out hidden files, whose names begin with a dot, for the window you are in. The View menu
+sorts the files. Control+Comma opens the preferences, such as the order and the folder to start in.
 
 ## The file manager's tabs: switching and closing them
-In the file manager, Alt+a number from 1 to 9 goes to that tab, Control+Page Down to the next tab and Control+Page Up to
-the tab before. Control+W closes the tab in use, or the window when it is the only tab. Control+Shift+T opens the last
-closed tab again.
+In Sona Files, Control+Tab goes to the next tab and Control+Shift+Tab to the tab before. Control+Shift+Enter opens the folder
+you are on in another tab, and Control+Enter in another window. Control+W closes the tab, or the window when it is the last one.
 
-## The file manager: going to the top or the bottom of a folder
-In the file manager, Home goes to the first item of the folder and End to the last.
+## The file manager: properties, and the menu of a file
+In Sona Files, Alt+Enter shows the properties of the file you are on. Shift+Enter, Shift+F10 or the Applications key opens the
+menu of what can be done with it.
 
-## The file manager: undo, properties, and selecting by name
-In the file manager, Control+Z undoes the last copy, move or rename. Alt+Enter shows the properties of the selected item.
-Control+S selects the items whose names match what you type, and Control+Shift+I turns the selection round.
+## The file manager: the trash, and putting a file back
+In Sona Files, open the trash from the Go menu, Alt+G. There Enter puts a file back where it was, and Delete deletes it for good,
+after a question.
 
 ## The file manager: a folder on another computer or a server
-In the file manager, Connect to Server in the File menu opens a shared folder on another computer or a server: Windows
-shares, SSH, FTP and WebDAV.
+In Sona Files, open the Go menu with Alt+G, then Servers, then Connect to a server: Windows shared folders, SFTP, FTP and WebDAV.
+Deleting there is for good, because a server has no trash.
+
+## Caja, the file manager of MATE: its keys
+In Caja, Control+Z undoes the last copy, move or rename. Control+Page Down goes to the next tab, and Alt+a number from 1 to 9 to
+that one. Control+S selects by name. F9 shows or hides the side pane, with your folders and drives.

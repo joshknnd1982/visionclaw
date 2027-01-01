@@ -10,7 +10,7 @@ In the folder linda inside the folder .config of your home folder, written ~/.co
 their own.
 
 ## How to open Linda's configuration folder with the keyboard
-Its path begins with a hidden folder, so type it: in Caja, the file manager, Control+L takes a typed path. Type the path of
+Its path begins with a hidden folder, so type it: in Sona Files, the file manager, Control+L takes a typed path. Type the path of
 your home folder, then /.config/linda, and press Enter. Control+Shift+Alt+H opens your home folder in Sona.
 
 ## What nvda.ini is, and which sections Linda's settings file has

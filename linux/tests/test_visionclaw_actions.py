@@ -183,6 +183,8 @@ def where():
 	return [focus.appModule.appName, str(focus.role), focus.name, api.getForegroundObject().name], chatfiles.focusedFile(), explorer.folderOf(0), visionClaw()._explorerImage(focus)
 result = onMain(where)
 """
+# Sona's own program for its Desktop and Sona Files. Its name is what Linda names it by.
+SONA_FILES = HERE / "sona" / "sona-desktop"
 # The Desktop of Sona Linux as Linda meets it (sona-tools/sona-desktop): a list with one column, by a program of this name.
 SONA_DESKTOP = """
 import gi, os, sys
@@ -201,9 +203,88 @@ Gtk.main()
 """
 
 
+def _goTo(session, letter, *said):
+	"""The next line of the list that begins with the letter, and what VisionClaw takes it for there."""
+	desktop = session.desktop
+	time.sleep(1.5)  # the next letter begins a new search, in Linda as in Windows
+	mark = desktop.mark()
+	desktop.press(letter)
+	session.heard(*said, since=mark)
+	time.sleep(0.3)
+	found = session.run(WHERE)
+	print(found)
+	return found[1:]
+
+
+def _attached(session, name, folder):
+	"""The chat, opened on a file, attaches it, and knows the folder it came from."""
+	mark = session.desktop.mark()
+	session.desktop.press("Insert+alt+q")
+	print(session.heard(f"Attached {name}", since=mark))
+	assert session.run("result = visionClaw()._chatWindowBefore['folder']") == str(folder)
+
+
+CLIPBOARD_FILES = "from globalPlugins.visionClaw import chatfiles\nresult = onMain(chatfiles.clipboardFiles)"
+
+
+def test_sonaFiles(session, tmp_path):
+	"""The same in Sona Files, the file manager of Sona, with the program itself (sona-tools/sona-desktop, as the workflow fetched
+	it). A file of the same name lies on the Desktop, which is a window of the same program."""
+	home, desktop = Path(os.environ["HOME"]), session.desktop
+	assert SONA_FILES.is_file(), "the workflow puts it beside the tests"
+	folder = home / "Documents" / "invoices"
+	for place in (folder, home / "Pictures", home / "Desktop"):
+		place.mkdir(parents=True, exist_ok=True)
+		for name in ("a letter.txt", "beach.png"):
+			(place / name).write_text("Dear reader, the oak is green.", encoding="utf-8")
+	(folder / "sub").mkdir(exist_ok=True)
+	(folder / "sub" / "walnut.txt").write_text("A walnut.", encoding="utf-8")
+
+	desktop.startApp([sys.executable, str(SONA_FILES), "files", str(folder)], title="Invoices - Files", timeout=30)
+	desktopSession.activate("Invoices - Files")
+	time.sleep(1)
+	assert _goTo(session, "b", "beach.png") == [str(folder / "beach.png"), str(folder), str(folder / "beach.png")]
+	assert _goTo(session, "s", "sub, folder") == [None, str(folder), None]
+	assert _goTo(session, "a", "a letter.txt") == [str(folder / "a letter.txt"), str(folder), None]
+	# Picked with Space, its line says so after the name, and it is the same file.
+	mark = desktop.mark()
+	desktop.press("space")
+	session.heard("1 picked", since=mark)
+	time.sleep(0.5)
+	found = session.run(WHERE)
+	assert found[0][2] == "a letter.txt, picked" and found[1:] == [str(folder / "a letter.txt"), str(folder), None], found
+	desktop.press("Control+c")
+	time.sleep(1)
+	assert session.run(CLIPBOARD_FILES) == [str(folder / "a letter.txt")]
+	_attached(session, "a letter.txt", folder)
+	desktopSession.activate("Invoices - Files")
+	desktop.press("Escape")
+	# A tab more changes the line that says the folder.
+	desktop.press("Control+t")
+	time.sleep(1)
+	assert _goTo(session, "b", "beach.png")[:2] == [str(folder / "beach.png"), str(folder)]
+	# What a search found lies in another folder than the one that is shown.
+	desktop.press("Control+f")
+	time.sleep(1)
+	mark = desktop.mark()
+	desktop.typeText("walnut")
+	desktop.press("Return")
+	session.heard("walnut.txt, in sub", since=mark)
+	time.sleep(0.5)
+	found = session.run(WHERE)
+	assert found[1:] == [str(folder / "sub" / "walnut.txt"), str(folder), None], found
+	desktop.press("BackSpace")
+	time.sleep(1)
+	# VisionClaw lists its window as the file manager, and not as the Desktop.
+	listed = session.run("from globalPlugins.visionClaw.onlinux import computerside\nresult = [(w['title'], w['app']) for w in computerside.openWindows()]")
+	assert ["Invoices - Files", "sona-files"] in [list(one) for one in listed], listed
+	desktop.press("alt+Home")
+	assert _goTo(session, "d", "D")[1] == str(home)
+
+
 def test_theFileManager(session, tmp_path):
-	"""The file the user is on in Caja, the file manager of Sona Linux, is the one VisionClaw takes, and it knows the folder;
-	not another file of that name, though it is newer."""
+	"""The file the user is on in Caja, which Sona had before Sona Files and MATE has elsewhere, is the one VisionClaw takes, and it
+	knows the folder; not another file of that name, though it is newer. And the one on Sona's Desktop."""
 	home, desktop = Path(os.environ["HOME"]), session.desktop
 	folder, other, shown = home / "Documents" / "letters", home / "Pictures", home / "Desktop"
 	for place in (folder, other, shown):
@@ -213,14 +294,7 @@ def test_theFileManager(session, tmp_path):
 	(folder / "sub").mkdir(exist_ok=True)
 
 	def goTo(letter, *said):
-		time.sleep(1.5)  # the next letter begins a new search, in Linda as in Windows
-		mark = desktop.mark()
-		desktop.press(letter)
-		session.heard(*said, since=mark)
-		time.sleep(0.3)
-		found = session.run(WHERE)
-		print(found)
-		return found[1:]
+		return _goTo(session, letter, *said)
 
 	desktop.startApp(["caja", "--no-desktop", str(folder)], title="letters", timeout=30)
 	desktopSession.activate("letters")
@@ -233,12 +307,8 @@ def test_theFileManager(session, tmp_path):
 	# The file is copied in Caja, and VisionClaw's chat would attach it with Control+V.
 	desktop.press("Control+c")
 	time.sleep(1)
-	assert session.run("from globalPlugins.visionClaw import chatfiles\nresult = onMain(chatfiles.clipboardFiles)") == [str(folder / "a letter.txt")]
-	# The chat, opened on a file, attaches it.
-	mark = desktop.mark()
-	desktop.press("Insert+alt+q")
-	print(session.heard("Attached a letter.txt", since=mark))
-	assert session.run("result = visionClaw()._chatWindowBefore['folder']") == str(folder)
+	assert session.run(CLIPBOARD_FILES) == [str(folder / "a letter.txt")]
+	_attached(session, "a letter.txt", folder)
 	desktopSession.activate("letters")
 	desktop.press("alt+Home")
 	assert goTo("d", "D")[1] == str(home)

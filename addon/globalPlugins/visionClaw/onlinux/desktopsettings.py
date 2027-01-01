@@ -221,6 +221,8 @@ def pointer(speed):
 
 def hidden():
 	"""(group, key) of the file manager's setting for hidden files, as the first that is here has it."""
+	if host.program("sona-files"):
+		raise NoSetting("Sona Files, the file manager, keeps no setting for hidden files. Press Control+H in it: that shows or hides them, for the window you are in.")
 	for group, key in (("org.mate.caja.preferences", "show-hidden-files"), ("org.gtk.gtk4.Settings.FileChooser", "show-hidden"), ("org.gtk.Settings.FileChooser", "show-hidden")):
 		if (host.program("caja") if "caja" in group else host.program("nautilus")) and has(group, key):
 			return group, key
