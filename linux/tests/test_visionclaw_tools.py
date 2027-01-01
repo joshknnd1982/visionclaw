@@ -85,7 +85,9 @@ def test_abilities(session):  # noqa: F811
 	assert not worked and "VisionClaw does not end Linda" in said, said
 	assert "VisionClaw asks" not in "\n".join(session.spoken(mark))
 	worked, said = session.tool("ps_look", "are file extensions shown")
-	assert not worked and "always shows a file's whole name" in said, said
+	assert worked and "shows every file's name whole" in said, said
+	worked, said = session.tool("ps_look", "use PowerShell to read the registry value Version")
+	assert not worked and "VisionClaw does not do this on Linux: reading the registry." in said, said
 	# As the skills window shows them: none names what is only there on Windows, but those that say so themselves.
 	shown = session.run('''
 		from globalPlugins.visionClaw import skillsui

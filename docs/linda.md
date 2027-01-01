@@ -61,8 +61,9 @@ VisionClaw does the same things as on Windows, with the same questions before it
 
 - What VisionClaw does through PowerShell on Windows, its abilities, it does by itself on Linux, without Goose: text in files, facts about
   files, programs, services, the network and the system, zip files, new files and folders, and settings of the desktop. You ask with the
-  same words. What only looks runs at once, except the clipboard, which may hold something private. What changes something asks first, and
-  "undo that" puts it back where that is possible. Say "which abilities do you have" to hear them.
+  same words. What only looks runs at once, except two that ask: reading the clipboard, which may hold something private, and the controls of
+  a window as one of VisionClaw's helpers sees them. What changes something asks first, and "undo that" puts it back where that is
+  possible. Say "which abilities do you have" to hear them.
 - What no ability does is done with commands in bash, which Goose works out with your model. A command that only looks runs at once. One
   that changes something, deletes, installs or goes online is read to you word for word and asked about first. VisionClaw cannot explain
   such a command as it explains PowerShell.

@@ -794,6 +794,11 @@ class Notes(unittest.TestCase):
 		keys = host.note(os.path.join(PLUGIN, "claw", "knowledge", "windows-keyboard.md"))
 		for key in ("Alt+F1", "Super+D", "Control+Alt+L", "Alt+F2", "Super+B", "Super+N", "Control+Alt+T"):
 			self.assertIn(key, keys)
+		# Asked about one of Windows' own keys, it is said that Sona has nothing on it, and not what it does on Windows.
+		pool = lookup.fromSections(knowledge.Knowledge().everything())
+		for key in ("Windows+L", "Super+L", "Windows+E", "Super+Shift+S"):
+			said = lookup.quoted("\n".join(passage.line(400) for passage in lookup.about(f"what happens when I press {key}", pool, limit=3)))
+			self.assertIn("Sona has nothing on them", " ".join(said.split()), key)
 
 	def test_theKeysOfEditing(self):
 		keys = shapes._windowsKeyNotes()

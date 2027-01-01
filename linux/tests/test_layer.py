@@ -367,7 +367,7 @@ class Words(unittest.TestCase):
 				("This needs Windows 11.", "This needs Windows 11."),
 				("Open the Start menu.", "Open the main menu."),
 				("NVDA Coach is open. Ask NVDA.", "NVDA Coach is open. Ask Linda."), ("a free add-on, NVDA Coach, that teaches NVDA's keys", "a free add-on, NVDA Coach, that teaches NVDA's keys"),
-				("From the NVDA wiki: Switching from JAWS to NVDA", "From the NVDA wiki: Switching from JAWS to NVDA"), ("AFB's Learn NVDA lessons, and Hadley's NVDA workshops", "AFB's Learn NVDA lessons, and Hadley's NVDA workshops"),
+				("From the NVDA wiki: Switching from JAWS to NVDA", "From the NVDA wiki: Switching from JAWS to NVDA"), ("Learn NVDA as a beginner", "Learn Linda as a beginner"), ("Learn NVDA", "Learn NVDA"), ("AFB's Learn NVDA lessons, and Hadley's NVDA workshops", "AFB's Learn NVDA lessons, and Hadley's NVDA workshops"),
 				("by NV Access, who make NVDA", "by NV Access, who make NVDA")):
 			self.assertEqual(host.asOnLinux(before), after)
 

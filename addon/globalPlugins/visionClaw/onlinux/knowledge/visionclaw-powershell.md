@@ -18,7 +18,7 @@ then two file names. Or: how big is my Music folder. VisionClaw's own
 tools do this; they only read, in your own folders, and nothing is asked.
 
 ## Whether VisionClaw asks before it changes something, and what the question says
-An ability that only looks runs at once, unless what it reads may be private, as the clipboard. One that changes something says first what it would change, from what to what or which
+An ability that only looks runs at once; only reading the clipboard and looking at a window with a helper are asked about. One that changes something says first what it would change, from what to what or which
 file it would make, and does it only after your yes. That question is asked whatever the settings say. On the command line, a
 command that changes something, deletes, installs or goes online is asked about one by one.
 

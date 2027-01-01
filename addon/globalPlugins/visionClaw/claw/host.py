@@ -219,6 +219,7 @@ _WORDS = tuple((re.compile(pattern), said) for pattern, said in (
 	# Not "Windows 11" or "Windows PowerShell", which are names, and not the windows on the screen.
 	(r"\b([Aa]) Windows (?=setting|part|feature|page|window)", r"\1 system "),
 	(r"(?<!\b[Aa] )(?<![Pp]rogram for )(?<!Git for )\bWindows(?! ?\d| PowerShell| Server| Defender| Forms)\b", "the system"),
+	(r"\bLearn NVDA as a beginner\b", "Learn Linda as a beginner"),
 	(r"(?<![A-Za-z0-9_])[Aa]n NVDA" + _KEPT[1], "a Linda"),
 	(r"(?<![A-Za-z0-9_])" + _KEPT[0] + "NVDA" + _KEPT[1], "Linda"),
 	(r"(?<![\w.])winget(?![\w.])", "Nix"),

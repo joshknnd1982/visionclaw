@@ -120,6 +120,11 @@ such as Sound, Speech, Network, Display, Keyboard and Accounts. In MATE, MATE's 
 Control+Alt+L locks the screen; type your password and press Enter to unlock it. Control+Alt+Delete asks whether to shut
 down, restart, log out or sleep. On the Desktop, Alt+F4 asks the same.
 
+## Keys with the Windows key that Sona does not have
+Super+L, Super+E, Super+R, Super+I, Super+V, Super+X, Super+M and Super+Shift+S do something only on Windows; Sona has nothing
+on them. In Sona, Control+Alt+L locks the screen, Control+Shift+Alt+H opens your home folder, Alt+F2 runs a command, and Super+D
+goes to the Desktop. The settings are in Sona Manager. There is no clipboard history.
+
 ## Task Manager: a program that does not respond
 Control+Shift+Escape opens the Task Manager, which lists the open programs and says which are not responding. Delete asks
 the program to close, Shift+Delete forces it to, and Enter switches to it.
