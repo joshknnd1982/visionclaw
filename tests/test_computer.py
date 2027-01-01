@@ -136,6 +136,29 @@ for said, what in (
 	("how do I restart my computer", None), ("shut down the browser", None), ("lock the screen curtain add-on", None),
 ):
 	assert computer.powerOf(said) == what, (said, computer.powerOf(said))
+# A question about it is no wish. Until 2027-01-01 each of these asked the user whether to do it, in the place of an answer.
+for said in (
+	"does Alt+F4 shut down the computer", "Does Windows+L lock the computer?", "will Alt+F4 shut down the computer", "does closing the lid lock the computer",
+	"what happens if I lock the computer", "what happens when I restart the computer", "can I shut down the computer with the power button",
+	"is it safe to restart the computer now", "do I need to restart the computer", "should I restart my computer after the update",
+	"do I have to shut down the computer every night", "is there a way to shut down the computer by voice", "why should I restart the computer",
+	"when should I restart the computer", "how often should I restart the computer", "tell me whether Alt+F4 will shut down the computer",
+	"can you tell me if I should restart the computer", "I wonder if I need to restart the computer", "OK, and do I need to restart the computer now?",
+	"what does it mean to put the computer to sleep", "do you know whether it is bad to turn off the computer", "which programs close when I shut down the computer",
+):
+	assert computer.powerOf(said) is None, (said, computer.powerOf(said))
+# A wish stays one, however politely it is said and whatever stands before it.
+for said, what in (
+	("can you lock the computer", computer.LOCK), ("could you shut down my PC please", computer.SHUTDOWN), ("would you restart the computer", computer.RESTART),
+	("will you put the computer to sleep", computer.SLEEP), ("I want to shut down the computer", computer.SHUTDOWN), ("do lock the computer", computer.LOCK),
+	("if the download is done, shut down the computer", computer.SHUTDOWN), ("if the download is done shut down the computer", computer.SHUTDOWN),
+	("when the copy is finished, restart the computer", computer.RESTART), ("when the copy is finished restart the computer", computer.RESTART),
+	("is the download finished? If so, shut down the computer", computer.SHUTDOWN), ("check whether it is done and then lock the computer", computer.LOCK),
+	("can we restart the computer", computer.RESTART), ("are you able to lock the computer", computer.LOCK), ("let's restart the computer", computer.RESTART),
+	("what time is it, and lock the computer", computer.LOCK), ("how about you restart the computer", computer.RESTART), ("what I want is to lock the computer", computer.LOCK),
+	("can I cancel the restart", computer.CANCEL), ("is it too late to cancel the shutdown", computer.CANCEL), ("would it be possible to restart the computer", computer.RESTART),
+):
+	assert computer.powerOf(said) == what, (said, computer.powerOf(said))
 
 # --- Windows that are open ---
 

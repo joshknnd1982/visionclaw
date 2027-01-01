@@ -584,6 +584,17 @@ _POWER = (
 	(SHUTDOWN, rf"\b(shut ?down|power off|power down|switch off|turn off)\b.{{0,16}}\b{_MACHINE}\b|\bshut (my |the |this )?{_MACHINE} down\b"),
 	(SIGN_OUT, rf"\b(sign|log) (me )?(out|off)\b(?!\s+(of|from)\b)|\b(sign|log) (me )?(out|off) (of|from) (windows|(my|the|this) {_MACHINE})\b"),
 )
+# A question about one of these, which wishes for nothing: "does Alt+F4 shut down the computer", "do I need to restart the
+# computer". Until 2027-01-01 the user was asked "Shut the computer down in 30 seconds?" in the place of an answer. Looked for
+# only in the words of the same clause before the deed, so that "is it done? If so, shut down the computer" stays a wish, and so
+# does what VisionClaw is asked to do itself ("can you", "would you", "are you able to").
+_POWER_CLAUSE = re.compile(r"[,;:.?!](?=\s|$)|\b(?:and|then|so|but)\b")
+_POWER_ASKED = re.compile(
+	r"^\W*(?:(?:ok(?:ay)?|hey|hi|hello|well|please)\b\W*)*(?:(?:can|could|would|will) you\s+(?:please\s+)?)?(?:"
+	r"(?:tell me|explain|say|check|find out|do you know|i want to know|i(?: would|'d) like to know|i(?:'m| am| was)? wonder(?:ing)?)\s+(?:if|whether|when|how|what|which|why|who|where)\b"
+	r"|what(?:'s)?\b(?! i (?:want|need|would like)\b)|(?:why|which|who|where)\b|when (?:does|do|did|will|would|should|is|can|must|was)\b|how\b(?! about\b)"
+	r"|(?:does|did|is|was|has|should|must|may|might|am|doesn't|didn't|isn't|wasn't|shouldn't|don't|won't|can't)\b|(?:do|have) (?:i|we|they|you|my|the|these|those|people)\b"
+	r"|are\b(?! you\b)|(?:will|could|can)\b(?! (?:you|we)\b)|would\b(?! (?:you|we|it be)\b))", re.IGNORECASE)
 # How long Windows waits before it restarts or shuts down, so that it can still be called off.
 POWER_WAIT = 30
 
@@ -595,8 +606,11 @@ def powerOf(part):
 	if _ASKS_HOW.search(text) or re.search(r"\b(nvda|screen ?reader|program|app|application|add-?on|visionclaw|browser)\b", text):
 		return None
 	for what, pattern in _POWER:
-		if re.search(pattern, text):
-			return what
+		found = re.search(pattern, text)
+		if found:
+			# What is waiting is called off at once: there is no time to lose over how it was said.
+			asked = what != CANCEL and _POWER_ASKED.match(_POWER_CLAUSE.split(text[:found.start()])[-1])
+			return None if asked else what
 	return None
 
 

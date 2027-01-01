@@ -221,6 +221,8 @@ def isQuestion(message):
 	words = _clean(message)
 	if not words:
 		return False
+	if planner.asksKey(words):
+		return True  # "does Alt+F4 shut down the computer", also without its question mark
 	if _POLITE_ASKS.match(words):
 		return True
 	if _POLITE_REQUEST.match(words):

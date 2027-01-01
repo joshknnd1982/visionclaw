@@ -1540,6 +1540,24 @@ _KEY_QUESTION = re.compile(
 	r"(?:when|if)\s+(?:i|you|we)\s+(?:press|hit|push|type)\b", re.IGNORECASE)
 
 
+# The same with the key itself at the start: "what does Control+S do", "does Alt+F4 shut down the computer". Words after it may
+# name a deed, and none of them is a wish. Only keys with a plus, a minus or "plus" between them, and without one only "alt f4"
+# and the like: "what is windows 11" names no key. A key with the NVDA key is a command of NVDA (commands.py).
+_JOIN = r"\s*(?:\+|-|\bplus\b)\s*"
+_ASKED_KEY = (
+	rf"(?:(?:control|ctrl|alt|shift|windows(?: key)?|win){_JOIN})+(?:(?:left|right|up|down) arrow|page ?up|page ?down|print ?screen|[a-z]+|f?\d{{1,2}}|[^\s\w])"
+	r"|(?:control|ctrl|alt|shift) (?:(?:control|ctrl|alt|shift) )?(?:f\d{1,2}|tab|enter|escape|delete|space|[b-hj-z](?=\s+(?:do|does|mean|means|for)\b))")
+_ASKS_KEY = re.compile(
+	r"^\W*(?:please\s+)?(?:(?:can|could|would|will) you\s+)?(?:tell me\s+)?(?:"
+	r"(?:what|what's|whats)(?:\s+(?:does|do|did|will|would|is|are))?|(?:if|whether)|does|did|will|would|is|are|why (?:does|do|did|doesn't|don't|is|isn't))"
+	rf"\s+(?:(?:pressing|hitting|using)\s+)?(?:the\s+)?(?:(?:keys?|shortcut|hot ?key|keystroke|combination)\s+)?(?:{_ASKED_KEY})(?![\w+])", re.IGNORECASE)
+
+
+def asksKey(part):
+	"""Whether a part asks what a key does, by naming it: it is looked up. Nothing is pressed, and nothing the words name is done."""
+	return bool(_ASKS_KEY.match(computer.own(part)))
+
+
 # A question about how something is done or which key does it, at the start of a sentence. It is answered with the
 # keys, and nothing is done: "what's the shortcut to get to the address bar" is no hotkey to be made, and "how can I
 # jump between headings" is no list of headings. Measured on the held-out set (tests/eval) on 2026-11-18: these
@@ -1593,6 +1611,8 @@ def hint(part, before=None):
 	"""The recipe a part's words point to, or OTHER. before: the recipe of the part before it, or None."""
 	text = part.lower()
 	found = OTHER
+	if asksKey(part):
+		return "nvda_question"
 	if goose.buildsThat(part):
 		return goose.TASK
 	for name, pattern in _HINTS:
@@ -2090,7 +2110,7 @@ def decided(part, registry, before=None, facts=None):
 	if guess == "do_command" and guess in available(registry) and re.search(_MODE_SWITCH, part.lower()):
 		return guess
 	# A question about what a key does is looked up; a model's choice could press the key.
-	if guess == "nvda_question" and guess in available(registry) and _KEY_QUESTION.match(computer.own(part)):
+	if guess == "nvda_question" and guess in available(registry) and (_KEY_QUESTION.match(computer.own(part)) or asksKey(part)):
 		return guess
 	# On a web page, a question about what the page says, which fits no other job, is read from the page.
 	if (guess in (OTHER, "nvda_question") and (facts or {}).get(router.WEB) and "web_page" in available(registry)

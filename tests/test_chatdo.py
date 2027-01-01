@@ -99,6 +99,14 @@ check("question", chatdo.isQuestion("is my wifi on?") and chatdo.isQuestion("wha
 check("a polite request is no question", not chatdo.isQuestion("can you open notepad?")
 	and not chatdo.isQuestion("could you please turn the volume down?"))
 check("an instruction is no question", not chatdo.isQuestion("open notepad"))
+# A question about a key or about shutting down is answered: nothing is pressed, locked or shut down (2027-01-01).
+for message in ("does Alt+F4 shut down the computer", "what does Control+S do", "does Windows+L lock the computer?"):
+	way = chatdo.act(message, registry)
+	check(f"looked up: {message!r}", way.kind == chatdo.LOOK and way.recipe == "nvda_question", f"{way.kind} ({way.recipe}; {way.why})")
+for message in ("do I need to restart the computer?", "what happens if I lock the computer", "can I shut down the computer with the power button?"):
+	way = chatdo.act(message, registry)
+	check(f"not done: {message!r}", way.recipe != "power" and way.kind != chatdo.DO, f"{way.kind} ({way.recipe}; {way.why})")
+check("still done: lock the computer", chatdo.act("can you lock the computer?", registry).recipe == "power")
 # A wish to know asks, and only looks: answered from what a model knows, it would be made up (2026-12-16, the real model).
 check("a wish to know is a question", chatdo.isQuestion("I want to know which synthesizer I'm using")
 	and chatdo.isQuestion("I wonder whether my braille display is connected") and chatdo.isQuestion("I'd like to know the time"))

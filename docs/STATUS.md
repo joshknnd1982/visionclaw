@@ -13131,3 +13131,13 @@ On Linux the corrections came first in the release `linux-v1.35.0-1`, whose vers
 The owner was asked whether that should be corrected, and said: "Yes, fix it". It is in the release `linux-v1.35.1-1` (commit 773a899 of `sona-linux`, pull request 30 of sona-linux/sona-community); the version number is still 1.35.1. On the Sona desktop `onlinux/deskkeys.py` reads the desktop's own list of keys, with the user's own, and says what a key with the Windows key does in a whole sentence: "Windows+L does nothing on the Sona desktop. Control+Alt+L locks the screen." A tool may now say that its answer is whole (`{"wholeAnswer": True}`); the orchestrator then tells it as it is, and no model puts it into words. A question about such a key is always looked up (`planner.asksDeskKey`, only on Linux). In a real Linda with the same small model it took one second, and 18 before. **Not tried on a real Sona computer.**
 
 Found on the way and not changed: a question that ends in a wish, such as "does Alt+F4 shut down the computer" or "is it safe to restart the computer now", is taken for the wish itself (`planner.decided` says `power`), on Windows too. Nothing happens without a yes, because that job always asks first, but the user gets "Shut the computer down in 30 seconds?" in the place of an answer. And VisionClaw on Linux does not know Sona Files, the file manager that replaced Caja in Sona at the end of 2026.
+
+### Corrected after that: 1.35.2, not released for Windows (2027-01-01)
+
+The owner was asked whether to correct both faults named last, and said: "Fix both".
+
+- **A question about shutting down is a question.** `computer.powerOf` no longer finds a wish where the clause before the deed asks ("does Alt+F4 shut down the computer", "do I need to restart", "what happens if I lock the computer"); "can you lock the computer" and "restart the computer" are wishes as before, and cancelling a shutdown is never held back. 22 questions and 21 wishes are in `tests/test_computer.py`.
+- **A question that names a key is looked up.** `planner.asksKey` is read by `hint`, `decided` and the chat (`chatdo.isQuestion`), so "what does Control+S do" and "does Windows+M minimize all windows" press nothing.
+- **Sona Files**, the file manager Sona has in the place of Caja, is taught to VisionClaw on the branch `sona-linux` alone.
+
+All 209 tests passed on Windows. **Not run inside NVDA.** The Windows release waits for the owner's word.
