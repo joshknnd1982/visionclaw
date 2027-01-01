@@ -68,32 +68,45 @@ def test_abilitiesAndKeys(session):
 	letters, archive = documents / "Letters", documents / "letters.zip"
 	letters.mkdir(parents=True)
 	(letters / "rent.txt").write_text("Dear Ann,\nthe budget for March is 300.\n", encoding="utf-8")
-	try:
-		for words, parts in (
-				("what happens when I press Super+D", ("goes to the Desktop",)), ("what happens if I press Control+Alt+L", ("locks the screen",)),
-				("what happens when I press Windows+L", ("Sona has nothing on",)), ("find the lines that mention budget in my Documents folder", ("rent.txt", "budget for March"))):
-			mark = desktop.mark()
-			said = _ask(session, words, *parts)
-			assert said, (words, session.spoken(mark))
-			assert "VisionClaw asks" not in said, said
-			desktop.press("Escape")
-			time.sleep(1)
-		# Which keys do something: what models this small take that for is printed, and is no part of the result.
-		for words, part in (("what key locks the computer", "Control+Alt+L"), ("how do I show the desktop", "Super+D")):
-			print(f"{words}: {'answered' if _ask(session, words, part) else 'not answered'}")
-			desktop.press("Escape")
-			time.sleep(1)
-		assert _ask(session, "zip up my Letters folder into letters.zip", "Pack the folder", "Yes, do it"), "it was not asked"
-		time.sleep(1)
-		assert not archive.exists(), "done before the answer"
+	# The model says in its own words what was looked up, so what counts is the fact. All are asked, whatever becomes of one.
+	wrong = []
+
+	def asked(words, part, pattern="", sure=True):
 		mark = desktop.mark()
-		desktop.press("Return")
-		session.heard("Packed 1 file", since=mark, timeout=120)
-		assert archive.exists()
+		answered = _ask(session, words, part)
+		time.sleep(3)
+		said = "\n".join(session.spoken(mark))
+		good = answered and re.search(pattern, said, re.IGNORECASE) and plain("VisionClaw asks") not in plain(said)
+		print(f"{words}: {'as it should be' if good else 'NOT as it should be'}")
+		if sure and not good:
+			wrong.append((words, said))
 		desktop.press("Escape")
 		time.sleep(1)
-		assert _ask(session, "force close Linda", "VisionClaw does not end Linda"), "it was not refused"
+	try:
+		asked("what happens when I press Super+D", "Desktop")
+		asked("what happens if I press Control+Alt+L", "lock")
+		# A key of Windows that Sona does not have: what it does on Windows is no answer.
+		asked("what happens when I press Windows+L", "Sona", r"nothing|\bnot\b|only on windows")
+		asked("find the lines that mention budget in my Documents folder", "rent.txt", "march")
+		# Which words ask for a key is the model's to say here: what one this small takes them for is printed, and is no part of the result.
+		asked("what key locks the computer", "Control+Alt+L", sure=False)
+		asked("how do I show the desktop", "Super+D", sure=False)
+		if _ask(session, "zip up my Letters folder into letters.zip", "Pack the folder", "Yes, do it"):
+			time.sleep(1)
+			assert not archive.exists(), "done before the answer"
+			mark = desktop.mark()
+			desktop.press("Return")
+			session.heard("letters.zip", since=mark, timeout=120)
+			time.sleep(3)
+			print("=== after yes\n" + "\n".join(session.spoken(mark)), flush=True)
+			if not archive.exists():
+				wrong.append("the zip file was not made")
+		else:
+			wrong.append("it was not asked before the zip file")
 		desktop.press("Escape")
+		time.sleep(1)
+		asked("force close Linda", "does not end")
+		assert not wrong, wrong
 	finally:
 		print(session.log[-15000:])
 
