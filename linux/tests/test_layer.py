@@ -18,6 +18,7 @@ import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 PACKAGE = os.path.abspath(sys.argv.pop(1))
 ADDON = os.path.join(PACKAGE, "share", "linda", "addons", "visionClaw")
@@ -31,8 +32,9 @@ package = types.ModuleType("visionClaw")
 package.__path__ = [PLUGIN]
 sys.modules["visionClaw"] = package
 sys.modules.setdefault("logHandler", types.SimpleNamespace(log=None))
+sys.modules.setdefault("api", types.SimpleNamespace())  # Linda's own, which is asked for the window in front
 from visionClaw.claw import computer, engines, errors, gamepad, goose, goosewindow, host, janas, namedpath, nvdalog, planner, psabilities, tools  # noqa: E402
-from visionClaw.onlinux import appnames, child, commands, facts, filemanager, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
+from visionClaw.onlinux import appnames, child, commands, computerside, facts, filemanager, gate, joystick, pdfpages, programs, room, runner, sentences, speller, wording  # noqa: E402
 
 
 def folder():
@@ -451,6 +453,60 @@ class Words(unittest.TestCase):
 			self.assertTrue(said.endswith((".", "?")), said)
 			if said.startswith("VisionClaw does not do this on Linux: "):
 				self.assertEqual(errors.sort(said).category, "refused", said)
+
+
+class Locking(unittest.TestCase):
+	"""Somebody who hears that the computer is locked walks away from it, so it is said only where it is so."""
+
+	def lock(self, desktop, here, hint="no", child="xsecurelock", ends=None, wait=0.6):
+		"""desktop: what runs; here: the programs there are; hint: what logind knows; child: what Sona's lock started; ends: with what it ended."""
+		ran = []
+
+		def run(command, **_options):
+			ran.append(command)
+			return types.SimpleNamespace(returncode=0, stdout=hint + "\n" if "show-session" in command else "", stderr="")
+
+		def start(command, **_options):
+			ran.append(command)
+			return types.SimpleNamespace(pid=7, poll=lambda: ends)
+		with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}), \
+				mock.patch.object(computerside.host, "program", lambda name: name if name in here else ""), \
+				mock.patch.object(computerside, "_children", lambda pid: {child} if child else set()):
+			try:
+				computerside._lock(run, start, wait)
+			except OSError as e:
+				return ran, str(e)
+		return ran, None
+
+	def test_sonasOwnLock(self):
+		self.assertEqual(self.lock("Sona", ("sona-settings", "loginctl")), ([["sona-settings", "lock"]], None))
+
+	def test_sonaOnlySpeaks(self):
+		_ran, said = self.lock("Sona", ("sona-settings", "loginctl"), child="spd-say")
+		self.assertIn("nothing shows that it is locked", said)
+
+	def test_whereSonasLockIsNotUsed(self):
+		ran, said = self.lock("Sona", ("sona-settings", "loginctl"), child="", ends=1)
+		self.assertEqual(ran[:2], [["sona-settings", "lock"], ["loginctl", "lock-session"]])
+		self.assertIn("nothing shows that it is locked", said)
+
+	def test_anotherDesktop(self):
+		ran, said = self.lock("KDE", ("sona-settings", "loginctl"), hint="yes")
+		self.assertEqual((ran[0], said), (["loginctl", "lock-session"], None))
+
+	def test_nothingThatLocks(self):
+		self.assertIn("nothing shows that it is locked", self.lock("KDE", ())[1])
+
+	def test_signingOut(self):
+		for desktop, here, wanted in (
+			("Sona", ("sona-session", "mate-session-save", "loginctl"), ["sona-session", "logout"]),
+			("MATE", ("sona-session", "mate-session-save", "loginctl"), ["mate-session-save", "--logout"]),
+			("GNOME", ("sona-session", "gnome-session-quit", "loginctl"), ["gnome-session-quit", "--logout", "--no-prompt"])):
+			ran = []
+			with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}), \
+					mock.patch.object(computerside.host, "program", lambda name, here=here: name if name in here else ""):
+				computerside.power(computer.SIGN_OUT, lambda command, ran=ran, **_options: ran.append(command) or types.SimpleNamespace(returncode=0))
+			self.assertEqual(ran, [wanted])
 
 
 class Processes(unittest.TestCase):

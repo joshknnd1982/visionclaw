@@ -174,23 +174,82 @@ def desktopInFront():
 
 # --- Locking, sleeping, restarting, shutting down ---
 
+# So long a lock may take until it shows, in seconds. Sona says first how to unlock, and locks after that.
+LOCK_SECONDS = 20
+
+
+def _desktops():
+	"""The names of the desktop that runs, such as {"SONA"}."""
+	return set(filter(None, (os.environ.get("XDG_CURRENT_DESKTOP") or "").upper().split(":")))
+
+
+def _isLocked(run):
+	"""Whether the session says that it is locked. What locks the screen of GNOME, KDE Plasma and others tells it to logind."""
+	path = host.program("loginctl")
+	if not path:
+		return False
+	done = run([path, "show-session", os.environ.get("XDG_SESSION_ID") or "self", "--property=LockedHint", "--value"],
+		stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+	return (done.stdout or "").strip() == "yes"
+
+
+def _children(pid):
+	"""The names of the programs that a program has started and waits for."""
+	found = set()
+	try:
+		with open(f"/proc/{int(pid)}/task/{int(pid)}/children", encoding="ascii") as f:
+			for child in f.read().split():
+				with open(f"/proc/{child}/comm", encoding="utf-8", errors="replace") as name:
+					found.add(name.read().strip())
+	except OSError:
+		pass  # one of them has just ended
+	return found
+
+
+def _lock(run=subprocess.run, start=subprocess.Popen, wait=LOCK_SECONDS):
+	"""Lock the screen, and see that it is locked: somebody who was told so walks away from the computer."""
+	sonas = host.program("sona-settings") if _desktops() & {"SONA", "MATE", "LINDECK"} else ""
+	if sonas:
+		# Sona's own lock: it says how to unlock, starts what covers the screen, and runs until that ends.
+		lock = start([sonas, "lock"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+		until = time.monotonic() + wait
+		while lock.poll() is None and time.monotonic() < until:
+			if _children(lock.pid) - {"spd-say"}:
+				return
+			time.sleep(0.2)
+		if lock.poll() == 0:
+			return  # it was locked already, or has been unlocked again
+	for name, *arguments in (("mate-screensaver-command", "--lock"), ("loginctl", "lock-session"), ("xdg-screensaver", "lock")):
+		path = host.program(name)
+		if not path or run([path] + arguments, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20).returncode:
+			continue
+		until = time.monotonic() + wait
+		while time.monotonic() < until:
+			if _isLocked(run):
+				return
+			time.sleep(min(0.5, wait / 4))
+	raise OSError("The computer was told to lock, but nothing shows that it is locked. Do not leave it on its own before you have checked it.")
+
+
 def _ways(what):
 	"""The commands for it, the first that is on this computer and works is used."""
 	wait = f"+{computer.POWER_WAIT}s"
 	return {
-		computer.LOCK: (("mate-screensaver-command", "--lock"), ("loginctl", "lock-session"), ("xdg-screensaver", "lock")),
 		computer.SLEEP: (("systemctl", "suspend"),),
 		# "--when=": schedules it, and --when=cancel calls it off (systemctl(1)).
 		computer.RESTART: (("systemctl", "reboot", f"--when={wait}"),),
 		computer.SHUTDOWN: (("systemctl", "poweroff", f"--when={wait}"),),
 		computer.CANCEL: (("systemctl", "poweroff", "--when=cancel"),),
-		computer.SIGN_OUT: (("mate-session-save", "--logout"), ("gnome-session-quit", "--logout", "--no-prompt"),
+		# Sona's own way tells the programs first, so that they can save. The last one only stops them.
+		computer.SIGN_OUT: (("sona-session", "logout"), ("mate-session-save", "--logout"), ("gnome-session-quit", "--logout", "--no-prompt"),
 			("loginctl", "terminate-session", os.environ.get("XDG_SESSION_ID") or "self")),
 	}[what]
 
 
 def power(what, run=subprocess.run):
 	"""Lock, sleep, restart, shut down, sign out, or call off a restart or shutdown that is waiting. run: for tests."""
+	if what == computer.LOCK:
+		return _lock(run)
 	said = ""
 	for name, *arguments in _ways(what):
 		path = host.program(name)
@@ -207,8 +266,7 @@ def power(what, run=subprocess.run):
 
 def _session(name):
 	"""Whether this is the kind of session a program that ends one is for."""
-	desktops = (os.environ.get("XDG_CURRENT_DESKTOP") or "").upper()
-	return ("MATE" in desktops) if name.startswith("mate") else ("GNOME" in desktops)
+	return {"sona": "SONA", "mate": "MATE"}.get(name.split("-")[0], "GNOME") in _desktops()
 
 
 __all__ = (

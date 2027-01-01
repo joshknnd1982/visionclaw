@@ -1539,6 +1539,8 @@ def register(add, plugin, text, onMain, confirm, mustAgree, Refused, screen):
 			if what == computer.CANCEL:
 				return f"There was no restart or shutdown waiting to be called off. Windows said: {uncut(str(e))}"
 			raise ToolError(f"Windows did not do it. {uncut(str(e))}")
+		if host.LINUX and what == computer.LOCK:
+			return "The computer is locked."  # onlinux.computerside.power has seen it
 		# Nothing can be looked at again here (readback below): the sentence says what Windows was told, and that.
 		return {
 			computer.LOCK: "Windows was told to lock the computer. VisionClaw cannot check it: it can no longer look once "
