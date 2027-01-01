@@ -13141,3 +13141,5 @@ The owner was asked whether to correct both faults named last, and said: "Fix bo
 - **Sona Files**, the file manager Sona has in the place of Caja, is taught to VisionClaw on the branch `sona-linux` alone.
 
 All 209 tests passed on Windows. **Not run inside NVDA.** The Windows release waits for the owner's word.
+
+**On Linux it is released**, as `linux-v1.35.2` (commit 255df19 of `sona-linux`, with the second tag `v1.35.2-linux`), and offered to Sona Manager in pull request 31 of sona-linux/sona-community. All 22 jobs on GitHub passed for that commit. One of them works the real Sona Files (`sona-desktop files`, of Sona's commit e09eed3) in a real Linda with the keyboard: the file in front in a folder, in a second tab and after a search. The Desktop was tried with a stand-in. Sona Files and the Desktop are one program to Linda (`sona-desktop`), so the title of the window tells them apart. Sona Files keeps no setting for hidden files; VisionClaw names its key, Control+H. **Not tried on a real Sona computer.**

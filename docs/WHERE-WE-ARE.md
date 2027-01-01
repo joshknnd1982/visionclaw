@@ -35,7 +35,7 @@ corrects this file (see "Keeping this file true" at the end).
 
 A session that brought VisionClaw to Sona Linux found three faults that Windows had too, corrected them at his word ("Fix them") and released them at his word ("Publish 1.35.1"). See the last section of `docs/STATUS.md`.
 
-The same session then corrected, at his word ("Fix both"), what a question about shutting down or about a key does: it is answered, and no longer taken for the wish to do it. That is 1.35.2, on main with its tests. **Ask him before releasing it for Windows**; if `v1.35.2` is among the releases on GitHub, he has said yes since.
+The same session then corrected, at his word ("Fix both"), what a question about shutting down or about a key does: it is answered, and no longer taken for the wish to do it. That is 1.35.2, on main with its tests, and released for Linux as `linux-v1.35.2`, where VisionClaw also knows Sona Files now. **Ask him before releasing it for Windows**; if `v1.35.2` is among the releases on GitHub, he has said yes since.
 
 | What | State |
 |---|---|
