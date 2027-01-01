@@ -12,7 +12,7 @@ from pathlib import Path
 
 import desktopSession
 from test_visionclaw_actions import NO, YES, _open, _until, session  # noqa: F401 - session is a fixture
-from visionclawRig import HERE
+from visionclawRig import HERE, SONA_KEYS
 
 
 def test_aDeeperLook(session):  # noqa: F811
@@ -98,7 +98,8 @@ def test_abilities(session):  # noqa: F811
 
 def test_keysOfTheDesktop(session, tmp_path):  # noqa: F811
 	"""What a key with the Super key does comes from the desktop's own list, and is the whole answer."""
-	session.run(f"import os; os.environ.update(XDG_CURRENT_DESKTOP='Sona', SONA_KEYS={str(HERE / 'keys-as-sona-has-them.txt')!r}, XDG_CONFIG_HOME={str(tmp_path / 'no-own-keys')!r})")
+	assert SONA_KEYS.is_file(), f"{SONA_KEYS} was not brought along"
+	session.run(f"import os; os.environ.update(XDG_CURRENT_DESKTOP='Sona', SONA_KEYS={str(SONA_KEYS)!r}, XDG_CONFIG_HOME={str(tmp_path / 'no-own-keys')!r})")
 	for words, answer in (("what happens when I press Windows+L", "Windows+L does nothing on the Sona desktop. Control+Alt+L locks the screen."),
 			("does Super+L lock the computer", "Super+L does nothing on the Sona desktop. Control+Alt+L locks the screen."),
 			("what does Windows+E do", "Windows+E opens Sona Files, the file manager, on your home folder.")):

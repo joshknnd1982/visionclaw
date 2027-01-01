@@ -10,17 +10,18 @@ import time
 from pathlib import Path
 
 import pytest
-from visionclawRig import HERE, MODEL, Session, getModel, plain
+from visionclawRig import MODEL, SONA_KEYS, Session, getModel, plain
 
 
 @pytest.fixture
 def session(desktop, tmp_path):
+	assert SONA_KEYS.is_file(), f"{SONA_KEYS} was not brought along"
 	# Speech as status and the thinking of a model take long on a processor alone; what is asked stays asked.
 	return Session(desktop, tmp_path, {"visionModel": MODEL, "coderModel": MODEL, "debugLog": "detailed", "backend": "cpu", "engineTune": "asked",
 		# The chat answers from what the model knows. Its search in the browser is in test_visionclaw_web.py.
 		"chatSearch": "never"},
 		# The list of keys of a Sona desktop, which the computer of the test is not.
-		env={"XDG_CURRENT_DESKTOP": "Sona", "SONA_KEYS": str(HERE / "keys-as-sona-has-them.txt")})
+		env={"XDG_CURRENT_DESKTOP": "Sona", "SONA_KEYS": str(SONA_KEYS)})
 
 
 # The models here are the smallest there are, and they often take a plain question for a task, as they do on Windows with the

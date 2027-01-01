@@ -22,6 +22,8 @@ import ownGuiSession
 MODEL = "qwen3.5-2b"
 ADDON = Path(os.environ["VISIONCLAW_ADDON"])
 HERE = Path(__file__).resolve().parent
+# A list of keys as the Sona desktop has it, which the computer of the tests has not.
+SONA_KEYS = HERE / "keys-as-sona-has-them.txt"
 
 DRIVER = '''
 import glob
