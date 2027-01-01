@@ -526,10 +526,9 @@ class Doings(Made):
 		# Sona Files, which Sona has in the place of Caja, keeps no such setting: its key is said, and nothing of Caja's is changed.
 		self.here.add("sona-files")
 		before = dict(self.desk)
-		for request, slug in (("show hidden files in the file manager", "show-hidden-files"), ("are hidden files shown in the file manager", "hidden-files-shown")):
-			with self.assertRaisesRegex(desktopsettings.NoSetting, r"Sona Files.*Control\+H"):
-				desktopsettings.hidden()
-			self.assertRegex(self.run_(request, slug), r"Sona Files.*Control\+H")
+		for request, slug, end in (("show hidden files in the file manager", "show-hidden-files", "Nothing was changed"), ("are hidden files shown in the file manager", "hidden-files-shown", "")):
+			with self.assertRaisesRegex(psabilities.AbilityError, r"Sona Files.*Control\+H.*" + end):
+				self.run_(request, slug)
 		self.assertEqual(self.desk, before)
 		self.here.discard("sona-files")
 		self.does("set the keyboard repeat delay to 300", "keyboard-repeat-delay", "from 500 milliseconds to 300 milliseconds", "is now 300 milliseconds", "is 500 milliseconds again")
