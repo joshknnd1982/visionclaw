@@ -2098,6 +2098,14 @@ None of this has run inside NVDA. Asking changes nothing; cleaning deletes for g
 - [ ] SP2. "clean up my drive". One question names each place and its size and says they cannot be brought back. Answer No: nothing is deleted.
 - [ ] SP3. The same with Yes (only when you want it): "Deleted ..., Drive C now has ... free". Items in use are said to be left.
 
+## The corrections of 1.35.1
+
+None of this has run inside NVDA.
+
+- [ ] SH1. NVDA+Alt+K for pointer mode, then Right Arrow, then Shift+Right Arrow. The second moves the pointer much less than the first. Shift+I turns the wheel up one notch. Escape ends it.
+- [ ] SH2. NVDA+Alt+C, "start a scratchpad for the week", then "add call the bank to the scratchpad". You hear that it is on the list. "What's next" says it.
+- [ ] SH3. On a web page with headings, NVDA+Alt+C and a question about the page. The answer does not run a heading and the text after it into one word.
+
 ## The best fit for this computer, and the Janas engine (docs/PLAN-janas-lookatmyquant.md)
 
 **The project was closed at the owner's word on 2026-12-22, with none of these steps run.** They stay here for anybody who tries it; a step is
