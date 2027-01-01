@@ -212,6 +212,9 @@ assert audit.nameless([number[0], {"role": "SPINBUTTON", "name": "", "states": [
 
 # 11. Keys: one spelling for comparing, only real hotkeys accepted, found in the user's words, free ones chosen.
 assert fixes.normKey("Alt + NVDA+P") == fixes.normKey("nvda+alt+p") == "alt+nvda+p"
+# As NVDA writes a key that is in use, in the order of the alphabet (inputCore.normalizeGestureIdentifier).
+assert fixes.normKey("1+alt+nvda") == fixes.normKey("NVDA+alt+1") and fixes.normKey("alt+control+d+nvda") == fixes.normKey("NVDA+ctrl+alt+d")
+assert fixes.freeKeys(1, {"1+alt+nvda"}) == ["NVDA+alt+2"] and fixes.freeKeys(2, {"alt+downarrow+nvda"}) != fixes.freeKeys(2, set())
 assert fixes.cleanKey("nvda+ALT+p") == "NVDA+alt+p" and fixes.cleanKey("p") == "" and fixes.cleanKey("NVDA+alt") == ""
 assert fixes.cleanKey("NVDA+alt+p\"); import os") == "" and fixes.cleanKey("kb:NVDA+shift+f9") == "NVDA+shift+f9"
 assert fixes.keyIn("make NVDA + Alt + P press the Play button") == "NVDA+alt+P" and fixes.keyIn("press Play for me") == ""

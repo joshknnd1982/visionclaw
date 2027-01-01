@@ -7,6 +7,7 @@
 # picture. Every function here must be called on NVDA's main thread.
 
 import os
+import time
 
 import api
 import textInfos
@@ -167,13 +168,39 @@ def pageItems():
 	return WebItems(items, title(document))
 
 
+# How long the blocks of one page are told apart, on NVDA's main thread; what is left of a very long page comes as it is.
+BLOCK_SECONDS = 1.0
+
+
+def blockText(document, info):
+	"""The text of a stretch of a page, each block on a line of its own. NVDA's copy of a page (virtualBuffers.VirtualBuffer)
+	does not always end a block: a heading and the paragraph after it come as "Opening hoursWe are open". NVDA itself
+	therefore copies a page block by block (_get_clipboardText there, release-2026.3.1), and so is it read here. Other
+	documents, such as Word's, have their lines already. Main thread."""
+	from . import fixruntime
+	whole = info.text or ""
+	try:
+		if not fixruntime.isPage(document):
+			return whole
+		lines, at, until = [], 0, time.monotonic() + BLOCK_SECONDS
+		for block in info.getTextInChunks(textInfos.UNIT_PARAGRAPH):
+			lines.append(block.strip("\r\n"))
+			at += len(block)
+			if time.monotonic() > until:
+				break
+		lines.append(whole[at:])
+		return "\n".join(line for line in lines if line)
+	except Exception:
+		return whole  # the page changed while it was read
+
+
 def pageText():
 	"""(title, text) of the page the user is in, from its main heading on where it has one, or None."""
 	document = page()
 	if document is None:
 		return None
 	whole = document.makeTextInfo(textInfos.POSITION_ALL)
-	text = whole.text or ""
+	part = whole
 	# Most pages begin with menus and banners; the first main heading is where the content starts.
 	try:
 		heading = next(iter(document._iterNodesByType("heading1")), None)
@@ -181,10 +208,10 @@ def pageText():
 			rest = heading.textInfo.copy()
 			rest.setEndPoint(whole, "endToEnd")
 			if len(rest.text or "") > 200:
-				text = rest.text
+				part = rest
 	except Exception:
 		pass
-	return title(document), text
+	return title(document), blockText(document, part)
 
 
 def activate(item):

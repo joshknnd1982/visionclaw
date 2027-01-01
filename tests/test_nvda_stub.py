@@ -194,7 +194,8 @@ stub("braille", handler=types.SimpleNamespace(display=types.SimpleNamespace(name
 typed = []
 os.environ["USERPROFILE"] = CONFIG_DIR  # so that nothing is written to the real Documents folder
 stub("wx", IsMainThread=lambda: True, CallAfter=lambda fn, *args: fn(*args), CallLater=lambda ms, fn, *args: None)
-stub("inputCore", normalizeGestureIdentifier=lambda ident: ident.lower())
+# As NVDA does it (release-2026.3.1): in lower case, the keys in the order of the alphabet.
+stub("inputCore", normalizeGestureIdentifier=lambda ident: ident.lower().partition(":")[0] + ":" + "+".join(sorted(ident.lower().partition(":")[2].split("+"))))
 stub("keyboardHandler", KeyboardInputGesture=types.SimpleNamespace(
 	fromName=lambda name: (_ for _ in ()).throw(LookupError(name)) if "bogus" in name else Anything()))
 for name in (
@@ -1012,8 +1013,8 @@ assert ("step", "Step 1 of 3: Finding the setting.") in spoken and ("answer", ta
 # --- App helpers: a hotkey that belongs to one program ---
 
 helpers = instance.helpers
-assert helpers.keyId("NVDA+alt+1") == "kb:nvda+alt+1" and helpers.keyId("bogus") is None
-helpers.add("spacetrader", "NVDA+alt+1", "kb:nvda+alt+1", "click", "New Game")
+assert helpers.keyId("NVDA+alt+1") == "kb:1+alt+nvda" and helpers.keyId("bogus") is None
+helpers.add("spacetrader", "NVDA+alt+1", "kb:1+alt+nvda", "click", "New Game")
 assert "App helper in spacetrader: NVDA+alt+1 does click \"New Game\"." in helpers.listText()
 assert json.load(open(os.path.join(DATA, "helpers.json")))["spacetrader"]
 assert helpers.remove("NVDA+alt+1") and "New Game" not in helpers.listText() and not helpers.remove("NVDA+alt+1")
@@ -1351,6 +1352,43 @@ nvdatools.WEB_WAIT_SECONDS = 2
 # measures it sets its own (claw/verify.py STEADY_SECONDS).
 nvdatools.verify.STEADY_SECONDS = 0.02
 task = taskModule.Task("test")
+
+# NVDA's copy of a page does not always end a block: a heading and the paragraph after it come as one word. So a page is read
+# block by block, as NVDA copies it (virtualBuffers.VirtualBuffer, _get_clipboardText). Until 2026-12-31 it was read as it came.
+from visionClaw import shoptools as shopModule, webtools as webModule  # noqa: E402
+
+
+class Blocks:
+	"""The text of a page as NVDA gives it: blocks is its text in paragraphs."""
+
+	def __init__(self, blocks, most=None):
+		self.blocks, self.text, self.read, self.most = blocks, "".join(blocks), 0, most
+
+	def getTextInChunks(self, unit):
+		assert unit == "paragraph"
+		for block in self.blocks:
+			if self.most is not None and self.read >= self.most:
+				raise RuntimeError("the page changed")
+			self.read += 1
+			yield block
+
+
+sys.modules["textInfos"].UNIT_PARAGRAPH = "paragraph"
+realPage = type("RealPage", (sys.modules["virtualBuffers"].VirtualBuffer,), {})()
+OPENING = ["Opening hours", "We are open\n", "", "\n", "Monday to Friday", "Total: 20 dollars"]
+assert webModule.blockText(realPage, Blocks(OPENING)) == "Opening hours\nWe are open\nMonday to Friday\nTotal: 20 dollars"
+# Any other document has its lines already; a page that changes while it is read comes as it is; nothing is lost of a very long one.
+assert webModule.blockText(document, Blocks(OPENING)) == "".join(OPENING) == webModule.blockText(realPage, Blocks(OPENING, most=2))
+keptSeconds, webModule.BLOCK_SECONDS = webModule.BLOCK_SECONDS, -1
+longPage = Blocks(OPENING)
+assert webModule.blockText(realPage, longPage) == "Opening hours\nWe are open\n\nMonday to FridayTotal: 20 dollars" and longPage.read == 1, longPage.read
+webModule.BLOCK_SECONDS = keptSeconds
+# The question before something is bought reads the lines of the page this way too.
+keptPage, webModule.page = webModule.page, lambda: types.SimpleNamespace(makeTextInfo=lambda position: Blocks(OPENING))
+realIsPage, fixruntimeModule = sys.modules["visionClaw.fixruntime"].isPage, sys.modules["visionClaw.fixruntime"]
+fixruntimeModule.isPage = lambda found: True
+assert shopModule._pageLines(instance, lambda do: do()) == ["Opening hours", "We are open", "Monday to Friday", "Total: 20 dollars"]
+fixruntimeModule.isPage, webModule.page = realIsPage, keptPage
 
 # The page's own links, buttons and fields are listed, what is looked for first.
 worked, result = registry.call(task, "list_items", {"about": "sign in to my account"})
@@ -2085,6 +2123,8 @@ sys.modules["api"].getForegroundObject = lambda: types.SimpleNamespace(
 
 
 def key(name):
+	# As NVDA gives a pressed key: its parts in the order of the alphabet (inputCore.normalizeGestureIdentifier).
+	name = "+".join(sorted(name.split("+")))
 	return types.SimpleNamespace(normalizedIdentifiers=[f"kb(desktop):{name}", f"kb:{name}"])
 
 
@@ -2246,7 +2286,7 @@ assert questions[0].startswith(
 	"removed. It works only on the website example-feed.com, in any browser NVDA reads in browse mode."), questions[0]
 assert "NVDA+alt+pageDown moves to the next post" in questions[0] and questions[0].endswith("Install them in NVDA and turn them on?")
 instance.clawAsk = lambda question, choices: 0
-instance.helpers.add("firefox", "NVDA+alt+1", "kb:nvda+alt+1", "click", "Reload")
+instance.helpers.add("firefox", "NVDA+alt+1", "kb:1+alt+nvda", "click", "Reload")
 worked, result = registry.call(task, "fix_access", {"which": "fix all of it"})
 assert worked and result.startswith("Made 8 fixes for the website example-feed.com."), result
 assert "They are in the add-on fixes_example_feed_com and stay until you ask VisionClaw to remove that add-on." in result
@@ -2784,9 +2824,9 @@ instance.clawScreen.items = lambda: window
 pictures = [plainShot, tipShot]
 instance._grab = lambda box: pictures.pop(0)
 del moves[:], buttons[:]
-helpers._run({"key": "NVDA+alt+4", "action": "hover", "item": "Trash"}, "notes", "kb:nvda+alt+4")
+helpers._run({"key": "NVDA+alt+4", "action": "hover", "item": "Trash"}, "notes", "kb:4+alt+nvda")
 assert said[-1] == "Empties the trash" and moves[-1] == (500, 400) and buttons == [], (said[-1], moves)
-helpers._run({"key": "NVDA+alt+4", "action": "hover", "item": "Moon"}, "notes", "kb:nvda+alt+4")
+helpers._run({"key": "NVDA+alt+4", "action": "hover", "item": "Moon"}, "notes", "kb:4+alt+nvda")
 assert said[-1] == "Moon is not in this window right now.", said[-1]
 mousetools.ocr = realOcr
 sys.modules["ui"].message = lambda text: None
@@ -8552,6 +8592,8 @@ assert onPad("write on the scratchpad that the vocals are on track 2") == (
 assert onPad("check off step 1") == "Checked off 1, record the vocals. Next: 2, set the levels."
 assert onPad("what's next") == "Next on mixing my song: 2, set the levels. 2 of 3 things are still to do."
 assert onPad("add normalise the track to the to-do list on my scratchpad").startswith("Added to mixing my song: normalise the track.")
+# The words VisionClaw itself tells the user to say. Until 2026-12-31 they were not understood.
+assert onPad("add listen to it once more to the scratchpad").startswith("Added to mixing my song: listen to it once more.")
 assert onPad("read my scratchpad").startswith("Your task scratchpad: mixing my song.\nTo do: 1, record the vocals, done;")
 worked, result = registry.call(padTask, "scratchpad_search", {"asked": "what did you write on the scratchpad about the vocals"})
 assert worked and result.startswith("From your task scratchpad mixing my song: the vocals are on track 2"), result

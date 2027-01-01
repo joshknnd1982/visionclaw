@@ -35,6 +35,19 @@ for words, action in (
 ):
 	assert pointer.actionOf(words) == action, (words, pointer.actionOf(words))
 
+# The keys as NVDA gives them when they are pressed: their parts in the order of the alphabet, "kb:leftarrow+shift" and not
+# "kb:shift+leftarrow" (inputCore.normalizeGestureIdentifier). Until 2026-12-31 Shift did nothing but with the Up Arrow.
+from visionClaw.claw import dragcontrol  # noqa: E402
+
+for table in (pointer.KEYS, dragcontrol.KEYS):
+	for keyName, does in table.items():
+		pressed = "kb:" + "+".join(sorted(keyName[3:].split("+")))
+		assert pointer.commandOf(table, pressed) == does and pointer.commandOf(table, keyName) == does, (keyName, pressed)
+	for other in ("kb:z", "kb:shift", "kb:leftarrow+nvda+shift", "kb:alt+leftarrow", "kb:control+leftarrow+shift", "br(x):leftarrow+shift"):
+		assert pointer.commandOf(table, other) is None, other
+assert pointer.commandOf(pointer.KEYS, "kb:leftarrow+shift") == ("move", "left", pointer.FINE)
+assert pointer.commandOf(dragcontrol.KEYS, "kb:leftarrow+shift") == ("turn", -1, dragcontrol.FINE)
+
 # How long the button is kept down: what the words say, else a second and a half, never longer than a minute.
 assert pointer.holdSeconds("hold the Record button for 3 seconds") == 3 and pointer.holdSeconds("hold it for half a second") == 0.5
 assert pointer.holdSeconds("press and hold Delete") == pointer.HOLD_DEFAULT and pointer.holdSeconds("hold it for 10 minutes") == pointer.HOLD_MAX

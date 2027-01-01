@@ -39,6 +39,31 @@ for said, do in (
 		("add buy batteries to the to-do list on my scratchpad", pad.ADD),
 		("show the scratchpad for this program", pad.SHOW)):
 	assert (pad.wish(said) or {}).get("do") == do, (said, pad.wish(said))
+# "To add something, say: add, then what to do, to the scratchpad": VisionClaw's own words (nextText), and its notes'. What is
+# added may begin with a word that means something else where it is asked of a scratchpad: delete, make, read, close.
+for said, things in (
+		("add buy milk to the scratchpad", ["buy milk"]), ("Please add buy milk to my scratchpad.", ["buy milk"]),
+		("visionclaw, could you add call the doctor about the new appointment to my scratch pad please", ["call the doctor about the new appointment"]),
+		("add delete the old recordings to my scratchpad", ["delete the old recordings"]), ("add make the bed to the scratchpad", ["make the bed"]),
+		("add read the manual to the scratchpad", ["read the manual"]), ("add close the account to the task scratchpad", ["close the account"]),
+		("add buy milk, call Sam, then post the letter to the scratchpad", ["buy milk", "call Sam", "post the letter"]),
+		("add put the bins out to the to-do list on my scratchpad", ["put the bins out"]),
+		("add delete old mail to the to-do list on my scratchpad", ["delete old mail"])):
+	assert pad.wish(said) == {"do": pad.ADD, "pad": pad.TASK, "items": things}, (said, pad.wish(said))
+	assert planner.hint(said) == "scratchpad", (said, planner.hint(said))
+for said, kind, text in (
+		("write mixer on tab 3 on the scratchpad", pad.TASK, "mixer on tab 3"), ("note the code is 5512 on my scratchpad", pad.TASK, "the code is 5512"),
+		("add a note that the mixer is on tab 3 to my scratchpad", pad.TASK, "the mixer is on tab 3"),
+		("write that on the scratchpad", pad.TASK, "that"), ("add that to my scratchpad", pad.TASK, "that"),
+		("put what you found on the scratchpad", pad.TASK, "what you found"), ("write this down on the scratchpad", pad.TASK, "this"),
+		("add the mixer opens with Control+M to the scratchpad for this program", pad.LEARNING, "the mixer opens with Control+M")):
+	assert pad.wish(said) == {"do": pad.NOTE, "pad": kind, "text": text}, (said, pad.wish(said))
+# What names no thing of its own, or means something else, is not written down as if it were a thing to do.
+for said in ("add a note to the scratchpad", "add something to my scratchpad", "add this page to the scratchpad", "put these on the scratchpad",
+		"how do I add buy milk to the scratchpad"):
+	assert pad.wish(said) is None, (said, pad.wish(said))
+for said in ("write a poem and put it on the scratchpad", "write an email to Sam about what is on the scratchpad", "put a check mark on step 2 on my scratchpad"):
+	assert pad._into(said, said.lower()) is None, said
 assert pad.wish("write on the scratchpad that the volume slider is the third control")["text"] == "the volume slider is the third control"
 assert pad.wish("note down on my scratchpad: buy milk")["text"] == "buy milk"
 assert pad.wish("show the scratchpad for this program")["pad"] == pad.LEARNING

@@ -78,6 +78,23 @@ KEYS = {
 }
 
 
+def commandOf(table, identifier):
+	"""What a table of keys (KEYS here, dragcontrol.KEYS) has for a pressed key, or None. NVDA puts the keys of a gesture in
+	the order of the alphabet (inputCore.normalizeGestureIdentifier, release-2026.3.1): Shift+Left Arrow is pressed as
+	"kb:leftarrow+shift", and the tables say "kb:shift+leftarrow". So they are compared without their order. Until this was
+	found, on 2026-12-31, Shift did nothing in pointer mode and for a held control, but with the Up Arrow."""
+	command = table.get(identifier)
+	if command is None and "+" in identifier:
+		pressed = _unordered(identifier)
+		command = next((found for key, found in table.items() if "+" in key and _unordered(key) == pressed), None)
+	return command
+
+
+def _unordered(identifier):
+	source, _colon, keys = identifier.partition(":")
+	return source, sorted(keys.split("+"))
+
+
 def stepFor(amount, box, scale):
 	"""One key press's move in the pixels of this screen: STEP, FINE or FAR, made to fit the screen's scaling
 	and the window's size, so a step looks the same on a small laptop screen and on a large 4K one."""
