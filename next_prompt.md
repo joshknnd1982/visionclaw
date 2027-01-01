@@ -11,7 +11,7 @@ There are four prompts, one for each line of work. Josh chooses which session he
 
 ## Next: go on with the walk inside NVDA on 1.35.0, from SP1 (written 2026-12-25, 19:18; not used yet)
 
-Since then 1.35.1 was released (2027-01-01) with five corrections; "Start here" in docs/WHERE-WE-ARE.md says what to do first. The prompt below still holds otherwise. Steps SH1 to SH3 of the test plan come first where 1.35.1 is installed.
+Since then 1.35.1 and 1.35.2 were released (2027-01-01) with corrections; "Start here" in docs/WHERE-WE-ARE.md says what to do first. The prompt below still holds otherwise. Steps SI1 to SI3 and SH1 to SH3 of the test plan come first where 1.35.2 is installed.
 
 Claude Opus 5.6 at high effort, never max.
 

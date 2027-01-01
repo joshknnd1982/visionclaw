@@ -13132,7 +13132,7 @@ The owner was asked whether that should be corrected, and said: "Yes, fix it". I
 
 Found on the way and not changed: a question that ends in a wish, such as "does Alt+F4 shut down the computer" or "is it safe to restart the computer now", is taken for the wish itself (`planner.decided` says `power`), on Windows too. Nothing happens without a yes, because that job always asks first, but the user gets "Shut the computer down in 30 seconds?" in the place of an answer. And VisionClaw on Linux does not know Sona Files, the file manager that replaced Caja in Sona at the end of 2026.
 
-### Corrected after that: 1.35.2, not released for Windows (2027-01-01)
+### Corrected after that and released as 1.35.2, not installed (2027-01-01)
 
 The owner was asked whether to correct both faults named last, and said: "Fix both".
 
@@ -13140,6 +13140,8 @@ The owner was asked whether to correct both faults named last, and said: "Fix bo
 - **A question that names a key is looked up.** `planner.asksKey` is read by `hint`, `decided` and the chat (`chatdo.isQuestion`), so "what does Control+S do" and "does Windows+M minimize all windows" press nothing.
 - **Sona Files**, the file manager Sona has in the place of Caja, is taught to VisionClaw on the branch `sona-linux` alone.
 
-All 209 tests passed on Windows. **Not run inside NVDA.** The Windows release waits for the owner's word.
+All 209 tests passed on Windows. **Not run inside NVDA.** The owner was asked whether to publish it for Windows, and said: "Publish for Windows". Commit 83c1d39, tag v1.35.2, a full release marked Latest with `VisionClaw-1.35.2.nvda-addon` and `VisionClaw.nvda-addon` (29,813,895 bytes, SHA-256 62b4561cb1d3...; the download from GitHub is the same). It holds the engine, the native programs and the guides of 1.35.1; beside the version, the changelog and the help page, three files of code differ (`chatdo.py`, `computer.py`, `planner.py`). `updates.newest` offers it to 1.35.1, 1.35.0 and 1.34.0. It was **not installed in the owner's NVDA**. SI1 to SI3 in `docs/TESTPLAN.md` are the steps for it.
 
-**On Linux it is released**, as `linux-v1.35.2` (commit 255df19 of `sona-linux`, with the second tag `v1.35.2-linux`), and offered to Sona Manager in pull request 31 of sona-linux/sona-community. All 22 jobs on GitHub passed for that commit. One of them works the real Sona Files (`sona-desktop files`, of Sona's commit e09eed3) in a real Linda with the keyboard: the file in front in a folder, in a second tab and after a search. The Desktop was tried with a stand-in. Sona Files and the Desktop are one program to Linda (`sona-desktop`), so the title of the window tells them apart. Sona Files keeps no setting for hidden files; VisionClaw names its key, Control+H. **Not tried on a real Sona computer.**
+**On Linux it is released**, as `linux-v1.35.2` (commit 255df19 of `sona-linux`, with the second tag `v1.35.2-linux`), and accepted by Sona Manager (pull request 31 of sona-linux/sona-community, merged the same day). All 22 jobs on GitHub passed for that commit. One of them works the real Sona Files (`sona-desktop files`, of Sona's commit e09eed3) in a real Linda with the keyboard: the file in front in a folder, in a second tab and after a search. The Desktop was tried with a stand-in. Sona Files and the Desktop are one program to Linda (`sona-desktop`), so the title of the window tells them apart. Sona Files keeps no setting for hidden files; VisionClaw names its key, Control+H. **Not tried on a real Sona computer.**
+
+While this was published the owner said: "from now on, always publish for windows and sonalinux, and make a pr to the sonalinux team each time for the linux version." How that is done is point 7 of "Releasing" in `CLAUDE.md`; `tools/nix_hash.py` is new for it.

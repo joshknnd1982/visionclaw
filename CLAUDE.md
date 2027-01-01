@@ -7004,6 +7004,7 @@ python tools/write_help_html.py          writes the add-on's help page (addon/do
                                          of contents of README.md from its headings; --check only says whether both are
                                          up to date; run after every change to README.md (and after write_help.py)
 python tools/write_models_list.py        writes models.json from the catalog; run after every change to CATALOG
+python tools/nix_hash.py OWNER/REPO SHA  the hash Sona Manager's list wants beside a commit ("Releasing", point 7)
 python tools/write_pot.py [file]         writes every _() string with its "# Translators:" comment to a gettext template,
                                          by default dist/visionClaw.pot; the groundwork for translations (6.4)
 python tests/test_tools_window.py        the window of the tools VisionClaw downloaded, with the real wxPython; winget never runs
@@ -7047,6 +7048,18 @@ Run `python tests/run_all.py` before every commit. Compile every add-on file wit
    built at, in a scratch copy. Its tag never begins with `v`, so `updates.newest`, which reads the whole list and not the
    Latest one, never offers it to anyone by itself (`updates._TAG`). Upload from the scratch copy: on 2026-12-04 files in
    `dist` were twice found deleted, cause not known.
+7. **Every version goes out for Windows and for Sona Linux, without asking him again.** The owner said on 2027-01-01: "from
+   now on, always publish for windows and sonalinux, and make a pr to the sonalinux team each time for the linux version."
+   Installing it in his own NVDA is still asked. After the Windows release, for Linux:
+   - Merge main into the branch `sona-linux` (never the other way), run its tests, and push. `.github/workflows/nix.yml` there
+     builds the package and tries it in a real Linda. Read each job in the list: the run itself says success even where a job
+     failed.
+   - A release `linux-v<version>` on exactly that commit, with `--latest=false`, and the two files of the run's artifact
+     `nix-package`. It has the same number as Windows, because VisionClaw on Linux reads the Windows releases to say whether
+     there is a newer version.
+   - A second tag `v<version>-linux` on the same commit: the check of Sona's list sees only the first 100 tags by name.
+   - A pull request to `sona-linux/sona-community`, from his fork, that changes only `rev` (the commit) and `hash`
+     (`python tools/nix_hash.py`) in `programs/visionclaw.json`. It is merged by itself when its check passes.
 
 ## Credits that must stay
 
