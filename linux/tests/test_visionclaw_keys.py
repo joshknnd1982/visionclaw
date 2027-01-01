@@ -95,6 +95,9 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 		steps.append([key, before, session.run(place)])
 	print(steps, session.spoken(mark))
 	assert all(before != after for _press, before, after in steps), steps
+	# Shift makes a small step: one of its keys does what the same key alone does, and less of it.
+	far = {press: abs(after[0] - before[0]) + abs(after[1] - before[1]) for press, before, after in steps}
+	assert 0 < far["shift+Left"] < far["Right"] and 0 < far["shift+Up"] < far["Down"] and far["control+Right"] > far["Right"], far
 	# These keys are the pointer's alone: none is typed into the program or moves its focus.
 	assert notebook() == typed and session.run(where) == focus, (typed, notebook(), focus, session.run(where))
 	_moveTo(session, "Save the note")
@@ -134,6 +137,11 @@ def test_pointerMode(session, tmp_path):  # noqa: F811
 	before, focus = notebook(), session.run(where)
 	_key(session, "Up", "")
 	_until(lambda: notebook()["loudness"] > before["loudness"], f"The held slider did not turn: {notebook()}", session)
+	for key, way in (("shift+Right", 1), ("shift+Left", -1), ("shift+Up", 1), ("shift+Down", -1)):
+		time.sleep(0.6)
+		was = notebook()["loudness"]
+		_key(session, key, "")
+		_until(lambda: (notebook()["loudness"] - was) * way > 0, f"{key} did not turn the held slider: {was}, {notebook()}", session)
 	_key(session, "h", "")
 	_key(session, "Escape", "")
 	assert notebook()["text"] == before["text"] and session.run(where)[:2] == focus[:2], (before, notebook(), focus, session.run(where))
@@ -307,6 +315,20 @@ SWEEP = (
 )
 # These say names out of Linda's own source, or the titles of guides.
 _SAYS_NVDA = {"find_nvda", "inspect_nvda", "downloads_info", "training_info", "update_guides", "update_training", "coach", "object_info"}
+
+
+def test_addToTheScratchpad(session):  # noqa: F811
+	"""The words VisionClaw itself gives for its scratchpad, "add something to the scratchpad", and what is heard of it then."""
+	_open(session)
+	for request, parts in (
+		("start a scratchpad for my tax return", ("tax return",)),
+		("add call the bank to the scratchpad", ("call the bank",)),
+		("add delete the old receipts to my scratchpad", ("delete the old receipts",)),
+		("what is next on my scratchpad", ("call the bank",)),
+		("read my scratchpad", ("call the bank", "delete the old receipts"))):
+		worked, said = session.does("scratchpad", request)
+		assert worked and all(part in said.lower() for part in parts), (request, said)
+	_ended(session)
 
 
 def test_everyOtherTool(session):  # noqa: F811

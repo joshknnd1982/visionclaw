@@ -244,7 +244,7 @@ def _pageLines(plugin, onMain):
 		document = webtools.page()
 		if document is None:
 			return None
-		return (document.makeTextInfo(textInfos.POSITION_ALL).text or "")[:PAGE_CHARS]
+		return webtools.blockText(document, document.makeTextInfo(textInfos.POSITION_ALL))[:PAGE_CHARS]
 	text = onMain(whole)
 	if text:
 		return text.splitlines()

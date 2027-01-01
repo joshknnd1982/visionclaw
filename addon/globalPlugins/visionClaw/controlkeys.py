@@ -145,10 +145,7 @@ class ControlKeys:
 		if not self.active:
 			return None
 		for identifier in gesture.normalizedIdentifiers:
-			command = dragcontrol.KEYS.get(identifier)
-			if command is None and host.LINUX:
-				from .onlinux import heldkeys
-				command = heldkeys.commandOf(dragcontrol.KEYS, identifier)
+			command = pointer.commandOf(dragcontrol.KEYS, identifier)
 			if command is not None:
 				def script_controlKeys(gesture, command=command):
 					self._run(command)

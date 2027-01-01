@@ -304,8 +304,6 @@ class HeldKeys(unittest.TestCase):
 		self.assertEqual(taken(), {"kb:escape"})
 		plugin.pointerMode.kept = None
 		self.assertEqual(taken(), set())
-		self.assertEqual(heldkeys.commandOf(pointer.KEYS, "kb:leftarrow+shift"), pointer.KEYS["kb:shift+leftarrow"])
-		self.assertIsNone(heldkeys.commandOf(pointer.KEYS, "kb:z"))
 
 
 class LindasLog(unittest.TestCase):

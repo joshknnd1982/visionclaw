@@ -75,12 +75,12 @@ def addonName(scope, apart=False):
 
 
 def normKey(key):
-	"""A key in one spelling, for comparing: "Alt + NVDA+p" and "nvda+alt+P" are the same key."""
+	"""A key in one spelling, for comparing: "Alt + NVDA+p" and "nvda+alt+P" are the same key, and so is NVDA's own
+	"1+alt+nvda" for NVDA+Alt+1 (inputCore.normalizeGestureIdentifier puts the parts in the order of the alphabet). Until
+	2026-12-31 a key NVDA or a helper uses was taken for free where its letter or digit comes before "nvda"."""
 	parts = [p for p in re.split(r"\s*\+\s*", str(key or "").strip().lower()) if p]
-	if not parts:
-		return ""
-	modifiers = sorted({"control" if p == "ctrl" else "windows" if p == "win" else p for p in parts[:-1]})
-	return "+".join(modifiers + [parts[-1]])
+	parts = ["control" if p == "ctrl" else "windows" if p == "win" else p for p in parts]
+	return "+".join(sorted({p for p in parts if p in _MODIFIERS}) + [p for p in parts if p not in _MODIFIERS])
 
 
 def cleanKey(key):

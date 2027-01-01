@@ -137,6 +137,25 @@ _NOTE = re.compile(
 _ADD = re.compile(
 	rf"\badd\b.{{1,80}}\b(to|on)\b\s+(?:the |my )?(?:to-?do|list|steps?)\b.{{0,30}}\b{_PAD}\b"
 	rf"|\badd (?:a |an |another )?(?:step|thing to do|to-?do( item)?)\b", re.IGNORECASE)
+# What stands between the word add or write and the scratchpad: "add buy milk to the scratchpad" is what VisionClaw itself
+# tells the user to say (nextText, and its notes). Read before every other rule, because the thing to do may itself begin
+# with a word of theirs: "add delete the old recordings to my scratchpad" deletes nothing.
+_INTO = re.compile(
+	rf"{_POLITE}(?P<verb>add|write|note|jot|put)\s+(?:down\s+)?(?!(?:on|in|into|to)\s+(?:the |my |your )?{_PAD}\b)(?P<what>.+?)\s+"
+	rf"(?:down\s+)?(?:to|on|onto|in|into)\s+(?:the |my |your |this )?(?:task )?{_PAD}"
+	r"(?:\s+(?:for|of|about)\s+(?:this|the current)\s+(?:program|app|application|game|web ?site|site|page))?\s*(?:please)?\W*$", re.IGNORECASE)
+_ON_THE_LIST = re.compile(r"\s+(?:to|on)\s+(?:the |my )?(?:to-?do|list|steps?)\b.*$", re.IGNORECASE)
+# Words that only mean the answer before this one; the tool puts that answer in their place (scratchtools.py).
+_LAST = re.compile(r"^(that|this|it|what you (found|said|told me|just said|found out)|the (answer|last answer|result))$", re.IGNORECASE)
+# "A note that the mixer is on tab 3", and words that say nothing to write down or point at something else on the screen.
+_NOTE_THAT = re.compile(r"^(?:a |the |this )?(?:note|line)\s*(?:that|saying|which says|:)\s*", re.IGNORECASE)
+_NO_THING = re.compile(
+	r"^(?:(?:a |an |another |the |some |my )?(?:notes?|lines?|steps?|items?|things?|to-?dos?|something|anything)(?: to do)?"
+	r"|(?:this|that|these|those|what|whatever|everything)\b.*)$", re.IGNORECASE)
+# Words that show the sentence to mean something else: "write a poem and put it on the scratchpad", "write to Sam about what is
+# on the scratchpad", "put a check mark on step 2 on my scratchpad".
+_ELSE = re.compile(
+	r"\b(?:is|are|was|were|and (?:then )?(?:add|write|note|jot|put|save|keep) (?:it|that|this|them))$|\bcheck ?marks?\b", re.IGNORECASE)
 _SHOW = re.compile(
 	rf"\b(read|show|tell me|say|what('s| is| are)?( on| in)?|go through|look at|list)\b.{{0,24}}\b{_PAD}\b", re.IGNORECASE)
 _LIST = re.compile(rf"\b(which|what|list|how many|all)\b.{{0,24}}\b{_PAD.replace('s?', 's')}\b|\bscratch ?pads (do|have)\b",
@@ -247,6 +266,31 @@ def _which(text):
 	return TASK
 
 
+def _into(said, low):
+	"""What "add something to the scratchpad" and "write something on the scratchpad" ask, or None where the words between say
+	no thing of their own. Something added is a thing to do; on the scratchpad of a program, which has no list, it is a line."""
+	found = _INTO.search(said)
+	if not found:
+		return None
+	pad = LEARNING if _ABOUT_HERE.search(low) else TASK
+	what = _clean(found.group("what"))
+	if _ELSE.search(what):
+		return None
+	listed = _ON_THE_LIST.search(what)
+	if listed:
+		what = _clean(what[:listed.start()])
+	if _LAST.match(what):
+		return {"do": NOTE, "pad": pad, "text": what}
+	noted = _NOTE_THAT.match(what)
+	if noted:
+		what = _clean(what[noted.end():])
+	if not what or _NO_THING.match(what):
+		return None
+	if noted or pad == LEARNING or found.group("verb").lower() != "add":
+		return {"do": NOTE, "pad": pad, "text": what}
+	return {"do": ADD, "pad": TASK, "items": items(what) or [what]}
+
+
 def wish(text):
 	"""What the user's own words ask of a scratchpad, or None where they ask nothing of one. A dictionary: do (START,
 	NOTE, ADD, SHOW, SEARCH, CHECK, NEXT, FINISH, DELETE, LIST, OPEN_FILE), pad (TASK, LEARNING, DESCRIBED, "all" or
@@ -262,6 +306,9 @@ def wish(text):
 		# "How do I start a scratchpad", "what is a scratchpad": a question about VisionClaw, looked up in its own notes.
 		return None
 	if named:
+		given = _into(said, low)
+		if given is not None:
+			return given
 		pad = _which(low)
 		if _DELETE.search(low):
 			return {"do": DELETE, "pad": pad}

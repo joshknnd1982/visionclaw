@@ -4866,7 +4866,7 @@ Press NVDA+Alt+C and say "start a scratchpad for setting up my game: install it,
 | What you want | What to say |
 |---|---|
 | Write a fact on it | "write on the scratchpad that the volume slider is the third control" |
-| Add to its list | "add buy batteries to the to-do list on my scratchpad" |
+| Add to its list | "add buy batteries to the scratchpad" or "add buy batteries to the to-do list on my scratchpad" |
 | Check off a step | "check off step 2" |
 | Hear what is next | "what's next" or "where was I" |
 | Hear it | "read my scratchpad" |

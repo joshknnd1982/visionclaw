@@ -744,10 +744,7 @@ class PointerMode:
 		if not self.active:
 			return None
 		for identifier in gesture.normalizedIdentifiers:
-			command = pointer.KEYS.get(identifier)
-			if command is None and host.LINUX:
-				from .onlinux import heldkeys
-				command = heldkeys.commandOf(pointer.KEYS, identifier)
+			command = pointer.commandOf(pointer.KEYS, identifier)
 			if command is not None:
 				def script_pointerMode(gesture, command=command):
 					self._run(command)

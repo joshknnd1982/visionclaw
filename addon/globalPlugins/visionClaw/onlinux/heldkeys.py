@@ -24,12 +24,6 @@ def isMark(script):
 	return getattr(script, "__func__", script) is _taken
 
 
-def commandOf(table, identifier):
-	"""What a table of keys (pointer.KEYS, dragcontrol.KEYS) has for a pressed key, or None. The names in a key are put in
-	order first: the screen reader calls Shift+Left Arrow "kb:leftarrow+shift", and the tables "kb:shift+leftarrow"."""
-	return next((command for key, command in table.items() if inputCore.normalizeGestureIdentifier(key) == identifier), None)
-
-
 def _wanted(plugin):
 	keys = set()
 	mode, held, helpers = (getattr(plugin, name, None) for name in ("pointerMode", "controlKeys", "helpers"))

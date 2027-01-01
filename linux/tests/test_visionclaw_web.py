@@ -247,6 +247,16 @@ def test_anOrder(desktop, tmp_path, monkeypatch, server):
 				result = onMain(lambda: [(thing.role.name, thing.name, str(getattr(thing, "states", "")), repr(thing.treeInterceptor), str(getattr(thing, "node", None))) for thing in (api.getFocusObject(), api.getForegroundObject())])
 			""")
 			print("NOT AS EXPECTED:", focus, session.spoken(mark), session.nvda.describe(), sep="\n")
+	# Each block of the page is a line of its own: a heading does not run into the paragraph after it.
+	took, (named, text) = session.run("""
+		import time
+		from globalPlugins.visionClaw import webtools
+		began = time.monotonic()
+		page = onMain(webtools.pageText)
+		result = [time.monotonic() - began, page]
+	""")
+	print(f"--- the text of the page, read in {took:.3f} seconds\n{named}\n{text}")
+	assert {ORDERS, "Delivery takes four days.", "Your address"} <= {line.strip() for line in text.splitlines()} and took < 2, (took, text)
 	does("explore_page", "", "heading")
 	does("page_outline", "", "Your address")
 	does("read_page", "how long does delivery take", "four days")

@@ -13110,3 +13110,14 @@ The owner: "scan my hard drive, my ssd, and tell me what is taking up so much sp
 ### Released as 1.35.0 and installed (2026-12-25, 19:17)
 
 All 209 tests passed; commit 915b991, tag v1.35.0, a full release marked Latest with `VisionClaw-1.35.0.nvda-addon` and `VisionClaw.nvda-addon` (29,812,535 bytes, SHA-256 db65805335eb...). The guides and the engine are those of 1.34.0: neither was fetched again. At his word it was installed in his NVDA: 833 of 833 installed files are the published bytes, his 192 data files are there (only the log grew), NVDA's log has no error, and VisionClaw 1.35.0 started in NVDA 2026.3.3.
+
+## Three faults found while VisionClaw was brought to Linda (2026-12-31)
+
+VisionClaw was ported to Linda, the screen reader of Sona Linux (branch `sona-linux`, its own notes in `docs/linda.md` there). Its tests in a real Linda found three faults of the code both share. The owner was asked whether to correct them on Windows and Linux, and said: "Fix them".
+
+- **Shift did nothing in pointer mode and for a held control, but with the Up Arrow.** NVDA puts the keys of a gesture in the order of the alphabet (`inputCore.normalizeGestureIdentifier`): Shift+Left Arrow is pressed as `kb:leftarrow+shift`, and the tables say `kb:shift+leftarrow`. Now `pointer.commandOf` compares them without their order. The tests had not found it because their `key()` and their `inputCore` left the order as it was typed; both now do what NVDA does.
+- **The same cause in a second place**, found by that corrected stand-in: `fixes.normKey` took the last part for the key itself, so a hotkey NVDA, an add-on or a helper uses was taken for free where its letter or digit comes before "nvda" (`1+alt+nvda`). A fix could then be given a key that was in use.
+- **"add call the bank to the scratchpad" was not understood**, although VisionClaw itself says these words to the user. `scratchpad._into` reads "add, write, note, jot or put ... to or on the scratchpad" before the other rules, so that "add delete the old recordings to my scratchpad" deletes nothing. Something added is a thing to do; something written is a line.
+- **A page's heading and the paragraph after it were joined** ("Opening hoursWe are open"): NVDA's copy of a page has no line end between blocks. `webtools.blockText` reads it block by block, as NVDA's own copying does, for at most a second on NVDA's main thread. The chat's web search, a question about a page, learning from a page, and shopping use it.
+
+Tested with stand-ins on Windows and in a real Linda on GitHub. **Not run inside NVDA, and in no Windows build yet**: it goes into the next one with a line in the changelog.
